@@ -68,6 +68,7 @@ input[type=search], input[type=text], input[type=date] { padding:8px 10px; borde
   <h1>Gereden routes</h1>
   <a href="/">Eigennet</a>
   <a href="/routetekenaar">Routetekenaar</a>
+  <button class="klein" id="pdfKnop" title="De kaart zoals je ze nu ziet, met de legende van de zichtbare routes, als PDF downloaden">📄 Exporteren als PDF</button>
 </header>
 <div id="gate">
   <h2 style="margin-top:0">Even inloggen</h2>
@@ -514,6 +515,142 @@ $("tekenKlaar").onclick = async () => {
     tekenWeg(); tekenLijst(); melding(`"${r.naam}" bewaard.`, "ok");
   } catch (e) { melding(e.message, "fout"); } finally { $("tekenKlaar").disabled = false; }
 };
+
+/* ---- Exporteren als PDF ---- */
+// De kaart zoals ze nu op het scherm staat (zelfde uitsnede en zoom) wordt op een canvas nagetekend:
+// eerst de kaarttegels, daarna de zichtbare routes als lijnen. Daarnaast komt een legende met de
+// kleur, het lijnnummer, de naam, de afstand en de datum van elke zichtbare route.
+const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+let _jspdf = null;
+function laadJsPdf() {
+  if (window.jspdf) return Promise.resolve(window.jspdf);
+  if (!_jspdf) _jspdf = new Promise((ok, nok) => {
+    const s = document.createElement("script"); s.src = JSPDF_URL; s.async = true;
+    s.onload = () => (window.jspdf ? ok(window.jspdf) : nok(new Error("PDF-bibliotheek niet geladen.")));
+    s.onerror = () => { _jspdf = null; nok(new Error("PDF-bibliotheek niet bereikbaar.")); };
+    document.head.appendChild(s);
+  });
+  return _jspdf;
+}
+function laadTegel(url) {
+  return new Promise((ok) => {
+    const img = new Image(); img.crossOrigin = "anonymous";
+    img.onload = () => ok(img); img.onerror = () => ok(null); img.src = url;
+  });
+}
+// Tekent de tegels van één kaartlaag. Geeft het aantal tegels terug dat niet geladen kon worden
+// (bv. een server die geen CORS toelaat, waardoor de tegel niet op een canvas mag).
+async function tekenTegels(ctx, laag, S) {
+  const z = Math.round(kaart.getZoom()), T = 256, pb = kaart.getPixelBounds(), n = 2 ** z;
+  const job = [];
+  for (let tx = Math.floor(pb.min.x / T); tx <= Math.floor((pb.max.x - 1) / T); tx++)
+    for (let ty = Math.floor(pb.min.y / T); ty <= Math.floor((pb.max.y - 1) / T); ty++) {
+      if (ty < 0 || ty >= n) continue;
+      const c = L.point(((tx % n) + n) % n, ty); c.z = z;
+      job.push(laadTegel(laag.getTileUrl(c)).then((img) => {
+        if (img) ctx.drawImage(img, (tx * T - pb.min.x) * S, (ty * T - pb.min.y) * S, T * S, T * S);
+        return img ? 0 : 1;
+      }));
+    }
+  const mis = (await Promise.all(job)).reduce((a, b) => a + b, 0);
+  return { mis, totaal: job.length };
+}
+const zonderTags = (h) => { const d = document.createElement("div"); d.innerHTML = h || ""; return d.textContent.replace(/\s+/g, " ").trim(); };
+async function kaartAlsBeeld(routes) {
+  const S = 2, size = kaart.getSize();
+  const cv = document.createElement("canvas"); cv.width = size.x * S; cv.height = size.y * S;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#f2efe9"; ctx.fillRect(0, 0, cv.width, cv.height);
+  let laag = lagen[laagNaam] || lagen.Standaard, noot = "";
+  let r = await tekenTegels(ctx, laag, S);
+  if (r.mis && laag !== lagen.Standaard) {
+    // Deze kaartstijl mag niet in een afbeelding: neem dan de standaardkaart als achtergrond.
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    laag = lagen.Standaard; noot = `Kaartstijl "${laagNaam}" kon niet mee in de PDF; standaardkaart gebruikt.`;
+    r = await tekenTegels(ctx, laag, S);
+  }
+  if (r.mis) noot = `${r.mis} van de ${r.totaal} kaarttegels konden niet geladen worden.`;
+  ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.globalAlpha = .85; ctx.lineWidth = dikte * S;
+  for (const x of routes) {
+    const pts = PUNTEN[x.id]; if (!pts || pts.length < 2) continue;
+    ctx.strokeStyle = x.kleur; ctx.beginPath();
+    pts.forEach((p, i) => { const q = kaart.latLngToContainerPoint(p); i ? ctx.lineTo(q.x * S, q.y * S) : ctx.moveTo(q.x * S, q.y * S); });
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  return { url: cv.toDataURL("image/jpeg", .9), w: size.x, h: size.y, bron: zonderTags(laag.options.attribution), noot };
+}
+// De standaardletters van een PDF kennen enkel West-Europese tekens: de rest vervangen of weglaten.
+const pdfTekst = (t) => String(t ?? "").replace(/[→⇒➜]/g, "->").replace(/[←⇐]/g, "<-").replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, "...")
+  .normalize("NFC").replace(/[^\x20-\x7e\xa0-\xff]/g, "").trim();
+function kortAf(doc, t, max) {
+  if (doc.getTextWidth(t) <= max) return t;
+  while (t.length > 1 && doc.getTextWidth(t + "...") > max) t = t.slice(0, -1);
+  return t.trimEnd() + "...";
+}
+async function exporteerPdf() {
+  const routes = ROUTES.filter((r) => r.aan && PUNTEN[r.id])
+    .sort((a, b) => (b.datum || "").localeCompare(a.datum || "") || b.toegevoegd - a.toegevoegd);
+  if (!routes.length) { melding("Zet eerst minstens één route aan op de kaart.", "fout"); return; }
+  const knop = $("pdfKnop"); knop.disabled = true; melding("PDF maken…");
+  try {
+    const [{ jsPDF }, beeld] = await Promise.all([laadJsPdf(), kaartAlsBeeld(routes)]);
+    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const PW = 297, PH = 210, M = 12, LEG = 72, GAP = 8;
+    const vandaag = new Date().toLocaleDateString("nl-BE", { day: "numeric", month: "long", year: "numeric" });
+    const km = Math.round(routes.reduce((s, r) => s + r.km, 0));
+    doc.setProperties({ title: "Gereden routes", creator: "Eigennet" });
+    // Kop
+    doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(26, 29, 33);
+    doc.text("Gereden routes", M, M + 5);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(107, 114, 128);
+    doc.text(`${routes.length} route${routes.length > 1 ? "s" : ""} · ${km} km · ${vandaag}`, M, M + 10.5);
+    // Kaart, links, in de verhouding van het scherm
+    const top = M + 15, maxW = PW - 2 * M - LEG - GAP, maxH = PH - top - M - 5;
+    const f = Math.min(maxW / beeld.w, maxH / beeld.h), mw = beeld.w * f, mh = beeld.h * f;
+    doc.addImage(beeld.url, "JPEG", M, top, mw, mh);
+    doc.setDrawColor(200, 204, 210); doc.setLineWidth(.2); doc.rect(M, top, mw, mh);
+    doc.setFontSize(7); doc.setTextColor(107, 114, 128);
+    doc.text(kortAf(doc, pdfTekst("Kaart: " + beeld.bron + (beeld.noot ? " · " + beeld.noot : "")), mw), M, top + mh + 4);
+    // Legende, rechts (en zo nodig verder op volgende pagina's, in drie kolommen)
+    const RIJ = 9.5;
+    let x = PW - M - LEG, y = top, kolB = LEG, onder = PH - M;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(26, 29, 33);
+    doc.text("Legende", x, y + 3); y += 8;
+    const nieuwePagina = () => {
+      doc.addPage(); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(26, 29, 33);
+      doc.text("Legende (vervolg)", M, M + 5);
+      kolB = (PW - 2 * M - 2 * GAP) / 3; x = M; y = M + 11;
+    };
+    for (const r of routes) {
+      if (y + RIJ > onder) {
+        const volgendeX = x + kolB + GAP;
+        if (doc.getNumberOfPages() > 1 && volgendeX + kolB <= PW - M + .1) { x = volgendeX; y = M + 11; } else nieuwePagina();
+      }
+      // kleurstaal als stukje lijn
+      doc.setDrawColor(r.kleur); doc.setLineWidth(Math.max(.8, dikte * .3)); doc.setLineCap("round");
+      doc.line(x + .8, y + 2.2, x + 7, y + 2.2);
+      let tx = x + 10;
+      if (r.lijn) {
+        doc.setFont("helvetica", "bold"); doc.setFontSize(8);
+        const nr = pdfTekst(r.lijn.nr), bw = Math.max(7, doc.getTextWidth(nr) + 2.6);
+        doc.setFillColor(r.lijn.bg || "#555555"); doc.setDrawColor(180, 180, 180); doc.setLineWidth(.15);
+        doc.roundedRect(tx, y - .4, bw, 4.6, .8, .8, "FD");
+        doc.setTextColor(r.lijn.fg || "#ffffff"); doc.text(nr, tx + bw / 2, y + 2.9, { align: "center" });
+        tx += bw + 2;
+      }
+      doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(26, 29, 33);
+      doc.text(kortAf(doc, pdfTekst(r.naam) || "Zonder naam", x + kolB - tx), tx, y + 3);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(107, 114, 128);
+      doc.text(`${r.km} km${r.datum ? " · " + pdfTekst(r.datum) : ""}${r.bron === "kaart" ? " · getekend" : r.bron === "lijn" ? " · lijn" : ""}`, x + 10, y + 6.6);
+      y += RIJ;
+    }
+    doc.save(`gereden-routes-${new Date().toISOString().slice(0, 10)}.pdf`);
+    melding(beeld.noot ? "PDF gemaakt. " + beeld.noot : "PDF gemaakt.", beeld.noot ? "fout" : "ok");
+  } catch (e) { melding("PDF maken lukte niet: " + e.message, "fout"); }
+  finally { knop.disabled = false; }
+}
+$("pdfKnop").onclick = exporteerPdf;
 
 start();
 </script>
