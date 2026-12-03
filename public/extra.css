@@ -1,0 +1,25 @@
+:root { --bg:#f6f7f9; --panel:#fff; --fg:#1a1d21; --muted:#6b7280; --line:#e5e7eb; --accent:#1f5f8b; --good:#2d7d46; --bad:#c0392b; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14171a; --panel:#1d2126; --fg:#e8eaed; --muted:#9aa0a6; --line:#2a2f36; --accent:#6ab0e0; } }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:16px }
+.kaartje { max-width:520px; margin:16px auto; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px }
+h1 { font-size:20px; margin:0 0 4px } h2 { font-size:16px; margin:0 0 8px } .muted { color:var(--muted); font-size:14px }
+label { display:block; font-size:13px; color:var(--muted); margin:12px 0 3px }
+input[type=text] { width:100%; padding:10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); font:inherit }
+input[type=file] { width:100%; font:inherit }
+textarea { width:100%; padding:10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); font:inherit; resize:vertical }
+.rij .info.live { background:#dbeafe; color:#1e3a8a }
+.rij .info { display:block; margin-top:3px; padding:4px 7px; border-radius:5px; background:#fff4c2; color:#3d2e00; font-size:13px; white-space:pre-wrap }
+select { width:100%; padding:9px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); font:inherit; margin-top:6px }
+.of { font-size:12px; color:var(--muted); margin:6px 0 0 }
+button { font:600 15px system-ui; padding:11px; border-radius:6px; border:0; background:var(--good); color:#fff; cursor:pointer }
+#bewaar { width:100%; margin-top:16px }
+.fout { color:var(--bad); font-size:14px; margin-top:8px } .ok { color:var(--good); font-size:14px; margin-top:8px }
+.rij { display:flex; align-items:center; gap:8px; padding:9px 0; border-bottom:1px solid var(--line) }
+.rij .n { flex:1; min-width:0 } .rij small { color:var(--muted) }
+.rij button { background:transparent; color:var(--bad); border:1px solid var(--line); padding:6px 10px; font-size:13px }
+.rij button.link { color:var(--accent) }
+.infobewerk { padding:10px 0 12px; border-bottom:1px solid var(--line) }
+.infobewerk button { padding:8px 16px; font-size:14px }
+.infobewerk button.annuleer { background:transparent; color:var(--fg); border:1px solid var(--line) }
+a { color:var(--accent) }
