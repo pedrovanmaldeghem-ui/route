@@ -133,7 +133,7 @@ input[type=search], input[type=text], input[type=date] { padding:8px 10px; borde
 "use strict";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const PALET = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#65a30d", "#ca8a04", "#4f46e5"];
+const PALETTE = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#65a30d", "#ca8a04", "#4f46e5"];
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
@@ -144,69 +144,69 @@ async function api(body) {
   if (!r.ok || d.fout) throw new Error(d.fout || "HTTP " + r.status);
   return d;
 }
-function melding(t, soort) { const m = $("melding"); m.textContent = t; m.className = soort || "muted"; }
+function notice(t, kind) { const m = $("melding"); m.textContent = t; m.className = kind || "muted"; }
 
-const kaart = L.map("kaart", { doubleClickZoom: false }).setView([51.05, 3.72], 10);
+const mapView = L.map("kaart", { doubleClickZoom: false }).setView([51.05, 3.72], 10);
 const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers';
-const lagen = {
+const layerList = {
   "Standaard": L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: OSM }),
   "Openbaar vervoer (ÖPNVKarte)": L.tileLayer("https://tile.memomaps.de/tilegen/{z}/{x}/{y}.png", { maxZoom: 18, attribution: OSM + ", kaart memomaps.de" }),
   "Fietskaart (CyclOSM)": L.tileLayer("https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png", { maxZoom: 20, subdomains: "abc", attribution: OSM + ", stijl CyclOSM" }),
   "Humanitair": L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", { maxZoom: 19, subdomains: "abc", attribution: OSM + ", stijl HOT" }),
   "Luchtfoto": L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Luchtfoto &copy; Esri" }),
 };
-let laagNaam = lsGet("rt-laag", "Standaard"); if (!lagen[laagNaam]) laagNaam = "Standaard";
-lagen[laagNaam].addTo(kaart);
-L.control.layers(lagen, null, { position: "topright" }).addTo(kaart);
-kaart.on("baselayerchange", (e) => lsSet("rt-laag", e.name));
+let layerName = lsGet("rt-laag", "Standaard"); if (!layerList[layerName]) layerName = "Standaard";
+layerList[layerName].addTo(mapView);
+L.control.layers(layerList, null, { position: "topright" }).addTo(mapView);
+mapView.on("baselayerchange", (e) => lsSet("rt-laag", e.name));
 
 let ROUTES = [];
-const PUNTEN = {};
-const LIJN = {};
-let dikte = Math.max(2, Math.min(10, +lsGet("ger-dikte", "4") || 4));
-$("dikte").value = dikte;
+const POINTS = {};
+const LINE = {};
+let thickness = Math.max(2, Math.min(10, +lsGet("ger-dikte", "4") || 4));
+$("dikte").value = thickness;
 
-function tekenLijn(r) {
-  const pts = PUNTEN[r.id]; if (!pts) return;
-  if (!LIJN[r.id]) {
-    LIJN[r.id] = L.polyline(pts, { color: r.kleur, weight: dikte, opacity: .85 })
+function drawLine(r) {
+  const pts = POINTS[r.id]; if (!pts) return;
+  if (!LINE[r.id]) {
+    LINE[r.id] = L.polyline(pts, { color: r.kleur, weight: thickness, opacity: .85 })
       .bindPopup(() => { const x = ROUTES.find((y) => y.id === r.id) || r; return `<b>${esc(x.naam)}</b><br>${x.km} km${x.datum ? " · " + esc(x.datum) : ""}`; });
   }
-  LIJN[r.id].setStyle({ color: r.kleur, weight: dikte });
-  if (r.aan) LIJN[r.id].addTo(kaart); else LIJN[r.id].remove();
+  LINE[r.id].setStyle({ color: r.kleur, weight: thickness });
+  if (r.aan) LINE[r.id].addTo(mapView); else LINE[r.id].remove();
 }
-async function laadPunten(ids) {
-  const nodig = ids.filter((id) => !PUNTEN[id]);
-  for (let i = 0; i < nodig.length; i += 50) {
-    const d = await api({ actie: "punten", ids: nodig.slice(i, i + 50) });
-    Object.assign(PUNTEN, d.punten);
+async function loadPoints(ids) {
+  const needed = ids.filter((id) => !POINTS[id]);
+  for (let i = 0; i < needed.length; i += 50) {
+    const d = await api({ actie: "punten", ids: needed.slice(i, i + 50) });
+    Object.assign(POINTS, d.punten);
   }
 }
 async function start() {
   try {
     const d = await api({ actie: "lijst" });
     ROUTES = d.routes || [];
-    tekenLijst();
-    await laadPunten(ROUTES.filter((r) => r.aan).map((r) => r.id));
-    ROUTES.forEach(tekenLijn);
-    zoomAlles();
-  } catch (e) { melding(e.message, "fout"); }
+    drawList();
+    await loadPoints(ROUTES.filter((r) => r.aan).map((r) => r.id));
+    ROUTES.forEach(drawLine);
+    zoomAll();
+  } catch (e) { notice(e.message, "fout"); }
 }
-function zoomAlles() {
+function zoomAll() {
   const b = L.latLngBounds([]);
-  for (const r of ROUTES) if (r.aan && LIJN[r.id]) b.extend(LIJN[r.id].getBounds());
-  if (b.isValid()) kaart.fitBounds(b, { padding: [24, 24] });
+  for (const r of ROUTES) if (r.aan && LINE[r.id]) b.extend(LINE[r.id].getBounds());
+  if (b.isValid()) mapView.fitBounds(b, { padding: [24, 24] });
 }
 
-function tekenLijst() {
+function drawList() {
   const q = $("zoek").value.trim().toLowerCase();
-  const zicht = ROUTES.filter((r) => !q || r.naam.toLowerCase().includes(q) || (r.datum || "").includes(q))
+  const viewEl = ROUTES.filter((r) => !q || r.naam.toLowerCase().includes(q) || (r.datum || "").includes(q))
     .sort((a, b) => (b.datum || "").localeCompare(a.datum || "") || b.toegevoegd - a.toegevoegd);
-  const aan = ROUTES.filter((r) => r.aan);
-  $("telling").textContent = `${ROUTES.length} routes · ${aan.length} zichtbaar · ${Math.round(aan.reduce((s, r) => s + r.km, 0))} km`;
+  const at = ROUTES.filter((r) => r.aan);
+  $("telling").textContent = `${ROUTES.length} routes · ${at.length} zichtbaar · ${Math.round(at.reduce((s, r) => s + r.km, 0))} km`;
   if (!ROUTES.length) { $("lijst").innerHTML = `<div class="leeg">Nog geen routes. Importeer een GPX-bestand of teken een route op de kaart.</div>`; return; }
-  if (!zicht.length) { $("lijst").innerHTML = `<div class="leeg">Niets gevonden.</div>`; return; }
-  $("lijst").innerHTML = zicht.map((r) => `
+  if (!viewEl.length) { $("lijst").innerHTML = `<div class="leeg">Niets gevonden.</div>`; return; }
+  $("lijst").innerHTML = viewEl.map((r) => `
     <div class="r${r.aan ? "" : " uit"}" data-id="${r.id}">
       <input type="checkbox" class="aan" ${r.aan ? "checked" : ""} title="Tonen op de kaart">
       <input type="color" class="kleur" value="${r.kleur}" title="Kleur">
@@ -215,145 +215,145 @@ function tekenLijst() {
       <div class="acties"><button class="zoom" title="Inzoomen">🔍</button><button class="weg" title="Verwijderen">🗑</button></div>
     </div>`).join("");
 }
-const rVan = (el) => ROUTES.find((r) => r.id === el.closest(".r").dataset.id);
+const rFrom = (el) => ROUTES.find((r) => r.id === el.closest(".r").dataset.id);
 
-const _wacht = new Map(); let _wachtT = 0;
-function bewaarLater(id, veld) {
-  const w = _wacht.get(id) || { id }; Object.assign(w, veld); _wacht.set(id, w);
-  clearTimeout(_wachtT); _wachtT = setTimeout(stuurWijzigingen, 1200);
+const _wait = new Map(); let _waitT = 0;
+function saveLater(id, field) {
+  const w = _wait.get(id) || { id }; Object.assign(w, field); _wait.set(id, w);
+  clearTimeout(_waitT); _waitT = setTimeout(sendChanges, 1200);
 }
-async function stuurWijzigingen() {
-  if (!_wacht.size) return;
-  const wijzigingen = [..._wacht.values()]; _wacht.clear();
-  try { await api({ actie: "wijzig", wijzigingen }); } catch (e) { melding("Niet bewaard: " + e.message, "fout"); }
+async function sendChanges() {
+  if (!_wait.size) return;
+  const changes = [..._wait.values()]; _wait.clear();
+  try { await api({ actie: "wijzig", wijzigingen: changes }); } catch (e) { notice("Niet bewaard: " + e.message, "fout"); }
 }
 window.addEventListener("pagehide", () => {
-  if (_wacht.size) navigator.sendBeacon("/api/gereden", new Blob([JSON.stringify({ actie: "wijzig", wijzigingen: [..._wacht.values()] })], { type: "application/json" }));
+  if (_wait.size) navigator.sendBeacon("/api/gereden", new Blob([JSON.stringify({ actie: "wijzig", wijzigingen: [..._wait.values()] })], { type: "application/json" }));
 });
 
 $("lijst").addEventListener("change", async (e) => {
-  const r = rVan(e.target); if (!r) return;
+  const r = rFrom(e.target); if (!r) return;
   if (e.target.classList.contains("aan")) {
     r.aan = e.target.checked; e.target.closest(".r").classList.toggle("uit", !r.aan);
-    if (r.aan && !PUNTEN[r.id]) { try { await laadPunten([r.id]); } catch (er) { melding(er.message, "fout"); } }
-    tekenLijn(r); bewaarLater(r.id, { aan: r.aan }); tekenTelling();
+    if (r.aan && !POINTS[r.id]) { try { await loadPoints([r.id]); } catch (er) { notice(er.message, "fout"); } }
+    drawLine(r); saveLater(r.id, { aan: r.aan }); drawCount();
   }
 });
 $("lijst").addEventListener("input", (e) => {
   if (!e.target.classList.contains("kleur")) return;
-  const r = rVan(e.target); r.kleur = e.target.value; tekenLijn(r); bewaarLater(r.id, { kleur: r.kleur });
+  const r = rFrom(e.target); r.kleur = e.target.value; drawLine(r); saveLater(r.id, { kleur: r.kleur });
 });
 $("lijst").addEventListener("click", async (e) => {
-  const t = e.target; const rij = t.closest(".r"); if (!rij) return; const r = rVan(t);
+  const t = e.target; const row = t.closest(".r"); if (!row) return; const r = rFrom(t);
   if (t.classList.contains("zoom")) {
-    if (!r.aan) { r.aan = true; rij.querySelector(".aan").checked = true; rij.classList.remove("uit"); bewaarLater(r.id, { aan: true }); }
-    if (!PUNTEN[r.id]) await laadPunten([r.id]);
-    tekenLijn(r); kaart.fitBounds(LIJN[r.id].getBounds(), { padding: [30, 30] }); LIJN[r.id].openPopup(); tekenTelling();
+    if (!r.aan) { r.aan = true; row.querySelector(".aan").checked = true; row.classList.remove("uit"); saveLater(r.id, { aan: true }); }
+    if (!POINTS[r.id]) await loadPoints([r.id]);
+    drawLine(r); mapView.fitBounds(LINE[r.id].getBounds(), { padding: [30, 30] }); LINE[r.id].openPopup(); drawCount();
   } else if (t.classList.contains("weg")) {
     if (!t.classList.contains("zeker")) { t.classList.add("zeker"); t.textContent = "Zeker?"; setTimeout(() => { t.classList.remove("zeker"); t.textContent = "🗑"; }, 3000); return; }
     try {
       await api({ actie: "verwijder", id: r.id });
-      if (LIJN[r.id]) LIJN[r.id].remove(); delete LIJN[r.id]; delete PUNTEN[r.id];
-      ROUTES = ROUTES.filter((x) => x.id !== r.id); tekenLijst(); melding(`"${r.naam}" verwijderd.`, "ok");
-    } catch (er) { melding(er.message, "fout"); }
+      if (LINE[r.id]) LINE[r.id].remove(); delete LINE[r.id]; delete POINTS[r.id];
+      ROUTES = ROUTES.filter((x) => x.id !== r.id); drawList(); notice(`"${r.naam}" verwijderd.`, "ok");
+    } catch (er) { notice(er.message, "fout"); }
   } else if (t.classList.contains("naam")) {
-    const inp = document.createElement("input"); inp.type = "text"; inp.value = r.naam; t.replaceWith(inp); inp.focus(); inp.select();
-    const klaar = async (opslaan) => {
-      const v = inp.value.trim();
-      if (opslaan && v && v !== r.naam) { r.naam = v; try { await api({ actie: "wijzig", wijzigingen: [{ id: r.id, naam: v }] }); } catch (er) { melding(er.message, "fout"); } }
-      tekenLijst();
+    const input = document.createElement("input"); input.type = "text"; input.value = r.naam; t.replaceWith(input); input.focus(); input.select();
+    const ready = async (persist) => {
+      const v = input.value.trim();
+      if (persist && v && v !== r.naam) { r.naam = v; try { await api({ actie: "wijzig", wijzigingen: [{ id: r.id, naam: v }] }); } catch (er) { notice(er.message, "fout"); } }
+      drawList();
     };
-    inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") klaar(true); if (ev.key === "Escape") klaar(false); });
-    inp.addEventListener("blur", () => klaar(true));
+    input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") ready(true); if (ev.key === "Escape") ready(false); });
+    input.addEventListener("blur", () => ready(true));
   }
 });
-function tekenTelling() { const aan = ROUTES.filter((r) => r.aan); $("telling").textContent = `${ROUTES.length} routes · ${aan.length} zichtbaar · ${Math.round(aan.reduce((s, r) => s + r.km, 0))} km`; }
-$("zoek").addEventListener("input", tekenLijst);
-async function allemaal(aan) {
-  const zicht = new Set([...$("lijst").querySelectorAll(".r")].map((x) => x.dataset.id));
-  const doel = ROUTES.filter((r) => zicht.has(r.id) && r.aan !== aan);
-  if (!doel.length) return;
-  doel.forEach((r) => { r.aan = aan; });
-  if (aan) { melding("Routes laden…"); try { await laadPunten(doel.map((r) => r.id)); melding(""); } catch (e) { melding(e.message, "fout"); } }
-  doel.forEach(tekenLijn); tekenLijst();
-  try { await api({ actie: "wijzig", wijzigingen: doel.map((r) => ({ id: r.id, aan })) }); } catch (e) { melding("Niet bewaard: " + e.message, "fout"); }
-  if (aan) zoomAlles();
+function drawCount() { const at = ROUTES.filter((r) => r.aan); $("telling").textContent = `${ROUTES.length} routes · ${at.length} zichtbaar · ${Math.round(at.reduce((s, r) => s + r.km, 0))} km`; }
+$("zoek").addEventListener("input", drawList);
+async function everything(at) {
+  const viewEl = new Set([...$("lijst").querySelectorAll(".r")].map((x) => x.dataset.id));
+  const goal = ROUTES.filter((r) => viewEl.has(r.id) && r.aan !== at);
+  if (!goal.length) return;
+  goal.forEach((r) => { r.aan = at; });
+  if (at) { notice("Routes laden…"); try { await loadPoints(goal.map((r) => r.id)); notice(""); } catch (e) { notice(e.message, "fout"); } }
+  goal.forEach(drawLine); drawList();
+  try { await api({ actie: "wijzig", wijzigingen: goal.map((r) => ({ id: r.id, aan: at })) }); } catch (e) { notice("Niet bewaard: " + e.message, "fout"); }
+  if (at) zoomAll();
 }
-$("allesAan").onclick = () => allemaal(true);
-$("allesUit").onclick = () => allemaal(false);
-$("dikte").oninput = () => { dikte = +$("dikte").value; lsSet("ger-dikte", dikte); ROUTES.forEach((r) => LIJN[r.id] && LIJN[r.id].setStyle({ weight: dikte })); };
+$("allesAan").onclick = () => everything(true);
+$("allesUit").onclick = () => everything(false);
+$("dikte").oninput = () => { thickness = +$("dikte").value; lsSet("ger-dikte", thickness); ROUTES.forEach((r) => LINE[r.id] && LINE[r.id].setStyle({ weight: thickness })); };
 
-const volgendeKleur = () => PALET[ROUTES.length % PALET.length];
-function dunUit(pts, tol = 4) {
+const nextColor = () => PALETTE[ROUTES.length % PALETTE.length];
+function thinOut(pts, tol = 4) {
   if (pts.length < 3) return pts;
   const r = Math.PI / 180, lat0 = pts[0][0] * r, kx = 6371000 * Math.cos(lat0) * r, ky = 6371000 * r;
-  const xy = pts.map((p) => [p[1] * kx, p[0] * ky]), hou = new Uint8Array(pts.length); hou[0] = hou[pts.length - 1] = 1;
-  const stapel = [[0, pts.length - 1]];
-  while (stapel.length) {
-    const [a, b] = stapel.pop(); let maxD = 0, idx = -1;
+  const xy = pts.map((p) => [p[1] * kx, p[0] * ky]), keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop(); let maxD = 0, idx = -1;
     const [ax, ay] = xy[a], [bx, by] = xy[b], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
     for (let i = a + 1; i < b; i++) {
       const [px, py] = xy[i]; let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
       const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy)); if (d > maxD) { maxD = d; idx = i; }
     }
-    if (maxD > tol) { hou[idx] = 1; stapel.push([a, idx], [idx, b]); }
+    if (maxD > tol) { keep[idx] = 1; stack.push([a, idx], [idx, b]); }
   }
-  return pts.filter((_, i) => hou[i]);
+  return pts.filter((_, i) => keep[i]);
 }
-function leesGpx(tekst, bestandsnaam) {
-  const doc = new DOMParser().parseFromString(tekst, "application/xml");
-  if (doc.querySelector("parsererror")) throw new Error(`${bestandsnaam}: geen geldig GPX-bestand.`);
-  const uit = [], basis = bestandsnaam.replace(/\.gpx$/i, "");
-  const naamVan = (el, n) => { const x = [...el.children].find((c) => c.localName === "name"); return (x && x.textContent.trim()) || (n > 1 ? `${basis} (${uit.length + 1})` : basis); };
-  const datumVan = (el) => { const t = el.getElementsByTagName("time")[0] || doc.getElementsByTagName("time")[0]; return t ? t.textContent.slice(0, 10) : ""; };
+function readGpx(labelText, fileName) {
+  const doc = new DOMParser().parseFromString(labelText, "application/xml");
+  if (doc.querySelector("parsererror")) throw new Error(`${fileName}: geen geldig GPX-bestand.`);
+  const out = [], baseUrl = fileName.replace(/\.gpx$/i, "");
+  const nameFrom = (el, n) => { const x = [...el.children].find((c) => c.localName === "name"); return (x && x.textContent.trim()) || (n > 1 ? `${baseUrl} (${out.length + 1})` : baseUrl); };
+  const dateFrom = (el) => { const t = el.getElementsByTagName("time")[0] || doc.getElementsByTagName("time")[0]; return t ? t.textContent.slice(0, 10) : ""; };
   const pt = (p) => [+p.getAttribute("lat"), +p.getAttribute("lon")];
   const trks = [...doc.getElementsByTagName("trk")], rtes = [...doc.getElementsByTagName("rte")];
   for (const t of trks) {
     const pts = [...t.getElementsByTagName("trkpt")].map(pt).filter((p) => isFinite(p[0]) && isFinite(p[1]));
-    if (pts.length > 1) uit.push({ naam: naamVan(t, trks.length), datum: datumVan(t), pts });
+    if (pts.length > 1) out.push({ naam: nameFrom(t, trks.length), datum: dateFrom(t), pts });
   }
-  if (!uit.length) for (const t of rtes) {
+  if (!out.length) for (const t of rtes) {
     const pts = [...t.getElementsByTagName("rtept")].map(pt).filter((p) => isFinite(p[0]) && isFinite(p[1]));
-    if (pts.length > 1) uit.push({ naam: naamVan(t, rtes.length), datum: datumVan(t), pts });
+    if (pts.length > 1) out.push({ naam: nameFrom(t, rtes.length), datum: dateFrom(t), pts });
   }
-  if (!uit.length) throw new Error(`${bestandsnaam}: geen route of spoor gevonden.`);
-  return uit;
+  if (!out.length) throw new Error(`${fileName}: geen route of spoor gevonden.`);
+  return out;
 }
-async function voegToe(r, bron) {
-  const pts = dunUit(r.pts);
-  const d = await api({ actie: "bewaar", naam: r.naam, datum: r.datum, kleur: r.kleur || volgendeKleur(), pts, bron, lijn: r.lijn });
-  ROUTES.push(d.route); PUNTEN[d.route.id] = pts; tekenLijn(d.route);
+async function appendTo(r, source) {
+  const pts = thinOut(r.pts);
+  const d = await api({ actie: "bewaar", naam: r.naam, datum: r.datum, kleur: r.kleur || nextColor(), pts, bron: source, lijn: r.lijn });
+  ROUTES.push(d.route); POINTS[d.route.id] = pts; drawLine(d.route);
   return d.route;
 }
-async function importeer(bestanden) {
-  const lijst = [...bestanden].filter((f) => /\.gpx$/i.test(f.name) || f.type.includes("gpx"));
-  if (!lijst.length) { melding("Kies een .gpx-bestand.", "fout"); return; }
-  let n = 0; const fouten = [], nieuw = [];
-  for (const f of lijst) {
+async function importData(fileList) {
+  const listItems = [...fileList].filter((f) => /\.gpx$/i.test(f.name) || f.type.includes("gpx"));
+  if (!listItems.length) { notice("Kies een .gpx-bestand.", "fout"); return; }
+  let n = 0; const errors = [], fresh = [];
+  for (const f of listItems) {
     try {
-      for (const r of leesGpx(await f.text(), f.name)) { melding(`Importeren… ${++n}`); nieuw.push(await voegToe(r, "gpx")); }
-    } catch (e) { fouten.push(e.message); }
+      for (const r of readGpx(await f.text(), f.name)) { notice(`Importeren… ${++n}`); fresh.push(await appendTo(r, "gpx")); }
+    } catch (e) { errors.push(e.message); }
   }
-  tekenLijst();
-  if (nieuw.length) {
-    const b = L.latLngBounds([]); nieuw.forEach((r) => LIJN[r.id] && b.extend(LIJN[r.id].getBounds()));
-    if (b.isValid()) kaart.fitBounds(b, { padding: [24, 24] });
+  drawList();
+  if (fresh.length) {
+    const b = L.latLngBounds([]); fresh.forEach((r) => LINE[r.id] && b.extend(LINE[r.id].getBounds()));
+    if (b.isValid()) mapView.fitBounds(b, { padding: [24, 24] });
   }
-  melding((nieuw.length ? `${nieuw.length} route${nieuw.length > 1 ? "s" : ""} toegevoegd.` : "") + (fouten.length ? " " + fouten.join(" ") : ""), fouten.length ? "fout" : "ok");
+  notice((fresh.length ? `${fresh.length} route${fresh.length > 1 ? "s" : ""} toegevoegd.` : "") + (errors.length ? " " + errors.join(" ") : ""), errors.length ? "fout" : "ok");
 }
-$("gpxIn").onchange = (e) => { importeer(e.target.files); e.target.value = ""; };
-const kaartEl = $("kaart");
-kaartEl.addEventListener("dragover", (e) => { e.preventDefault(); });
-kaartEl.addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer.files.length) importeer(e.dataTransfer.files); });
+$("gpxIn").onchange = (e) => { importData(e.target.files); e.target.value = ""; };
+const mapEl = $("kaart");
+mapEl.addEventListener("dragover", (e) => { e.preventDefault(); });
+mapEl.addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer.files.length) importData(e.dataTransfer.files); });
 
-const LK_STANDAARD = "https://lijnkijker.lijnkijkernet.workers.dev";
+const LK_DEFAULT = "https://lijnkijker.lijnkijkernet.workers.dev";
 const LK_MAP = { delijn: "gtfs", tec: "tec", mivb: "mivb" };
-$("lijnBron").value = lsGet("ger-lkbron", LK_STANDAARD);
-$("lijnBron").onchange = () => { lsSet("ger-lkbron", $("lijnBron").value.trim().replace(/\/+$/, "")); _lkIndex = {}; zoekLijn(); };
-const lkBasis = () => ($("lijnBron").value.trim() || LK_STANDAARD).replace(/\/+$/, "");
-let _lkIndex = {}, lkGekozen = null;
-async function lkJson(pad) {
-  const url = lkBasis() + pad;
+$("lijnBron").value = lsGet("ger-lkbron", LK_DEFAULT);
+$("lijnBron").onchange = () => { lsSet("ger-lkbron", $("lijnBron").value.trim().replace(/\/+$/, "")); _lkIndex = {}; searchLine(); };
+const lkBase = () => ($("lijnBron").value.trim() || LK_DEFAULT).replace(/\/+$/, "");
+let _lkIndex = {}, lkChosen = null;
+async function lkJson(path) {
+  const url = lkBase() + path;
   const r = await fetch(url, { cache: "no-cache" });
   if (!r.ok) throw new Error("Lijnkijker gaf HTTP " + r.status);
   const t = await r.text(); const m = JSON.parse(t);
@@ -369,89 +369,89 @@ async function lkIndex(net) {
   return _lkIndex[net];
 }
 const hexOk = (c) => /^[0-9a-f]{6}$/i.test(String(c || ""));
-function lijnKleuren(l) {
+function lineColors(l) {
   const bg = hexOk(l.color) ? "#" + l.color.toLowerCase() : "#555555";
   const fg = hexOk(l.textColor || l.tekst) ? "#" + (l.textColor || l.tekst).toLowerCase() : (() => {
     const v = parseInt(bg.slice(1), 16), y = ((v >> 16) * 299 + ((v >> 8) & 255) * 587 + (v & 255) * 114) / 1000; return y > 150 ? "#000000" : "#ffffff"; })();
-  const lijnKleur = /^#f[0-9a-f]f[0-9a-f]f[0-9a-f]$/i.test(bg) ? fg : bg;
-  return { bg, fg, lijnKleur };
+  const lineColor = /^#f[0-9a-f]f[0-9a-f]f[0-9a-f]$/i.test(bg) ? fg : bg;
+  return { bg, fg, lijnKleur: lineColor };
 }
-async function lkKleurenNet(net) {
+async function lkColorsNet(net) {
   try { return await lkJson(`/${LK_MAP[net]}/lijnen.json`); } catch { return {}; }
 }
-let _lkLijnen = {};
-async function zoekLijn() {
+let _lkLines = {};
+async function searchLine() {
   const net = $("lijnNet").value, q = $("lijnZoek").value.trim().toLowerCase();
-  lkGekozen = null; $("lijnKlaar").disabled = true;
+  lkChosen = null; $("lijnKlaar").disabled = true;
   if (!q) { $("lijnRes").innerHTML = `<div class="muted">Typ een lijnnummer.</div>`; return; }
   $("lijnRes").innerHTML = `<div class="muted">Zoeken…</div>`;
   try {
-    const [idx, kl] = await Promise.all([lkIndex(net), _lkLijnen[net] || (_lkLijnen[net] = lkKleurenNet(net))]);
+    const [idx, kl] = await Promise.all([lkIndex(net), _lkLines[net] || (_lkLines[net] = lkColorsNet(net))]);
     if ($("lijnZoek").value.trim().toLowerCase() !== q || $("lijnNet").value !== net) return;
-    const opKort = {}; for (const k in kl) { const v = kl[k]; if (Array.isArray(v) && v[0] != null && !opKort[String(v[0]).toLowerCase()]) opKort[String(v[0]).toLowerCase()] = v; }
+    const opShort = {}; for (const k in kl) { const v = kl[k]; if (Array.isArray(v) && v[0] != null && !opShort[String(v[0]).toLowerCase()]) opShort[String(v[0]).toLowerCase()] = v; }
     const hits = (idx.lijnen || []).filter((l) => String(l.short).toLowerCase() === q || String(l.short).toLowerCase().startsWith(q)).slice(0, 40)
       .sort((a, b) => (String(a.short).toLowerCase() === q ? 0 : 1) - (String(b.short).toLowerCase() === q ? 0 : 1));
     if (!hits.length) { $("lijnRes").innerHTML = `<div class="muted">Geen lijn gevonden.</div>`; return; }
-    $("lijnRes").innerHTML = hits.map((l) => { const v = opKort[String(l.short).toLowerCase()];
+    $("lijnRes").innerHTML = hits.map((l) => { const v = opShort[String(l.short).toLowerCase()];
       const bg = v && hexOk(v[1]) ? "#" + v[1] : "#555", fg = v && hexOk(v[2]) ? "#" + v[2] : "#fff";
       return `<div class="opt" data-n="${l.n}"><span class="badge" style="background:${bg};color:${fg}">${esc(l.short)}</span><span>${esc(l.long)}</span></div>`; }).join("");
   } catch (e) {
     $("lijnRes").innerHTML = `<div class="fout" style="color:var(--bad)">Lijnkijker niet bereikbaar (${esc(e.message)}). Controleer het adres onder "Bron".</div>`;
   }
 }
-async function kiesLijn(n) {
+async function pickLine(n) {
   const net = $("lijnNet").value;
   $("lijnRes").innerHTML = `<div class="muted">Lijn laden…</div>`;
   try {
     const l = await lkJson(`/${LK_MAP[net]}/l/${n}.json`);
-    const kl = (await (_lkLijnen[net] || lkKleurenNet(net)))[l.id] || null;
-    const k = lijnKleuren({ color: (kl && kl[1]) || l.color, tekst: kl && kl[2] });
+    const kl = (await (_lkLines[net] || lkColorsNet(net)))[l.id] || null;
+    const k = lineColors({ color: (kl && kl[1]) || l.color, tekst: kl && kl[2] });
     const vars = [];
-    const gezien = new Set();
+    const seen = new Set();
     (l.directions || []).forEach((d, di) => (d.variants || []).forEach((v, vi) => {
       const p = v.pts || []; if (p.length < 2) return;
       const sig = `${di}|${v.head}|${v.stops.length}|${p.length}|${p[0]}|${p[p.length - 1]}`;
-      if (!gezien.has(sig)) { gezien.add(sig); vars.push({ di, vi, v }); }
+      if (!seen.has(sig)) { seen.add(sig); vars.push({ di, vi, v }); }
     }));
     const best = {}; for (const x of vars) if (!best[x.di] || x.v.stops.length > best[x.di].v.stops.length) best[x.di] = x;
-    lkGekozen = { l, k, vars, net };
+    lkChosen = { l, k, vars, net };
     $("lijnRes").innerHTML = `<div class="opt" style="cursor:default"><span class="badge" style="background:${k.bg};color:${k.fg}">${esc(l.short)}</span><b>${esc(l.long)}</b></div>` +
       vars.map((x, i) => `<label class="opt"><input type="checkbox" data-i="${i}" ${best[x.di] === x ? "checked" : ""}> ${(l.directions.length > 1 ? `R${x.di + 1} · ` : "")}naar ${esc(x.v.head)} <span class="muted">(${x.v.stops.length} haltes)</span></label>`).join("") +
       `<div class="muted" style="margin-top:6px"><a href="#" id="lijnTerug">← andere lijn</a></div>`;
-    $("lijnTerug").onclick = (e) => { e.preventDefault(); zoekLijn(); };
+    $("lijnTerug").onclick = (e) => { e.preventDefault(); searchLine(); };
     $("lijnKlaar").disabled = !vars.length;
   } catch (e) { $("lijnRes").innerHTML = `<div style="color:var(--bad)">Kon de lijn niet laden (${esc(e.message)}).</div>`; }
 }
-$("lijnRes").onclick = (e) => { const o = e.target.closest(".opt[data-n]"); if (o) kiesLijn(o.dataset.n); };
+$("lijnRes").onclick = (e) => { const o = e.target.closest(".opt[data-n]"); if (o) pickLine(o.dataset.n); };
 let _lzT = 0;
-$("lijnZoek").oninput = () => { clearTimeout(_lzT); _lzT = setTimeout(zoekLijn, 250); };
-$("lijnNet").onchange = zoekLijn;
+$("lijnZoek").oninput = () => { clearTimeout(_lzT); _lzT = setTimeout(searchLine, 250); };
+$("lijnNet").onchange = searchLine;
 $("lijnStart").onclick = () => { $("lijnImp").classList.add("aan"); $("lijnZoek").focus(); };
 $("lijnStop").onclick = () => { $("lijnImp").classList.remove("aan"); };
 $("lijnKlaar").onclick = async () => {
-  if (!lkGekozen) return;
-  const { l, k, vars, net } = lkGekozen;
-  const keuze = [...$("lijnRes").querySelectorAll("input[data-i]:checked")].map((c) => vars[+c.dataset.i]);
-  if (!keuze.length) { melding("Vink minstens één richting aan.", "fout"); return; }
+  if (!lkChosen) return;
+  const { l, k, vars, net } = lkChosen;
+  const choice = [...$("lijnRes").querySelectorAll("input[data-i]:checked")].map((c) => vars[+c.dataset.i]);
+  if (!choice.length) { notice("Vink minstens één richting aan.", "fout"); return; }
   $("lijnKlaar").disabled = true;
-  const nieuw = [];
+  const fresh = [];
   try {
-    for (const x of keuze) {
-      melding(`Importeren… ${nieuw.length + 1}/${keuze.length}`);
-      nieuw.push(await voegToe({ naam: `${l.short} naar ${x.v.head}`, datum: "", kleur: k.lijnKleur, pts: x.v.pts,
+    for (const x of choice) {
+      notice(`Importeren… ${fresh.length + 1}/${choice.length}`);
+      fresh.push(await appendTo({ naam: `${l.short} naar ${x.v.head}`, datum: "", kleur: k.lijnKleur, pts: x.v.pts,
         lijn: { nr: String(l.short), bg: k.bg, fg: k.fg, net } }, "lijn"));
     }
-    tekenLijst();
-    const b = L.latLngBounds([]); nieuw.forEach((r) => LIJN[r.id] && b.extend(LIJN[r.id].getBounds()));
-    if (b.isValid()) kaart.fitBounds(b, { padding: [24, 24] });
-    melding(`Lijn ${l.short} toegevoegd (${nieuw.length} richting${nieuw.length > 1 ? "en" : ""}).`, "ok");
-  } catch (e) { melding(e.message, "fout"); }
+    drawList();
+    const b = L.latLngBounds([]); fresh.forEach((r) => LINE[r.id] && b.extend(LINE[r.id].getBounds()));
+    if (b.isValid()) mapView.fitBounds(b, { padding: [24, 24] });
+    notice(`Lijn ${l.short} toegevoegd (${fresh.length} richting${fresh.length > 1 ? "en" : ""}).`, "ok");
+  } catch (e) { notice(e.message, "fout"); }
   $("lijnKlaar").disabled = false;
 };
 
-let teken = null;
+let draw = null;
 const BROUTER = "https://brouter.de/brouter";
-async function stukTussen(a, b) {
+async function pieceBetween(a, b) {
   if (!$("langsWeg").checked) return [[a.lat, a.lng], [b.lat, b.lng]];
   try {
     const ll = `${a.lng.toFixed(6)},${a.lat.toFixed(6)}|${b.lng.toFixed(6)},${b.lat.toFixed(6)}`;
@@ -459,53 +459,53 @@ async function stukTussen(a, b) {
     if (!r.ok) throw new Error();
     const gj = await r.json();
     return gj.features[0].geometry.coordinates.map((c) => [c[1], c[0]]);
-  } catch { melding("De weg volgen lukte niet; dit stuk is een rechte lijn.", "fout"); return [[a.lat, a.lng], [b.lat, b.lng]]; }
+  } catch { notice("De weg volgen lukte niet; dit stuk is een rechte lijn.", "fout"); return [[a.lat, a.lng], [b.lat, b.lng]]; }
 }
-const tekenPts = () => teken.stukken.length ? teken.stukken.flatMap((s, i) => i ? s.slice(1) : s) : teken.klikken.map((p) => [p.lat, p.lng]);
-function kmVan(pts) { let m = 0; for (let i = 1; i < pts.length; i++) m += L.latLng(pts[i - 1]).distanceTo(pts[i]); return Math.round(m / 100) / 10; }
-function tekenBij() {
-  const pts = tekenPts(); teken.lijn.setLatLngs(pts);
-  $("tekenInfo").textContent = `${teken.klikken.length} punten · ${kmVan(pts)} km`;
+const drawPts = () => draw.stukken.length ? draw.stukken.flatMap((s, i) => i ? s.slice(1) : s) : draw.klikken.map((p) => [p.lat, p.lng]);
+function kmFrom(pts) { let m = 0; for (let i = 1; i < pts.length; i++) m += L.latLng(pts[i - 1]).distanceTo(pts[i]); return Math.round(m / 100) / 10; }
+function drawAt() {
+  const pts = drawPts(); draw.lijn.setLatLngs(pts);
+  $("tekenInfo").textContent = `${draw.klikken.length} punten · ${kmFrom(pts)} km`;
 }
 $("tekenStart").onclick = () => {
-  if (teken) return;
-  teken = { klikken: [], stukken: [], lijn: L.polyline([], { color: "#f59e0b", weight: 5, dashArray: "8 6" }).addTo(kaart), markers: L.layerGroup().addTo(kaart), bezig: false };
-  $("teken").classList.add("aan"); $("tekenNaam").value = ""; kaart.getContainer().style.cursor = "crosshair"; tekenBij();
+  if (draw) return;
+  draw = { klikken: [], stukken: [], lijn: L.polyline([], { color: "#f59e0b", weight: 5, dashArray: "8 6" }).addTo(mapView), markers: L.layerGroup().addTo(mapView), bezig: false };
+  $("teken").classList.add("aan"); $("tekenNaam").value = ""; mapView.getContainer().style.cursor = "crosshair"; drawAt();
 };
-function tekenWeg() {
-  if (!teken) return; teken.lijn.remove(); teken.markers.remove(); teken = null;
-  $("teken").classList.remove("aan"); kaart.getContainer().style.cursor = "";
+function drawRoad() {
+  if (!draw) return; draw.lijn.remove(); draw.markers.remove(); draw = null;
+  $("teken").classList.remove("aan"); mapView.getContainer().style.cursor = "";
 }
-$("tekenStop").onclick = tekenWeg;
-kaart.on("click", async (e) => {
-  if (!teken || teken.bezig) return;
-  const p = e.latlng, vorige = teken.klikken[teken.klikken.length - 1];
-  teken.klikken.push(p);
-  L.circleMarker(p, { radius: 5, color: "#b45309", fillColor: "#fff", fillOpacity: 1, weight: 2 }).addTo(teken.markers);
-  if (vorige) { teken.bezig = true; teken.stukken.push(await stukTussen(vorige, p)); teken.bezig = false; }
-  tekenBij();
+$("tekenStop").onclick = drawRoad;
+mapView.on("click", async (e) => {
+  if (!draw || draw.bezig) return;
+  const p = e.latlng, prev = draw.klikken[draw.klikken.length - 1];
+  draw.klikken.push(p);
+  L.circleMarker(p, { radius: 5, color: "#b45309", fillColor: "#fff", fillOpacity: 1, weight: 2 }).addTo(draw.markers);
+  if (prev) { draw.bezig = true; draw.stukken.push(await pieceBetween(prev, p)); draw.bezig = false; }
+  drawAt();
 });
 $("tekenTerug").onclick = () => {
-  if (!teken || !teken.klikken.length || teken.bezig) return;
-  teken.klikken.pop(); if (teken.stukken.length >= teken.klikken.length && teken.stukken.length) teken.stukken.pop();
-  const m = teken.markers.getLayers(); if (m.length) teken.markers.removeLayer(m[m.length - 1]);
-  tekenBij();
+  if (!draw || !draw.klikken.length || draw.bezig) return;
+  draw.klikken.pop(); if (draw.stukken.length >= draw.klikken.length && draw.stukken.length) draw.stukken.pop();
+  const m = draw.markers.getLayers(); if (m.length) draw.markers.removeLayer(m[m.length - 1]);
+  drawAt();
 };
 $("tekenKlaar").onclick = async () => {
-  if (!teken) return;
-  const pts = tekenPts();
-  if (pts.length < 2) { melding("Zet minstens twee punten op de kaart.", "fout"); return; }
-  const naam = $("tekenNaam").value.trim() || `Getekende route ${new Date().toLocaleDateString("nl-BE")}`;
+  if (!draw) return;
+  const pts = drawPts();
+  if (pts.length < 2) { notice("Zet minstens twee punten op de kaart.", "fout"); return; }
+  const nameStr = $("tekenNaam").value.trim() || `Getekende route ${new Date().toLocaleDateString("nl-BE")}`;
   try {
     $("tekenKlaar").disabled = true;
-    const r = await voegToe({ naam, datum: new Date().toISOString().slice(0, 10), pts }, "kaart");
-    tekenWeg(); tekenLijst(); melding(`"${r.naam}" bewaard.`, "ok");
-  } catch (e) { melding(e.message, "fout"); } finally { $("tekenKlaar").disabled = false; }
+    const r = await appendTo({ naam: nameStr, datum: new Date().toISOString().slice(0, 10), pts }, "kaart");
+    drawRoad(); drawList(); notice(`"${r.naam}" bewaard.`, "ok");
+  } catch (e) { notice(e.message, "fout"); } finally { $("tekenKlaar").disabled = false; }
 };
 
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 let _jspdf = null;
-function laadJsPdf() {
+function loadJsPdf() {
   if (window.jspdf) return Promise.resolve(window.jspdf);
   if (!_jspdf) _jspdf = new Promise((ok, nok) => {
     const s = document.createElement("script"); s.src = JSPDF_URL; s.async = true;
@@ -515,117 +515,117 @@ function laadJsPdf() {
   });
   return _jspdf;
 }
-function laadTegel(url) {
+function loadTile(url) {
   return new Promise((ok) => {
     const img = new Image(); img.crossOrigin = "anonymous";
     img.onload = () => ok(img); img.onerror = () => ok(null); img.src = url;
   });
 }
-async function tekenTegels(ctx, laag, S) {
-  const z = Math.round(kaart.getZoom()), T = 256, pb = kaart.getPixelBounds(), n = 2 ** z;
+async function drawTiles(ctx, layer, S) {
+  const z = Math.round(mapView.getZoom()), T = 256, pb = mapView.getPixelBounds(), n = 2 ** z;
   const job = [];
   for (let tx = Math.floor(pb.min.x / T); tx <= Math.floor((pb.max.x - 1) / T); tx++)
     for (let ty = Math.floor(pb.min.y / T); ty <= Math.floor((pb.max.y - 1) / T); ty++) {
       if (ty < 0 || ty >= n) continue;
       const c = L.point(((tx % n) + n) % n, ty); c.z = z;
-      job.push(laadTegel(laag.getTileUrl(c)).then((img) => {
+      job.push(loadTile(layer.getTileUrl(c)).then((img) => {
         if (img) ctx.drawImage(img, (tx * T - pb.min.x) * S, (ty * T - pb.min.y) * S, T * S, T * S);
         return img ? 0 : 1;
       }));
     }
-  const mis = (await Promise.all(job)).reduce((a, b) => a + b, 0);
-  return { mis, totaal: job.length };
+  const miss = (await Promise.all(job)).reduce((a, b) => a + b, 0);
+  return { mis: miss, totaal: job.length };
 }
-const zonderTags = (h) => { const d = document.createElement("div"); d.innerHTML = h || ""; return d.textContent.replace(/\s+/g, " ").trim(); };
-async function kaartAlsBeeld(routes) {
-  const S = 2, size = kaart.getSize();
+const withoutTags = (h) => { const d = document.createElement("div"); d.innerHTML = h || ""; return d.textContent.replace(/\s+/g, " ").trim(); };
+async function mapAsView(routes) {
+  const S = 2, size = mapView.getSize();
   const cv = document.createElement("canvas"); cv.width = size.x * S; cv.height = size.y * S;
   const ctx = cv.getContext("2d");
   ctx.fillStyle = "#f2efe9"; ctx.fillRect(0, 0, cv.width, cv.height);
-  let laag = lagen[laagNaam] || lagen.Standaard, noot = "";
-  let r = await tekenTegels(ctx, laag, S);
-  if (r.mis && laag !== lagen.Standaard) {
+  let layer = layerList[layerName] || layerList.Standaard, note = "";
+  let r = await drawTiles(ctx, layer, S);
+  if (r.mis && layer !== layerList.Standaard) {
     ctx.fillRect(0, 0, cv.width, cv.height);
-    laag = lagen.Standaard; noot = `Kaartstijl "${laagNaam}" kon niet mee in de PDF; standaardkaart gebruikt.`;
-    r = await tekenTegels(ctx, laag, S);
+    layer = layerList.Standaard; note = `Kaartstijl "${layerName}" kon niet mee in de PDF; standaardkaart gebruikt.`;
+    r = await drawTiles(ctx, layer, S);
   }
-  if (r.mis) noot = `${r.mis} van de ${r.totaal} kaarttegels konden niet geladen worden.`;
-  ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.globalAlpha = .85; ctx.lineWidth = dikte * S;
+  if (r.mis) note = `${r.mis} van de ${r.totaal} kaarttegels konden niet geladen worden.`;
+  ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.globalAlpha = .85; ctx.lineWidth = thickness * S;
   for (const x of routes) {
-    const pts = PUNTEN[x.id]; if (!pts || pts.length < 2) continue;
+    const pts = POINTS[x.id]; if (!pts || pts.length < 2) continue;
     ctx.strokeStyle = x.kleur; ctx.beginPath();
-    pts.forEach((p, i) => { const q = kaart.latLngToContainerPoint(p); i ? ctx.lineTo(q.x * S, q.y * S) : ctx.moveTo(q.x * S, q.y * S); });
+    pts.forEach((p, i) => { const q = mapView.latLngToContainerPoint(p); i ? ctx.lineTo(q.x * S, q.y * S) : ctx.moveTo(q.x * S, q.y * S); });
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  return { url: cv.toDataURL("image/jpeg", .9), w: size.x, h: size.y, bron: zonderTags(laag.options.attribution), noot };
+  return { url: cv.toDataURL("image/jpeg", .9), w: size.x, h: size.y, bron: withoutTags(layer.options.attribution), noot: note };
 }
-const pdfTekst = (t) => String(t ?? "").replace(/[→⇒➜]/g, "->").replace(/[←⇐]/g, "<-").replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, "...")
+const pdfText = (t) => String(t ?? "").replace(/[→⇒➜]/g, "->").replace(/[←⇐]/g, "<-").replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, "...")
   .normalize("NFC").replace(/[^\x20-\x7e\xa0-\xff]/g, "").trim();
-function kortAf(doc, t, max) {
+function shortOff(doc, t, max) {
   if (doc.getTextWidth(t) <= max) return t;
   while (t.length > 1 && doc.getTextWidth(t + "...") > max) t = t.slice(0, -1);
   return t.trimEnd() + "...";
 }
-async function exporteerPdf() {
-  const routes = ROUTES.filter((r) => r.aan && PUNTEN[r.id])
+async function exportPdf() {
+  const routes = ROUTES.filter((r) => r.aan && POINTS[r.id])
     .sort((a, b) => (b.datum || "").localeCompare(a.datum || "") || b.toegevoegd - a.toegevoegd);
-  if (!routes.length) { melding("Zet eerst minstens één route aan op de kaart.", "fout"); return; }
-  const knop = $("pdfKnop"); knop.disabled = true; melding("PDF maken…");
+  if (!routes.length) { notice("Zet eerst minstens één route aan op de kaart.", "fout"); return; }
+  const button = $("pdfKnop"); button.disabled = true; notice("PDF maken…");
   try {
-    const [{ jsPDF }, beeld] = await Promise.all([laadJsPdf(), kaartAlsBeeld(routes)]);
+    const [{ jsPDF }, view] = await Promise.all([loadJsPdf(), mapAsView(routes)]);
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-    const PW = 297, PH = 210, M = 12, LEG = 72, GAP = 8;
-    const vandaag = new Date().toLocaleDateString("nl-BE", { day: "numeric", month: "long", year: "numeric" });
+    const PW = 297, PH = 210, M = 12, LAY = 72, GAP = 8;
+    const today = new Date().toLocaleDateString("nl-BE", { day: "numeric", month: "long", year: "numeric" });
     const km = Math.round(routes.reduce((s, r) => s + r.km, 0));
     doc.setProperties({ title: "Gereden routes", creator: "Eigennet" });
     doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(26, 29, 33);
     doc.text("Gereden routes", M, M + 5);
     doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(107, 114, 128);
-    doc.text(`${routes.length} route${routes.length > 1 ? "s" : ""} · ${km} km · ${vandaag}`, M, M + 10.5);
-    const top = M + 15, maxW = PW - 2 * M - LEG - GAP, maxH = PH - top - M - 5;
-    const f = Math.min(maxW / beeld.w, maxH / beeld.h), mw = beeld.w * f, mh = beeld.h * f;
-    doc.addImage(beeld.url, "JPEG", M, top, mw, mh);
+    doc.text(`${routes.length} route${routes.length > 1 ? "s" : ""} · ${km} km · ${today}`, M, M + 10.5);
+    const top = M + 15, maxW = PW - 2 * M - LAY - GAP, maxH = PH - top - M - 5;
+    const f = Math.min(maxW / view.w, maxH / view.h), mw = view.w * f, mh = view.h * f;
+    doc.addImage(view.url, "JPEG", M, top, mw, mh);
     doc.setDrawColor(200, 204, 210); doc.setLineWidth(.2); doc.rect(M, top, mw, mh);
     doc.setFontSize(7); doc.setTextColor(107, 114, 128);
-    doc.text(kortAf(doc, pdfTekst("Kaart: " + beeld.bron + (beeld.noot ? " · " + beeld.noot : "")), mw), M, top + mh + 4);
-    const RIJ = 9.5;
-    let x = PW - M - LEG, y = top, kolB = LEG, onder = PH - M;
+    doc.text(shortOff(doc, pdfText("Kaart: " + view.bron + (view.noot ? " · " + view.noot : "")), mw), M, top + mh + 4);
+    const ROW = 9.5;
+    let x = PW - M - LAY, y = top, colB = LAY, below = PH - M;
     doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(26, 29, 33);
     doc.text("Legende", x, y + 3); y += 8;
-    const nieuwePagina = () => {
+    const newPage = () => {
       doc.addPage(); doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(26, 29, 33);
       doc.text("Legende (vervolg)", M, M + 5);
-      kolB = (PW - 2 * M - 2 * GAP) / 3; x = M; y = M + 11;
+      colB = (PW - 2 * M - 2 * GAP) / 3; x = M; y = M + 11;
     };
     for (const r of routes) {
-      if (y + RIJ > onder) {
-        const volgendeX = x + kolB + GAP;
-        if (doc.getNumberOfPages() > 1 && volgendeX + kolB <= PW - M + .1) { x = volgendeX; y = M + 11; } else nieuwePagina();
+      if (y + ROW > below) {
+        const nextX = x + colB + GAP;
+        if (doc.getNumberOfPages() > 1 && nextX + colB <= PW - M + .1) { x = nextX; y = M + 11; } else newPage();
       }
-      doc.setDrawColor(r.kleur); doc.setLineWidth(Math.max(.8, dikte * .3)); doc.setLineCap("round");
+      doc.setDrawColor(r.kleur); doc.setLineWidth(Math.max(.8, thickness * .3)); doc.setLineCap("round");
       doc.line(x + .8, y + 2.2, x + 7, y + 2.2);
       let tx = x + 10;
       if (r.lijn) {
         doc.setFont("helvetica", "bold"); doc.setFontSize(8);
-        const nr = pdfTekst(r.lijn.nr), bw = Math.max(7, doc.getTextWidth(nr) + 2.6);
+        const no = pdfText(r.lijn.nr), bw = Math.max(7, doc.getTextWidth(no) + 2.6);
         doc.setFillColor(r.lijn.bg || "#555555"); doc.setDrawColor(180, 180, 180); doc.setLineWidth(.15);
         doc.roundedRect(tx, y - .4, bw, 4.6, .8, .8, "FD");
-        doc.setTextColor(r.lijn.fg || "#ffffff"); doc.text(nr, tx + bw / 2, y + 2.9, { align: "center" });
+        doc.setTextColor(r.lijn.fg || "#ffffff"); doc.text(no, tx + bw / 2, y + 2.9, { align: "center" });
         tx += bw + 2;
       }
       doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(26, 29, 33);
-      doc.text(kortAf(doc, pdfTekst(r.naam) || "Zonder naam", x + kolB - tx), tx, y + 3);
+      doc.text(shortOff(doc, pdfText(r.naam) || "Zonder naam", x + colB - tx), tx, y + 3);
       doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.setTextColor(107, 114, 128);
-      doc.text(`${r.km} km${r.datum ? " · " + pdfTekst(r.datum) : ""}${r.bron === "kaart" ? " · getekend" : r.bron === "lijn" ? " · lijn" : ""}`, x + 10, y + 6.6);
-      y += RIJ;
+      doc.text(`${r.km} km${r.datum ? " · " + pdfText(r.datum) : ""}${r.bron === "kaart" ? " · getekend" : r.bron === "lijn" ? " · lijn" : ""}`, x + 10, y + 6.6);
+      y += ROW;
     }
     doc.save(`gereden-routes-${new Date().toISOString().slice(0, 10)}.pdf`);
-    melding(beeld.noot ? "PDF gemaakt. " + beeld.noot : "PDF gemaakt.", beeld.noot ? "fout" : "ok");
-  } catch (e) { melding("PDF maken lukte niet: " + e.message, "fout"); }
-  finally { knop.disabled = false; }
+    notice(view.noot ? "PDF gemaakt. " + view.noot : "PDF gemaakt.", view.noot ? "fout" : "ok");
+  } catch (e) { notice("PDF maken lukte niet: " + e.message, "fout"); }
+  finally { button.disabled = false; }
 }
-$("pdfKnop").onclick = exporteerPdf;
+$("pdfKnop").onclick = exportPdf;
 
 start();
 </script>

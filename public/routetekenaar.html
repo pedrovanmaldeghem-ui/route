@@ -129,17 +129,17 @@
 
   var map = L.map('rt-map', { doubleClickZoom: false }).setView(START_VIEW, START_ZOOM);
   var OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers';
-  var lagen = {
+  var layerList = {
     'Standaard': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM_ATTR }),
     'Openbaar vervoer (ÖPNVKarte)': L.tileLayer('https://tile.memomaps.de/tilegen/{z}/{x}/{y}.png', { maxZoom: 18, attribution: OSM_ATTR + ', kaart <a href="https://memomaps.de/">memomaps.de</a>' }),
     'Fietskaart (CyclOSM)': L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', { maxZoom: 20, subdomains: 'abc', attribution: OSM_ATTR + ', stijl <a href="https://www.cyclosm.org/">CyclOSM</a>' }),
     'Humanitair': L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abc', attribution: OSM_ATTR + ', stijl <a href="https://www.hotosm.org/">HOT</a>' }),
     'Luchtfoto': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Luchtfoto &copy; Esri, Maxar, Earthstar Geographics' })
   };
-  var laagNaam = 'Standaard';
-  try { var bewaard = localStorage.getItem('rt-laag'); if (bewaard && lagen[bewaard]) laagNaam = bewaard; } catch (e) {}
-  lagen[laagNaam].addTo(map);
-  L.control.layers(lagen, null, { position: 'topright', collapsed: true }).addTo(map);
+  var layerName = 'Standaard';
+  try { var saved = localStorage.getItem('rt-laag'); if (saved && layerList[saved]) layerName = saved; } catch (e) {}
+  layerList[layerName].addTo(map);
+  L.control.layers(layerList, null, { position: 'topright', collapsed: true }).addTo(map);
   map.on('baselayerchange', function (e) { try { localStorage.setItem('rt-laag', e.name); } catch (er) {} });
 
   var points = [];
@@ -163,33 +163,33 @@
   }
 
   var BUSNET_URL = '/busnet/';
-  var bnIdx = null, bnTegels = {};
+  var bnIdx = null, bnTiles = {};
   function bnIndex() {
     if (!bnIdx) bnIdx = fetch(BUSNET_URL + 'index.json').then(function (r) { return r.json(); })
       .then(function (d) { d.set = {}; d.tegels.forEach(function (k) { d.set[k] = true; }); return d; })
       .catch(function (e) { bnIdx = null; throw e; });
     return bnIdx;
   }
-  function bnTegel(key) {
-    if (!bnTegels[key]) bnTegels[key] = fetch(BUSNET_URL + key + '.json').then(function (r) { return r.ok ? r.json() : { l: [] }; })
+  function bnTile(key) {
+    if (!bnTiles[key]) bnTiles[key] = fetch(BUSNET_URL + key + '.json').then(function (r) { return r.ok ? r.json() : { l: [] }; })
       .then(function (d) {
         return d.l.map(function (f) {
           var la = f[0], lo = f[1], out = [[la / 1e5, lo / 1e5]];
           for (var i = 2; i < f.length; i += 2) { la += f[i]; lo += f[i + 1]; out.push([la / 1e5, lo / 1e5]); }
           return out;
         });
-      }).catch(function () { delete bnTegels[key]; return []; });
-    return bnTegels[key];
+      }).catch(function () { delete bnTiles[key]; return []; });
+    return bnTiles[key];
   }
-  function bnLijnen(z, w, n, o) {
+  function bnLines(z, w, n, o) {
     return bnIndex().then(function (idx) {
       var T = idx.tegel, keys = [];
       for (var tx = Math.floor(z / T); tx <= Math.floor(n / T); tx++)
         for (var ty = Math.floor(w / T); ty <= Math.floor(o / T); ty++)
           if (idx.set[tx + '_' + ty]) keys.push(tx + '_' + ty);
       if (keys.length > 60) throw new Error('Te groot gebied voor buslijnen volgen. Zet meer tussenpunten.');
-      return Promise.all(keys.map(bnTegel));
-    }).then(function (lijsten) { return [].concat.apply([], lijsten); });
+      return Promise.all(keys.map(bnTile));
+    }).then(function (lists) { return [].concat.apply([], lists); });
   }
   function bnMeter(a, b) {
     var k = Math.cos((a[0] + b[0]) * Math.PI / 360);
@@ -203,103 +203,103 @@
     var q = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
     return { t: t, d: bnMeter(p, q), q: q };
   }
-  var BN_RAAK = 12, BN_OVERSTAP = 25, BN_SNAP = 60;
+  var BN_TOUCH = 12, BN_TRANSFER = 25, BN_SNAP = 60;
   function busnetRoute(a, b) {
     var A = [a.lat, a.lng], B = [b.lat, b.lng];
-    var marge = Math.max(0.01, 0.4 * Math.max(Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1])));
-    return bnLijnen(Math.min(A[0], B[0]) - marge, Math.min(A[1], B[1]) - marge * 1.6,
-                    Math.max(A[0], B[0]) + marge, Math.max(A[1], B[1]) + marge * 1.6).then(function (lijnen) {
+    var margin = Math.max(0.01, 0.4 * Math.max(Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1])));
+    return bnLines(Math.min(A[0], B[0]) - margin, Math.min(A[1], B[1]) - margin * 1.6,
+                    Math.max(A[0], B[0]) + margin, Math.max(A[1], B[1]) + margin * 1.6).then(function (lineList) {
       var id = {}, pos = [], adj = [];
-      function knoop(p) {
+      function node(p) {
         var k = Math.round(p[0] * 1e5) + ',' + Math.round(p[1] * 1e5);
         if (id[k] === undefined) { id[k] = pos.length; pos.push(p); adj.push([]); }
         return id[k];
       }
-      function rand(u, v, kost, via) { adj[u].push(via ? [v, kost, via] : [v, kost]); }
+      function rand(u, v, cost, via) { adj[u].push(via ? [v, cost, via] : [v, cost]); }
       var seg = [];
-      lijnen.forEach(function (l) {
+      lineList.forEach(function (l) {
         for (var i = 0; i < l.length - 1; i++) {
-          var u = knoop(l[i]), v = knoop(l[i + 1]);
+          var u = node(l[i]), v = node(l[i + 1]);
           if (u === v) continue;
           rand(u, v, bnMeter(l[i], l[i + 1]));
           seg.push([u, v]);
         }
       });
       if (!seg.length) throw new Error('Geen buslijnen in de buurt.');
-      var CEL = 0.00025, rooster = {};
-      function cel(la, lo) { return Math.floor(la / CEL) + ':' + Math.floor(lo / (CEL * 1.6)); }
+      var CELL = 0.00025, grid = {};
+      function cell(la, lo) { return Math.floor(la / CELL) + ':' + Math.floor(lo / (CELL * 1.6)); }
       seg.forEach(function (s, si) {
-        var p = pos[s[0]], q = pos[s[1]], n = Math.max(1, Math.ceil(bnMeter(p, q) / 20)), gezien = {};
+        var p = pos[s[0]], q = pos[s[1]], n = Math.max(1, Math.ceil(bnMeter(p, q) / 20)), seen = {};
         for (var j = 0; j <= n; j++) {
-          var c = cel(p[0] + (q[0] - p[0]) * j / n, p[1] + (q[1] - p[1]) * j / n);
-          if (!gezien[c]) { gezien[c] = 1; (rooster[c] = rooster[c] || []).push(si); }
+          var c = cell(p[0] + (q[0] - p[0]) * j / n, p[1] + (q[1] - p[1]) * j / n);
+          if (!seen[c]) { seen[c] = 1; (grid[c] = grid[c] || []).push(si); }
         }
       });
-      function stukkenBij(p) {
-        var la = Math.floor(p[0] / CEL), lo = Math.floor(p[1] / (CEL * 1.6)), uit = {}, lijst = [];
+      function piecesAt(p) {
+        var la = Math.floor(p[0] / CELL), lo = Math.floor(p[1] / (CELL * 1.6)), outbound = {}, listItems = [];
         for (var x = -1; x <= 1; x++) for (var y = -1; y <= 1; y++) {
-          (rooster[(la + x) + ':' + (lo + y)] || []).forEach(function (si) { if (!uit[si]) { uit[si] = 1; lijst.push(si); } });
+          (grid[(la + x) + ':' + (lo + y)] || []).forEach(function (si) { if (!outbound[si]) { outbound[si] = 1; listItems.push(si); } });
         }
-        return lijst;
+        return listItems;
       }
       var nOrig = pos.length;
       for (var u = 0; u < nOrig; u++) {
-        stukkenBij(pos[u]).forEach(function (si) {
+        piecesAt(pos[u]).forEach(function (si) {
           var s = seg[si]; if (s[0] === u || s[1] === u) return;
           var pr = bnProj(pos[u], pos[s[0]], pos[s[1]]);
-          if (pr.d > BN_RAAK) return;
-          rand(u, s[1], pr.d + bnMeter(pr.q, pos[s[1]]) + BN_OVERSTAP, pr.q);
-          rand(s[0], u, bnMeter(pos[s[0]], pr.q) + pr.d + BN_OVERSTAP, pr.q);
+          if (pr.d > BN_TOUCH) return;
+          rand(u, s[1], pr.d + bnMeter(pr.q, pos[s[1]]) + BN_TRANSFER, pr.q);
+          rand(s[0], u, bnMeter(pos[s[0]], pr.q) + pr.d + BN_TRANSFER, pr.q);
         });
       }
-      function bij(p) {
-        var lijst = [], best = Infinity;
-        seg.forEach(function (s) { var pr = bnProj(p, pos[s[0]], pos[s[1]]); pr.s = s; lijst.push(pr); if (pr.d < best) best = pr.d; });
+      function near(p) {
+        var listItems = [], best = Infinity;
+        seg.forEach(function (s) { var pr = bnProj(p, pos[s[0]], pos[s[1]]); pr.s = s; listItems.push(pr); if (pr.d < best) best = pr.d; });
         if (best > BN_SNAP) return [];
-        return lijst.filter(function (pr) { return pr.d <= Math.min(BN_SNAP, best + 20); });
+        return listItems.filter(function (pr) { return pr.d <= Math.min(BN_SNAP, best + 20); });
       }
-      var kA = bij(A), kB = bij(B);
+      var kA = near(A), kB = near(B);
       if (!kA.length || !kB.length) throw new Error('Geen buslijn binnen ' + BN_SNAP + ' m van het ' + (!kA.length ? 'vorige' : 'nieuwe') + ' punt.');
-      var bron = pos.length; pos.push(A); adj.push([]);
-      var doel = pos.length; pos.push(B); adj.push([]);
-      kA.forEach(function (pr) { rand(bron, pr.s[1], pr.d + bnMeter(pr.q, pos[pr.s[1]]), pr.q); });
-      kB.forEach(function (pr) { rand(pr.s[0], doel, bnMeter(pos[pr.s[0]], pr.q) + pr.d, pr.q); });
+      var source = pos.length; pos.push(A); adj.push([]);
+      var goal = pos.length; pos.push(B); adj.push([]);
+      kA.forEach(function (pr) { rand(source, pr.s[1], pr.d + bnMeter(pr.q, pos[pr.s[1]]), pr.q); });
+      kB.forEach(function (pr) { rand(pr.s[0], goal, bnMeter(pos[pr.s[0]], pr.q) + pr.d, pr.q); });
       kA.forEach(function (pa) { kB.forEach(function (pb) {
-        if (pa.s === pb.s && pa.t <= pb.t) { var m = pos.length; pos.push(pb.q); adj.push([]); rand(bron, m, pa.d + bnMeter(pa.q, pb.q), pa.q); rand(m, doel, pb.d); }
+        if (pa.s === pb.s && pa.t <= pb.t) { var m = pos.length; pos.push(pb.q); adj.push([]); rand(source, m, pa.d + bnMeter(pa.q, pb.q), pa.q); rand(m, goal, pb.d); }
       }); });
-      var dist = new Float64Array(pos.length).fill(Infinity), vorige = new Int32Array(pos.length).fill(-1), via = [];
-      var hoop = [[0, bron]]; dist[bron] = 0;
-      function duw(x) { hoop.push(x); var i = hoop.length - 1; while (i > 0) { var j = (i - 1) >> 1; if (hoop[j][0] <= hoop[i][0]) break; var t = hoop[i]; hoop[i] = hoop[j]; hoop[j] = t; i = j; } }
-      function pak() { var top = hoop[0], last = hoop.pop(); if (hoop.length) { hoop[0] = last; var i = 0; for (;;) { var l = 2 * i + 1, r = l + 1, m = i; if (l < hoop.length && hoop[l][0] < hoop[m][0]) m = l; if (r < hoop.length && hoop[r][0] < hoop[m][0]) m = r; if (m === i) break; var t = hoop[i]; hoop[i] = hoop[m]; hoop[m] = t; i = m; } } return top; }
-      while (hoop.length) {
-        var top = pak(), d = top[0], x = top[1];
+      var dist = new Float64Array(pos.length).fill(Infinity), previous = new Int32Array(pos.length).fill(-1), via = [];
+      var heap = [[0, source]]; dist[source] = 0;
+      function nudge(x) { heap.push(x); var i = heap.length - 1; while (i > 0) { var j = (i - 1) >> 1; if (heap[j][0] <= heap[i][0]) break; var t = heap[i]; heap[i] = heap[j]; heap[j] = t; i = j; } }
+      function take() { var top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; var i = 0; for (;;) { var l = 2 * i + 1, r = l + 1, m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; var t = heap[i]; heap[i] = heap[m]; heap[m] = t; i = m; } } return top; }
+      while (heap.length) {
+        var top = take(), d = top[0], x = top[1];
         if (d > dist[x]) continue;
-        if (x === doel) break;
+        if (x === goal) break;
         var rs = adj[x];
         for (var k = 0; k < rs.length; k++) {
           var r = rs[k], nd = d + r[1];
-          if (nd < dist[r[0]]) { dist[r[0]] = nd; vorige[r[0]] = x; via[r[0]] = r[2] || null; duw([nd, r[0]]); }
+          if (nd < dist[r[0]]) { dist[r[0]] = nd; previous[r[0]] = x; via[r[0]] = r[2] || null; nudge([nd, r[0]]); }
         }
       }
-      if (dist[doel] === Infinity) throw new Error('Geen busverbinding gevonden tussen deze twee punten.');
-      var pad = [], y = doel;
-      while (y !== -1) { pad.unshift(pos[y]); if (via[y]) pad.unshift(via[y]); y = vorige[y]; }
-      if (pad.length > 2 && pad[0] === A) pad.shift();
-      if (pad.length > 2 && pad[pad.length - 1] === B) pad.pop();
-      return pad;
+      if (dist[goal] === Infinity) throw new Error('Geen busverbinding gevonden tussen deze twee punten.');
+      var path = [], y = goal;
+      while (y !== -1) { path.unshift(pos[y]); if (via[y]) path.unshift(via[y]); y = previous[y]; }
+      if (path.length > 2 && path[0] === A) path.shift();
+      if (path.length > 2 && path[path.length - 1] === B) path.pop();
+      return path;
     });
   }
 
   window.rtBusnetRoute = function (a, b) { return busnetRoute(L.latLng(a), L.latLng(b)); };
 
-  var bnLaag = L.layerGroup(), bnAan = false, bnTimer = null;
-  function bnTeken() {
-    if (!bnAan) return;
-    if (map.getZoom() < 13) { bnLaag.clearLayers(); return; }
+  var bnLayer = L.layerGroup(), bnOn = false, bnTimer = null;
+  function bnDraw() {
+    if (!bnOn) return;
+    if (map.getZoom() < 13) { bnLayer.clearLayers(); return; }
     var bb = map.getBounds();
-    bnLijnen(bb.getSouth(), bb.getWest(), bb.getNorth(), bb.getEast()).then(function (lijnen) {
-      bnLaag.clearLayers();
-      lijnen.forEach(function (l) { L.polyline(l, { color: '#a78bfa', weight: 3, opacity: 0.6, interactive: false }).addTo(bnLaag); });
+    bnLines(bb.getSouth(), bb.getWest(), bb.getNorth(), bb.getEast()).then(function (lineList) {
+      bnLayer.clearLayers();
+      lineList.forEach(function (l) { L.polyline(l, { color: '#a78bfa', weight: 3, opacity: 0.6, interactive: false }).addTo(bnLayer); });
     }).catch(function (e) { console.warn('Buslijnen:', e); });
   }
 
@@ -336,24 +336,24 @@
     });
   }
 
-  var busProfiel = null;
-  function busProfielId(vernieuw) {
-    if (busProfiel && !vernieuw) return busProfiel;
-    busProfiel = fetch(BUS_PROFILE_URL).then(function (r) { return r.text(); })
+  var busProfile = null;
+  function busProfileId(reload) {
+    if (busProfile && !reload) return busProfile;
+    busProfile = fetch(BUS_PROFILE_URL).then(function (r) { return r.text(); })
       .then(function (txt) { return fetch(BROUTER_URL + '/profile', { method: 'POST', body: txt }); })
       .then(function (r) { return r.json(); })
       .then(function (d) { if (d.error || !d.profileid) throw new Error(d.error || 'geen profiel'); return d.profileid; })
-      .catch(function (e) { console.warn('Busprofiel niet geladen, autoprofiel gebruikt:', e); busProfiel = null; return BROUTER_PROFILE; });
-    return busProfiel;
+      .catch(function (e) { console.warn('Busprofiel niet geladen, autoprofiel gebruikt:', e); busProfile = null; return BROUTER_PROFILE; });
+    return busProfile;
   }
-  function fetchRoute(a, b, opnieuw) {
-    return busProfielId(opnieuw).then(function (profiel) { return fetchRouteMet(a, b, profiel); })
-      .catch(function (e) { if (!opnieuw) return fetchRoute(a, b, true); throw e; });
+  function fetchRoute(a, b, again) {
+    return busProfileId(again).then(function (profile) { return fetchRouteWith(a, b, profile); })
+      .catch(function (e) { if (!again) return fetchRoute(a, b, true); throw e; });
   }
-  function fetchRouteMet(a, b, profiel) {
+  function fetchRouteWith(a, b, profile) {
     var lonlats = a.lng.toFixed(6) + ',' + a.lat.toFixed(6) + '|' + b.lng.toFixed(6) + ',' + b.lat.toFixed(6);
     var url = BROUTER_URL + '?lonlats=' + encodeURIComponent(lonlats) +
-              '&profile=' + encodeURIComponent(profiel) +
+              '&profile=' + encodeURIComponent(profile) +
               '&alternativeidx=0&format=geojson';
     return fetch(url).then(function (r) {
       if (!r.ok) return r.text().then(function (t) { throw new Error(t || ('HTTP ' + r.status)); });
@@ -365,18 +365,18 @@
   }
 
   var SNAP_MAX = 75;
-  function zetOpWeg(idx, ll) {
+  function setOpRoad(idx, ll) {
     var p = points[idx]; if (!p) return;
-    var nieuw = L.latLng(ll[0], ll[1]);
-    p.latlng = nieuw; p.marker.setLatLng(nieuw);
-    if (idx > 0 && p.coordsIn && p.coordsIn.length) { p.coordsIn[p.coordsIn.length - 1] = [nieuw.lat, nieuw.lng]; if (p.lineIn) p.lineIn.setLatLngs(p.coordsIn); }
+    var fresh = L.latLng(ll[0], ll[1]);
+    p.latlng = fresh; p.marker.setLatLng(fresh);
+    if (idx > 0 && p.coordsIn && p.coordsIn.length) { p.coordsIn[p.coordsIn.length - 1] = [fresh.lat, fresh.lng]; if (p.lineIn) p.lineIn.setLatLngs(p.coordsIn); }
     var nxt = points[idx + 1];
-    if (nxt && nxt.coordsIn && nxt.coordsIn.length) { nxt.coordsIn[0] = [nieuw.lat, nieuw.lng]; if (nxt.lineIn) nxt.lineIn.setLatLngs(nxt.coordsIn); }
+    if (nxt && nxt.coordsIn && nxt.coordsIn.length) { nxt.coordsIn[0] = [fresh.lat, fresh.lng]; if (nxt.lineIn) nxt.lineIn.setLatLngs(nxt.coordsIn); }
   }
-  function aansluiten(i, coords) {
+  function connect(i, coords) {
     var a = points[i - 1].latlng, b = points[i].latlng;
     var c0 = coords[0], cn = coords[coords.length - 1];
-    if (map.distance(a, c0) <= SNAP_MAX) zetOpWeg(i - 1, c0); else coords.unshift([a.lat, a.lng]);
+    if (map.distance(a, c0) <= SNAP_MAX) setOpRoad(i - 1, c0); else coords.unshift([a.lat, a.lng]);
     if (map.distance(b, cn) <= SNAP_MAX) { points[i].latlng = L.latLng(cn[0], cn[1]); points[i].marker.setLatLng(points[i].latlng);
       var nxt = points[i + 1]; if (nxt && nxt.coordsIn && nxt.coordsIn.length) { nxt.coordsIn[0] = cn.slice(); if (nxt.lineIn) nxt.lineIn.setLatLngs(nxt.coordsIn); } }
     else coords.push([b.lat, b.lng]);
@@ -401,7 +401,7 @@
       drawSegment(i, straight, STYLE.loading);
       busnetRoute(a, b).then(function (coords) {
         if (p.req !== bnReq || points.indexOf(p) === -1) return;
-        p.coordsIn = aansluiten(points.indexOf(p), coords);
+        p.coordsIn = connect(points.indexOf(p), coords);
         drawSegment(points.indexOf(p), coords, STYLE.busnet);
         updateInfo();
       }).catch(function (err) {
@@ -422,7 +422,7 @@
 
     fetchRoute(a, b).then(function (coords) {
       if (p.req !== myReq || points.indexOf(p) === -1) return;
-      p.coordsIn = aansluiten(points.indexOf(p), coords);
+      p.coordsIn = connect(points.indexOf(p), coords);
       drawSegment(points.indexOf(p), coords, STYLE.route);
       updateInfo();
     }).catch(function (err) {
@@ -616,7 +616,7 @@
     return out.join('\n');
   }
 
-  function rijden() {
+  function drive() {
     if (points.length < 2) { alert('Teken eerst een route met minstens twee punten.'); return; }
     var busy = points.some(function (p, i) { return i > 0 && p.req && p.lineIn && p.lineIn.options.dashArray === STYLE.loading.dashArray; });
     if (busy) { alert('De route wordt nog berekend. Probeer het zo meteen opnieuw.'); return; }
@@ -633,54 +633,54 @@
     for (var i = 1; i < points.length; i++) { var c = points[i].coordsIn || []; for (var j = 1; j < c.length; j++) m += map.distance(c[j - 1], c[j]); }
     return m / 1000;
   }
-  function opslaan() {
+  function persist() {
     if (points.length < 2) { alert('Teken eerst een route met minstens twee punten.'); return; }
     var busy = points.some(function (p, i) { return i > 0 && p.req && p.lineIn && p.lineIn.options.dashArray === STYLE.loading.dashArray; });
     if (busy) { alert('De route wordt nog berekend. Probeer het zo meteen opnieuw.'); return; }
-    var naam = el('rt-name').value.trim();
-    if (!naam || naam === 'Nieuwe route') {
-      naam = (prompt('Naam van de route, zoals de chauffeur ze in de boordcomputer ziet:', naam === 'Nieuwe route' ? '' : naam) || '').trim();
-      if (!naam) return;
-      el('rt-name').value = naam;
+    var nameStr = el('rt-name').value.trim();
+    if (!nameStr || nameStr === 'Nieuwe route') {
+      nameStr = (prompt('Naam van de route, zoals de chauffeur ze in de boordcomputer ziet:', nameStr === 'Nieuwe route' ? '' : nameStr) || '').trim();
+      if (!nameStr) return;
+      el('rt-name').value = nameStr;
     }
-    var knop = el('rt-opslaan');
-    knop.disabled = true; knop.textContent = 'Bezig…';
-    routeApi({ actie: 'bewaar', naam: naam, gpx: buildGpx(), km: routeKm(), haltes: points.filter(function (p) { return p.stop; }).length })
-      .then(function () { knop.textContent = '✓ Opgeslagen'; })
+    var button = el('rt-opslaan');
+    button.disabled = true; button.textContent = 'Bezig…';
+    routeApi({ actie: 'bewaar', naam: nameStr, gpx: buildGpx(), km: routeKm(), haltes: points.filter(function (p) { return p.stop; }).length })
+      .then(function () { button.textContent = '✓ Opgeslagen'; })
       .catch(function (e) {
-        knop.textContent = 'Opslaan als rit';
+        button.textContent = 'Opslaan als rit';
         if (e.status === 401 || e.status === 403) { if (confirm(e.message + '\n\nNu inloggen? (Je route blijft hier niet bewaard, download ze eerst als GPX.)')) location.href = '/login?terug=/routetekenaar'; }
         else alert('Opslaan mislukt: ' + e.message);
       })
-      .then(function () { knop.disabled = false; setTimeout(function () { knop.textContent = 'Opslaan als rit'; }, 2500); });
+      .then(function () { button.disabled = false; setTimeout(function () { button.textContent = 'Opslaan als rit'; }, 2500); });
   }
-  function opslaanGereden() {
+  function saveDriven() {
     if (points.length < 2) { alert('Teken eerst een route met minstens twee punten.'); return; }
     var busy = points.some(function (p, i) { return i > 0 && p.req && p.lineIn && p.lineIn.options.dashArray === STYLE.loading.dashArray; });
     if (busy) { alert('De route wordt nog berekend. Probeer het zo meteen opnieuw.'); return; }
-    var naam = el('rt-name').value.trim();
-    if (!naam || naam === 'Nieuwe route') {
-      naam = (prompt('Naam van de gereden route:', naam === 'Nieuwe route' ? '' : naam) || '').trim();
-      if (!naam) return;
-      el('rt-name').value = naam;
+    var nameStr = el('rt-name').value.trim();
+    if (!nameStr || nameStr === 'Nieuwe route') {
+      nameStr = (prompt('Naam van de gereden route:', nameStr === 'Nieuwe route' ? '' : nameStr) || '').trim();
+      if (!nameStr) return;
+      el('rt-name').value = nameStr;
     }
     var pts = [[points[0].latlng.lat, points[0].latlng.lng]];
     for (var i = 1; i < points.length; i++) (points[i].coordsIn || []).forEach(function (c) { pts.push([c[0], c[1]]); });
-    var knop = el('rt-gereden');
-    knop.disabled = true; knop.textContent = 'Bezig…';
+    var button = el('rt-gereden');
+    button.disabled = true; button.textContent = 'Bezig…';
     fetch('/api/gereden', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ actie: 'bewaar', naam: naam, pts: pts, bron: 'kaart', datum: new Date().toISOString().slice(0, 10) }) })
+      body: JSON.stringify({ actie: 'bewaar', naam: nameStr, pts: pts, bron: 'kaart', datum: new Date().toISOString().slice(0, 10) }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok || d.fout) { var e = new Error(d.fout || ('Fout ' + r.status)); e.status = r.status; throw e; } return d; }); })
-      .then(function () { knop.textContent = '✓ Bij gereden routes'; })
+      .then(function () { button.textContent = '✓ Bij gereden routes'; })
       .catch(function (e) {
-        knop.textContent = 'Opslaan als gereden route';
+        button.textContent = 'Opslaan als gereden route';
         if (e.status === 401 || e.status === 403) { if (confirm(e.message + '\n\nNu inloggen? (Je route blijft hier niet bewaard, download ze eerst als GPX.)')) location.href = '/login?terug=/routetekenaar'; }
         else alert('Opslaan mislukt: ' + e.message);
       })
-      .then(function () { knop.disabled = false; setTimeout(function () { knop.textContent = 'Opslaan als gereden route'; }, 2500); });
+      .then(function () { button.disabled = false; setTimeout(function () { button.textContent = 'Opslaan als gereden route'; }, 2500); });
   }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function toonOpgeslagen() {
+  function showSaved() {
     el('rt-op').classList.add('aan'); el('rt-bw').classList.remove('aan');
     el('rt-oplijst').textContent = 'Laden…';
     routeApi({ actie: 'lijst' }).then(function (d) {
@@ -694,36 +694,36 @@
       el('rt-opmelding').textContent = '';
     }).catch(function (e) { el('rt-oplijst').textContent = ''; el('rt-opmelding').textContent = e.message; });
   }
-  function gpxInfo(tekst) {
-    var doc = new DOMParser().parseFromString(tekst, 'application/xml');
+  function gpxInfo(labelText) {
+    var doc = new DOMParser().parseFromString(labelText, 'application/xml');
     var tp = Array.prototype.slice.call(doc.getElementsByTagName('trkpt'));
     if (tp.length < 2) tp = Array.prototype.slice.call(doc.getElementsByTagName('rtept'));
     if (doc.getElementsByTagName('parsererror').length || tp.length < 2) return null;
-    var m = 0, vorige = null;
-    tp.forEach(function (t) { var ll = L.latLng(parseFloat(t.getAttribute('lat')), parseFloat(t.getAttribute('lon'))); if (vorige) m += vorige.distanceTo(ll); vorige = ll; });
+    var m = 0, previous = null;
+    tp.forEach(function (t) { var ll = L.latLng(parseFloat(t.getAttribute('lat')), parseFloat(t.getAttribute('lon'))); if (previous) m += previous.distanceTo(ll); previous = ll; });
     return { km: m / 1000, haltes: doc.getElementsByTagName('wpt').length };
   }
   el('rt-op-gpx').addEventListener('click', function () { el('rt-op-file').click(); });
   el('rt-op-file').addEventListener('change', function () {
     var files = Array.prototype.slice.call(this.files || []); this.value = '';
-    var fouten = [];
-    files.reduce(function (keten, f) {
-      return keten.then(function () { return f.text(); }).then(function (tekst) {
-        var info = gpxInfo(tekst);
-        if (!info) { fouten.push(f.name + ': geen route gevonden'); return; }
-        var naam = (prompt('Naam voor ' + f.name + ' (zo ziet de chauffeur ze in de boordcomputer):', f.name.replace(/\.gpx$/i, '')) || '').trim();
-        if (!naam) return;
-        return routeApi({ actie: 'bewaar', naam: naam, gpx: tekst, km: info.km, haltes: info.haltes })
-          .catch(function (e) { fouten.push(f.name + ': ' + e.message); });
+    var errors = [];
+    files.reduce(function (chain, f) {
+      return chain.then(function () { return f.text(); }).then(function (labelText) {
+        var info = gpxInfo(labelText);
+        if (!info) { errors.push(f.name + ': geen route gevonden'); return; }
+        var nameStr = (prompt('Naam voor ' + f.name + ' (zo ziet de chauffeur ze in de boordcomputer):', f.name.replace(/\.gpx$/i, '')) || '').trim();
+        if (!nameStr) return;
+        return routeApi({ actie: 'bewaar', naam: nameStr, gpx: labelText, km: info.km, haltes: info.haltes })
+          .catch(function (e) { errors.push(f.name + ': ' + e.message); });
       });
-    }, Promise.resolve()).then(function () { toonOpgeslagen(); setTimeout(function () { el('rt-opmelding').textContent = fouten.join(' · '); }, 300); });
+    }, Promise.resolve()).then(function () { showSaved(); setTimeout(function () { el('rt-opmelding').textContent = errors.join(' · '); }, 300); });
   });
   el('rt-oplijst').addEventListener('click', function (ev) {
     var b = ev.target.closest('button[data-a]'); if (!b) return;
     var id = b.dataset.id;
     if (b.dataset.a === 'weg') {
       if (!confirm('Route "' + b.dataset.naam + '" verwijderen? Ze verdwijnt dan ook uit de boordcomputer.')) return;
-      routeApi({ actie: 'verwijder', id: id }).then(toonOpgeslagen).catch(function (e) { el('rt-opmelding').textContent = e.message; });
+      routeApi({ actie: 'verwijder', id: id }).then(showSaved).catch(function (e) { el('rt-opmelding').textContent = e.message; });
       return;
     }
     routeApi({ actie: 'laad', id: id }).then(function (d) {
@@ -790,7 +790,7 @@
     map.fitBounds(L.latLngBounds(coords), { padding: [30, 30] });
   }
 
-  var busLaag = L.layerGroup(), busAan = false, busTimer = null, busVraag = 0, busGeladen = {};
+  var busLayer = L.layerGroup(), busOn = false, busTimer = null, busAsk = 0, busLoaded = {};
   function busQuery(bb) {
     var b = bb.getSouth().toFixed(4) + ',' + bb.getWest().toFixed(4) + ',' + bb.getNorth().toFixed(4) + ',' + bb.getEast().toFixed(4);
     return '[out:json][timeout:25];(' +
@@ -804,46 +804,46 @@
       'way["highway"]["motor_vehicle"="no"]["psv"~"yes|designated"](' + b + ');' +
       ');out geom;';
   }
-  function busLaad() {
-    if (!busAan) return;
+  function busLoad() {
+    if (!busOn) return;
     if (map.getZoom() < 13) { el('rt-info').dataset.bus = 'Zoom verder in om busbanen te zien.'; updateInfo(); return; }
-    var bb = map.getBounds().pad(0.2), mijn = ++busVraag;
+    var bb = map.getBounds().pad(0.2), my = ++busAsk;
     el('rt-info').dataset.bus = 'Busbanen laden…'; updateInfo();
     var body = 'data=' + encodeURIComponent(busQuery(bb));
-    function vraag(i) {
+    function ask(i) {
       return fetch(OVERPASS_URLS[i], { method: 'POST', body: body, headers: { 'content-type': 'application/x-www-form-urlencoded' } })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        .catch(function (e) { if (i + 1 < OVERPASS_URLS.length) return vraag(i + 1); throw e; });
+        .catch(function (e) { if (i + 1 < OVERPASS_URLS.length) return ask(i + 1); throw e; });
     }
-    vraag(0)
+    ask(0)
       .then(function (d) {
-        if (mijn !== busVraag) return;
+        if (my !== busAsk) return;
         var n = 0;
         (d.elements || []).forEach(function (w) {
-          if (!w.geometry || busGeladen[w.id]) return;
-          busGeladen[w.id] = true; n++;
+          if (!w.geometry || busLoaded[w.id]) return;
+          busLoaded[w.id] = true; n++;
           var t = w.tags || {};
-          var straat = t.highway === 'busway' || t.access === 'no' || t.motor_vehicle === 'no';
-          L.polyline(w.geometry.map(function (g) { return [g.lat, g.lon]; }), { color: '#dc2626', weight: straat ? 7 : 5, opacity: 0.55, interactive: false })
-            .bindTooltip((straat ? 'Busstraat' : 'Busbaan') + (t.name ? ': ' + t.name : ''))
-            .addTo(busLaag);
+          var street = t.highway === 'busway' || t.access === 'no' || t.motor_vehicle === 'no';
+          L.polyline(w.geometry.map(function (g) { return [g.lat, g.lon]; }), { color: '#dc2626', weight: street ? 7 : 5, opacity: 0.55, interactive: false })
+            .bindTooltip((street ? 'Busstraat' : 'Busbaan') + (t.name ? ': ' + t.name : ''))
+            .addTo(busLayer);
         });
-        el('rt-info').dataset.bus = Object.keys(busGeladen).length + ' busbaan-stukken'; updateInfo();
+        el('rt-info').dataset.bus = Object.keys(busLoaded).length + ' busbaan-stukken'; updateInfo();
       })
-      .catch(function (e) { if (mijn === busVraag) { el('rt-info').dataset.bus = 'Busbanen laden mislukt (probeer opnieuw)'; updateInfo(); } console.warn(e); });
+      .catch(function (e) { if (my === busAsk) { el('rt-info').dataset.bus = 'Busbanen laden mislukt (probeer opnieuw)'; updateInfo(); } console.warn(e); });
   }
   function busToggle() {
-    busAan = !busAan;
-    el('rt-bus').classList.toggle('rt-active', busAan);
-    if (busAan) { busLaag.addTo(map); busLaad(); }
-    else { map.removeLayer(busLaag); delete el('rt-info').dataset.bus; updateInfo(); }
+    busOn = !busOn;
+    el('rt-bus').classList.toggle('rt-active', busOn);
+    if (busOn) { busLayer.addTo(map); busLoad(); }
+    else { map.removeLayer(busLayer); delete el('rt-info').dataset.bus; updateInfo(); }
   }
-  map.on('moveend', function () { clearTimeout(busTimer); busTimer = setTimeout(busLaad, 600); });
+  map.on('moveend', function () { clearTimeout(busTimer); busTimer = setTimeout(busLoad, 600); });
 
-  var ehLaag = L.layerGroup(), ehAan = true, ehGeladen = false;
-  function ehLaad() {
-    if (ehGeladen) return;
-    ehGeladen = true;
+  var ehLayer = L.layerGroup(), ehOn = true, ehLoaded = false;
+  function ehLoad() {
+    if (ehLoaded) return;
+    ehLoaded = true;
     routeApi({ actie: 'haltes' }).then(function (d) {
       (d.haltes || []).forEach(function (h) {
         var m = L.circleMarker([h.lat, h.lon], { radius: 6, color: '#92400e', weight: 1.5, fillColor: '#fbbf24', fillOpacity: 0.85, bubblingMouseEvents: false })
@@ -852,47 +852,47 @@
           L.DomEvent.stopPropagation(e);
           addPoint(L.latLng(h.lat, h.lon), { stop: true, name: h.naam || '' });
         });
-        m.addTo(ehLaag);
+        m.addTo(ehLayer);
       });
-    }).catch(function (e) { ehGeladen = false; console.warn('Eerdere haltes:', e); });
+    }).catch(function (e) { ehLoaded = false; console.warn('Eerdere haltes:', e); });
   }
-  function ehZet(aan) {
-    ehAan = aan;
-    el('rt-haltes').classList.toggle('rt-active', aan);
-    if (aan) { ehLaag.addTo(map); ehLaad(); } else map.removeLayer(ehLaag);
+  function ehSet(at) {
+    ehOn = at;
+    el('rt-haltes').classList.toggle('rt-active', at);
+    if (at) { ehLayer.addTo(map); ehLoad(); } else map.removeLayer(ehLayer);
   }
-  el('rt-haltes').addEventListener('click', function () { ehZet(!ehAan); });
-  ehZet(true);
-  window.rtEerdereHaltes = function () { return ehLaag.getLayers().length; };
+  el('rt-haltes').addEventListener('click', function () { ehSet(!ehOn); });
+  ehSet(true);
+  window.rtEerdereHaltes = function () { return ehLayer.getLayers().length; };
 
   map.on('click', function (e) { addPoint(e.latlng); });
   el('rt-mode-route').addEventListener('click', function () { setMode('route'); });
   el('rt-mode-busnet').addEventListener('click', function () { setMode('busnet'); });
   el('rt-busnet').addEventListener('click', function () {
-    bnAan = !bnAan;
-    el('rt-busnet').classList.toggle('rt-active', bnAan);
-    if (bnAan) { bnLaag.addTo(map); bnTeken(); } else { map.removeLayer(bnLaag); }
+    bnOn = !bnOn;
+    el('rt-busnet').classList.toggle('rt-active', bnOn);
+    if (bnOn) { bnLayer.addTo(map); bnDraw(); } else { map.removeLayer(bnLayer); }
   });
-  map.on('moveend', function () { clearTimeout(bnTimer); bnTimer = setTimeout(bnTeken, 400); });
+  map.on('moveend', function () { clearTimeout(bnTimer); bnTimer = setTimeout(bnDraw, 400); });
   el('rt-mode-line').addEventListener('click', function () { setMode('line'); });
   el('rt-undo').addEventListener('click', function () { removePoint(points.length - 1); });
   el('rt-clear').addEventListener('click', function () {
     if (!points.length || confirm('Hele route wissen?')) clearAll();
   });
   el('rt-export').addEventListener('click', exportGpx);
-  el('rt-rijden').addEventListener('click', rijden);
-  el('rt-opslaan').addEventListener('click', opslaan);
-  el('rt-gereden').addEventListener('click', opslaanGereden);
-  el('rt-opgeslagen').addEventListener('click', toonOpgeslagen);
+  el('rt-rijden').addEventListener('click', drive);
+  el('rt-opslaan').addEventListener('click', persist);
+  el('rt-gereden').addEventListener('click', saveDriven);
+  el('rt-opgeslagen').addEventListener('click', showSaved);
   el('rt-op-sluit').addEventListener('click', function () { el('rt-op').classList.remove('aan'); });
   el('rt-bus').addEventListener('click', busToggle);
   el('rt-brouter').addEventListener('click', function () { el('rt-bw').classList.toggle('aan'); });
   el('rt-bw-sluit').addEventListener('click', function () { el('rt-bw').classList.remove('aan'); });
   el('rt-bw-kopieer').addEventListener('click', function () {
-    var knop = this;
+    var button = this;
     fetch(BUS_PROFILE_URL).then(function (r) { return r.text(); })
       .then(function (t) { return navigator.clipboard.writeText(t); })
-      .then(function () { knop.textContent = '✓ Gekopieerd'; setTimeout(function () { knop.textContent = 'Busprofiel kopiëren'; }, 2500); })
+      .then(function () { button.textContent = '✓ Gekopieerd'; setTimeout(function () { button.textContent = 'Busprofiel kopiëren'; }, 2500); })
       .catch(function () { window.open(BUS_PROFILE_URL, '_blank'); });
   });
   el('rt-bw-open').addEventListener('click', function () {

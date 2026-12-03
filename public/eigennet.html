@@ -237,32 +237,32 @@ td input { padding:5px 6px } .n { font-variant-numeric:tabular-nums }
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const pad = (n) => String(n).padStart(2, "0");
-const minNaarUur = (m) => pad(Math.floor(m / 60) % 24) + ":" + pad(m % 60);
-const uurNaarMin = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || "")); return m ? (+m[1]) * 60 + (+m[2]) : null; };
-const DAGNAMEN = ["", "Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"];
+const path = (n) => String(n).padStart(2, "0");
+const minToHour = (m) => path(Math.floor(m / 60) % 24) + ":" + path(m % 60);
+const hourToMin = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || "")); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+const DAY_NAMES = ["", "Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"];
 
 let pw = "";
-let netNaam = "";
-let stelplaatsen = [];
-let omloopStart = 1;
-let ritStart = 1, ritModus = "doorlopend", ritNrs = {};
-let aanmeld = 5, afmeld = 10;
-let omloopToewijzing = {};
-let historie = [];
-let bewaarTimer = null, laatstBewaard = "", wegTimer = null;
+let netName = "";
+let depots = [];
+let blockStart = 1;
+let tripStart = 1, tripMode = "doorlopend", tripNos = {};
+let signIn = 5, signOut = 10;
+let blockAssignment = {};
+let hist = [];
+let saveTimer = null, lastSaved = "", roadTimer = null;
 const LS = "eigennet-concept";
-let lijnen = [];
-let actief = 0;
+let lineList = [];
+let active = 0;
 let route = "heen";
-let modus = "halte";
-let opDeWeg = false;
+let viewMode = "halte";
+let opTheRoad = false;
 const OSRM = "https://routing.openstreetmap.de/routed-foot/route/v1/driving/";
-let huidigId = "";
+let currentId = "";
 
-function legeLijn() { return { lijn: "", heen: [], terug: [], venster: { van: "06:00", tot: "22:00" }, vensterT: { van: "06:00", tot: "22:00" }, terugAuto: false, frequentie: 20, keertijd: 5, richtingen: "beide", dagen: [1, 2, 3, 4, 5] }; }
-function L0() { return lijnen[actief] || (lijnen[actief] = legeLijn()); }
-function actieveHaltes() { return L0()[route]; }
+function emptyLine() { return { lijn: "", heen: [], terug: [], venster: { van: "06:00", tot: "22:00" }, vensterT: { van: "06:00", tot: "22:00" }, terugAuto: false, frequentie: 20, keertijd: 5, richtingen: "beide", dagen: [1, 2, 3, 4, 5] }; }
+function L0() { return lineList[active] || (lineList[active] = emptyLine()); }
+function activeStops() { return L0()[route]; }
 
 async function net(body) {
   const r = await fetch("/api/net", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ beheer: pw, ...body }) });
@@ -271,442 +271,442 @@ async function net(body) {
   return d;
 }
 
-function snap() { try { const s = JSON.stringify(huidigNet()); if (historie[historie.length - 1] === s) return; historie.push(s); if (historie.length > 80) historie.shift(); } catch {} }
-function ongedaan() {
-  if (!historie.length) { $("status").textContent = "Niets om ongedaan te maken."; return; }
-  const bewaardActief = actief, bewaardRoute = route;
-  let n; try { n = JSON.parse(historie.pop()); } catch { return; }
-  vulForm(n, true);
-  actief = Math.min(bewaardActief, lijnen.length - 1); route = bewaardRoute;
-  zetRouteKnoppen(); tekenLijntabs(); toonLijnForm(); tekenKaart(); tekenHalteTabel();
-  $("status").textContent = "Ongedaan gemaakt" + (historie.length ? " (" + historie.length + " stap(pen) over)" : "");
-  planBewaar();
+function snap() { try { const s = JSON.stringify(currentNet()); if (hist[hist.length - 1] === s) return; hist.push(s); if (hist.length > 80) hist.shift(); } catch {} }
+function undo() {
+  if (!hist.length) { $("status").textContent = "Niets om ongedaan te maken."; return; }
+  const savedActive = active, savedRoute = route;
+  let n; try { n = JSON.parse(hist.pop()); } catch { return; }
+  fillForm(n, true);
+  active = Math.min(savedActive, lineList.length - 1); route = savedRoute;
+  setRouteButtons(); drawLineTabs(); showLineForm(); drawMap(); drawStopTable();
+  $("status").textContent = "Ongedaan gemaakt" + (hist.length ? " (" + hist.length + " stap(pen) over)" : "");
+  planSave();
 }
-function planBewaar() {
-  let n; try { n = huidigNet(); } catch { return; }
+function planSave() {
+  let n; try { n = currentNet(); } catch { return; }
   try { localStorage.setItem(LS, JSON.stringify(n)); } catch {}
-  clearTimeout(bewaarTimer); bewaarTimer = setTimeout(autoBewaar, 4000);
+  clearTimeout(saveTimer); saveTimer = setTimeout(autoSave, 4000);
 }
-async function autoBewaar() {
-  let n; try { n = huidigNet(); } catch { return; }
+async function autoSave() {
+  let n; try { n = currentNet(); } catch { return; }
   if (!n.lijnen.some((l) => (l.heen || []).length >= 2)) return;
-  const tekst = JSON.stringify(n);
-  if (tekst === laatstBewaard) return;
-  try { const d = await net({ actie: "bewaar", net: n }); huidigId = d.net.id; laatstBewaard = JSON.stringify(huidigNet()); $("status").textContent = "Automatisch bewaard ✓"; laadLijst(); }
+  const labelText = JSON.stringify(n);
+  if (labelText === lastSaved) return;
+  try { const d = await net({ actie: "bewaar", net: n }); currentId = d.net.id; lastSaved = JSON.stringify(currentNet()); $("status").textContent = "Automatisch bewaard ✓"; loadList(); }
   catch (e) { $("status").textContent = "Automatisch bewaren mislukt (lokaal bewaard)."; }
 }
 
-let kaart, heenLaag, terugLaag, heenLijn, terugLijn, stelLaag, lengteCtrl, toonAndere = true;
-let simLaag, simData = null, simT = 360, simSpelen = false, simRAF = null, simVorigeMs = 0, simSnelheid = 60;
+let mapView, outLayer, backLayer, outLine, backLine, setLayer, lengthCtrl, showOther = true;
+let simLayer, simData = null, simT = 360, simPlay = false, simRAF = null, simPrevMs = 0, simSpeed = 60;
 const busIcon = L.divIcon({ className: "busicon", html: "🚌", iconSize: [22, 22], iconAnchor: [11, 11] });
-function initKaart() {
-  kaart = L.map("kaart").setView([51.05, 3.72], 12);
+function initMap() {
+  mapView = L.map("kaart").setView([51.05, 3.72], 12);
   const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap-bijdragers" });
   const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Tiles &copy; Esri, Maxar, Earthstar Geographics" });
-  const fiets = L.tileLayer("https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; CyclOSM, OpenStreetMap-bijdragers" });
-  const lagen = { "Stratenkaart": osm, "Satelliet": sat, "Fietskaart": fiets };
-  let gekozen = "Stratenkaart"; try { gekozen = localStorage.getItem("eigennet-laag") || "Stratenkaart"; } catch {}
-  (lagen[gekozen] || osm).addTo(kaart);
-  L.control.layers(lagen, null, { position: "topright" }).addTo(kaart);
-  kaart.on("baselayerchange", (e) => { try { localStorage.setItem("eigennet-laag", e.name); } catch {} });
-  L.control.scale({ metric: true, imperial: false, position: "bottomright" }).addTo(kaart);
-  heenLijn = L.polyline([], { color: getComputedStyle(document.body).getPropertyValue("--heen") || "#1f5f8b", weight: 4, opacity: .85 }).addTo(kaart);
-  terugLijn = L.polyline([], { color: getComputedStyle(document.body).getPropertyValue("--terug") || "#e0772e", weight: 4, opacity: .85, dashArray: "6 6" }).addTo(kaart);
-  heenLaag = L.layerGroup().addTo(kaart);
-  terugLaag = L.layerGroup().addTo(kaart);
-  stelLaag = L.layerGroup().addTo(kaart);
-  simLaag = L.layerGroup().addTo(kaart);
-  lengteCtrl = L.control({ position: "bottomleft" });
-  lengteCtrl.onAdd = () => { const d = L.DomUtil.create("div", "lengtebadge"); d.id = "lengtebadge"; d.style.display = "none"; return d; };
-  lengteCtrl.addTo(kaart);
+  const bike = L.tileLayer("https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; CyclOSM, OpenStreetMap-bijdragers" });
+  const layerList = { "Stratenkaart": osm, "Satelliet": sat, "Fietskaart": bike };
+  let chosen = "Stratenkaart"; try { chosen = localStorage.getItem("eigennet-laag") || "Stratenkaart"; } catch {}
+  (layerList[chosen] || osm).addTo(mapView);
+  L.control.layers(layerList, null, { position: "topright" }).addTo(mapView);
+  mapView.on("baselayerchange", (e) => { try { localStorage.setItem("eigennet-laag", e.name); } catch {} });
+  L.control.scale({ metric: true, imperial: false, position: "bottomright" }).addTo(mapView);
+  outLine = L.polyline([], { color: getComputedStyle(document.body).getPropertyValue("--heen") || "#1f5f8b", weight: 4, opacity: .85 }).addTo(mapView);
+  backLine = L.polyline([], { color: getComputedStyle(document.body).getPropertyValue("--terug") || "#e0772e", weight: 4, opacity: .85, dashArray: "6 6" }).addTo(mapView);
+  outLayer = L.layerGroup().addTo(mapView);
+  backLayer = L.layerGroup().addTo(mapView);
+  setLayer = L.layerGroup().addTo(mapView);
+  simLayer = L.layerGroup().addTo(mapView);
+  lengthCtrl = L.control({ position: "bottomleft" });
+  lengthCtrl.onAdd = () => { const d = L.DomUtil.create("div", "lengtebadge"); d.id = "lengtebadge"; d.style.display = "none"; return d; };
+  lengthCtrl.addTo(mapView);
   const volCtrl = L.control({ position: "topleft" });
-  volCtrl.onAdd = () => { const b = L.DomUtil.create("button", "volknop"); b.type = "button"; b.title = "Volledig scherm aan/uit"; b.textContent = "⛶"; L.DomEvent.disableClickPropagation(b); b.onclick = toggleVolledig; return b; };
-  volCtrl.addTo(kaart);
-  kaart.on("click", (e) => { if (modus === "sleep") return; if (modus === "stelplaats") voegStelplaatsToe(e.latlng); else if (modus === "vorm") voegVormpuntToe(e.latlng); else klikHalte(e.latlng); });
-  kaart.on("mousedown", sleepStartFn);
-  kaart.on("mousemove", sleepBeweegFn);
-  kaart.on("mouseup", sleepStopFn);
+  volCtrl.onAdd = () => { const b = L.DomUtil.create("button", "volknop"); b.type = "button"; b.title = "Volledig scherm aan/uit"; b.textContent = "⛶"; L.DomEvent.disableClickPropagation(b); b.onclick = toggleFull; return b; };
+  volCtrl.addTo(mapView);
+  mapView.on("click", (e) => { if (viewMode === "sleep") return; if (viewMode === "stelplaats") addDepotTo(e.latlng); else if (viewMode === "vorm") addShapePointTo(e.latlng); else clickStop(e.latlng); });
+  mapView.on("mousedown", sleepStartFn);
+  mapView.on("mousemove", sleepMoveFn);
+  mapView.on("mouseup", sleepStopFn);
 }
-let sleepVanaf = null;
-function sleepStartFn(e) { if (modus !== "sleep") return; sleepVanaf = e.latlng; kaart.dragging.disable(); snap(); }
-function sleepBeweegFn(e) {
-  if (modus !== "sleep" || !sleepVanaf) return;
-  const dLat = e.latlng.lat - sleepVanaf.lat, dLon = e.latlng.lng - sleepVanaf.lng; sleepVanaf = e.latlng;
-  const hs = actieveHaltes();
+let sleepFrom = null;
+function sleepStartFn(e) { if (viewMode !== "sleep") return; sleepFrom = e.latlng; mapView.dragging.disable(); snap(); }
+function sleepMoveFn(e) {
+  if (viewMode !== "sleep" || !sleepFrom) return;
+  const dLat = e.latlng.lat - sleepFrom.lat, dLon = e.latlng.lng - sleepFrom.lng; sleepFrom = e.latlng;
+  const hs = activeStops();
   hs.forEach((h) => { h.lat += dLat; h.lon += dLon; (h.vorm || []).forEach((v) => { v.lat += dLat; v.lon += dLon; }); });
-  (route === "heen" ? heenLijn : terugLijn).setLatLngs(routePad(hs));
+  (route === "heen" ? outLine : backLine).setLatLngs(routePath(hs));
 }
 function sleepStopFn() {
-  if (!sleepVanaf) return;
-  sleepVanaf = null; kaart.dragging.enable();
-  const hs = actieveHaltes(); herberekenHaltes(hs); tekenKaart(); tekenHalteTabel(); planBewaar();
+  if (!sleepFrom) return;
+  sleepFrom = null; mapView.dragging.enable();
+  const hs = activeStops(); recalcStops(hs); drawMap(); drawStopTable(); planSave();
 }
-function dichtsteAndereHalte(h) {
-  const alle = [...(L0().heen || []), ...(L0().terug || [])].filter((x) => x !== h);
-  const ph = kaart.latLngToLayerPoint([h.lat, h.lon]);
+function nearestOtherStop(h) {
+  const all = [...(L0().heen || []), ...(L0().terug || [])].filter((x) => x !== h);
+  const ph = mapView.latLngToLayerPoint([h.lat, h.lon]);
   let best = null, bd = 18;
-  for (const x of alle) { const px = kaart.latLngToLayerPoint([x.lat, x.lon]); const d = ph.distanceTo(px); if (d < bd) { bd = d; best = x; } }
+  for (const x of all) { const px = mapView.latLngToLayerPoint([x.lat, x.lon]); const d = ph.distanceTo(px); if (d < bd) { bd = d; best = x; } }
   return best;
 }
-function toggleVolledig() {
+function toggleFull() {
   const el = $("kaart"); if (!el) return;
   el.classList.toggle("vol");
-  setTimeout(() => kaart.invalidateSize(), 60);
+  setTimeout(() => mapView.invalidateSize(), 60);
 }
-function koppelHaltePopup(m, h, hs) {
+function linkStopPopup(m, h, hs) {
   m.bindPopup(() => `<div class="haltepop"><input class="pn" value="${esc(h.naam)}" placeholder="Haltenaam"><div style="margin-top:6px"><button class="pok">Opslaan</button> <button class="pweg">Verwijderen</button></div></div>`);
   m.on("popupopen", (e) => {
     const node = e.popup.getElement(); if (!node) return;
-    const inp = node.querySelector(".pn"); if (inp) inp.focus();
-    const ok = node.querySelector(".pok"), weg = node.querySelector(".pweg");
-    if (ok) ok.onclick = () => { snap(); h.naam = inp.value; m.closePopup(); tekenKaart(); tekenHalteTabel(); planBewaar(); };
-    if (inp) inp.onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); ok.click(); } };
-    if (weg) weg.onclick = () => {
+    const input = node.querySelector(".pn"); if (input) input.focus();
+    const ok = node.querySelector(".pok"), way = node.querySelector(".pweg");
+    if (ok) ok.onclick = () => { snap(); h.naam = input.value; m.closePopup(); drawMap(); drawStopTable(); planSave(); };
+    if (input) input.onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); ok.click(); } };
+    if (way) way.onclick = () => {
       snap(); const idx = hs.indexOf(h);
       if (idx > 0 && idx < hs.length - 1) hs[idx - 1].vorm = [...(hs[idx - 1].vorm || []), { lat: h.lat, lon: h.lon }, ...(h.vorm || [])];
       if (idx >= 0) hs.splice(idx, 1);
-      m.closePopup(); herberekenHaltes(hs); tekenKaart(); tekenHalteTabel(); planBewaar();
+      m.closePopup(); recalcStops(hs); drawMap(); drawStopTable(); planSave();
     };
   });
 }
-function keerRouteOm(hs) {
+function turnRouteTo(hs) {
   const n = hs.length; if (n < 2) return hs;
-  const nieuweVorm = []; for (let k = 0; k < n; k++) nieuweVorm[k] = (k < n - 1) ? (hs[n - 2 - k].vorm || []).slice().reverse() : [];
+  const newShape = []; for (let k = 0; k < n; k++) newShape[k] = (k < n - 1) ? (hs[n - 2 - k].vorm || []).slice().reverse() : [];
   const r = hs.slice().reverse();
-  r.forEach((h, k) => { h.vorm = nieuweVorm[k]; });
+  r.forEach((h, k) => { h.vorm = newShape[k]; });
   return r;
 }
-function terugVanHeen(heen) { return keerRouteOm((heen || []).map((h) => ({ ...h, vorm: (h.vorm || []).map((v) => ({ lat: v.lat, lon: v.lon })) }))); }
+function backFromOut(outbound) { return turnRouteTo((outbound || []).map((h) => ({ ...h, vorm: (h.vorm || []).map((v) => ({ lat: v.lat, lon: v.lon })) }))); }
 
-function padCum(pad) { const c = [0]; for (let i = 1; i < pad.length; i++) c[i] = c[i - 1] + afstandMeter({ lat: pad[i - 1][0], lon: pad[i - 1][1] }, { lat: pad[i][0], lon: pad[i][1] }); return c; }
-function posOpPad(pad, cum, frac) {
-  if (pad.length <= 1) return pad[0];
-  const tot = cum[cum.length - 1] || 0; if (tot === 0) return pad[0];
-  const d = Math.max(0, Math.min(1, frac)) * tot;
+function pathCum(path) { const c = [0]; for (let i = 1; i < path.length; i++) c[i] = c[i - 1] + distanceMeter({ lat: path[i - 1][0], lon: path[i - 1][1] }, { lat: path[i][0], lon: path[i][1] }); return c; }
+function posOpPath(path, cum, frac) {
+  if (path.length <= 1) return path[0];
+  const until = cum[cum.length - 1] || 0; if (until === 0) return path[0];
+  const d = Math.max(0, Math.min(1, frac)) * until;
   let i = 1; while (i < cum.length && cum[i] < d) i++;
-  const a = pad[i - 1], b = pad[i] || pad[i - 1], seg = (cum[i] || tot) - cum[i - 1] || 1, f = (d - cum[i - 1]) / seg;
+  const a = path[i - 1], b = path[i] || path[i - 1], seg = (cum[i] || until) - cum[i - 1] || 1, f = (d - cum[i - 1]) / seg;
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 }
-function bouwSimulatie(res) {
+function buildSimulation(res) {
   const sims = []; let gMin = Infinity, gMax = -Infinity;
   for (const o of res.omlopen) {
-    const legs = [], eersteRit = o.ritten[0], laatsteRit = o.ritten[o.ritten.length - 1];
-    const h0 = richtingHaltes(lijnen[eersteRit.lijnIdx], eersteRit.richting)[0];
-    const eindHs = richtingHaltes(lijnen[laatsteRit.lijnIdx], laatsteRit.richting), hN = eindHs[eindHs.length - 1];
-    const uit = dichtsteStelplaats({ lat: h0.lat, lon: h0.lon }), inr = dichtsteStelplaats({ lat: hN.lat, lon: hN.lon });
-    if (uit) { const pad = [[uit.stel.lat, uit.stel.lon], [h0.lat, h0.lon]]; legs.push({ pad, cum: padCum(pad), start: eersteRit.vertrek - dodeTijd(uit.m), eind: eersteRit.vertrek, dood: true }); }
-    o.ritten.forEach((r) => { const pad = routePad(richtingHaltes(lijnen[r.lijnIdx], r.richting)); legs.push({ pad, cum: padCum(pad), start: r.vertrek, eind: r.aankomst, dood: false }); });
-    if (inr) { const pad = [[hN.lat, hN.lon], [inr.stel.lat, inr.stel.lon]]; legs.push({ pad, cum: padCum(pad), start: laatsteRit.aankomst, eind: laatsteRit.aankomst + dodeTijd(inr.m), dood: true }); }
+    const legs = [], firstTrip = o.ritten[0], lastTrip = o.ritten[o.ritten.length - 1];
+    const h0 = directionStops(lineList[firstTrip.lijnIdx], firstTrip.richting)[0];
+    const endHs = directionStops(lineList[lastTrip.lijnIdx], lastTrip.richting), hN = endHs[endHs.length - 1];
+    const outward = nearestDepot({ lat: h0.lat, lon: h0.lon }), inr = nearestDepot({ lat: hN.lat, lon: hN.lon });
+    if (outward) { const path = [[outward.stel.lat, outward.stel.lon], [h0.lat, h0.lon]]; legs.push({ pad: path, cum: pathCum(path), start: firstTrip.vertrek - deadTime(outward.m), eind: firstTrip.vertrek, dood: true }); }
+    o.ritten.forEach((r) => { const path = routePath(directionStops(lineList[r.lijnIdx], r.richting)); legs.push({ pad: path, cum: pathCum(path), start: r.vertrek, eind: r.aankomst, dood: false }); });
+    if (inr) { const path = [[hN.lat, hN.lon], [inr.stel.lat, inr.stel.lon]]; legs.push({ pad: path, cum: pathCum(path), start: lastTrip.aankomst, eind: lastTrip.aankomst + deadTime(inr.m), dood: true }); }
     if (!legs.length) continue;
-    const van = legs[0].start, tot = legs[legs.length - 1].eind;
-    gMin = Math.min(gMin, van); gMax = Math.max(gMax, tot);
-    sims.push({ omloop: o.omloop, legs, van, tot });
+    const from = legs[0].start, until = legs[legs.length - 1].eind;
+    gMin = Math.min(gMin, from); gMax = Math.max(gMax, until);
+    sims.push({ omloop: o.omloop, legs, van: from, tot: until });
   }
   return { sims, min: isFinite(gMin) ? Math.floor(gMin) : 360, max: isFinite(gMax) ? Math.ceil(gMax) : 1200 };
 }
-function simPositie(sim, t) {
+function simPosition(sim, t) {
   if (t < sim.van || t > sim.tot) return null;
   for (let i = 0; i < sim.legs.length; i++) {
     const lg = sim.legs[i];
-    if (t >= lg.start && t <= lg.eind) { const dur = lg.eind - lg.start; return { pos: posOpPad(lg.pad, lg.cum, dur > 0 ? (t - lg.start) / dur : 0), dood: lg.dood, rijdt: true }; }
+    if (t >= lg.start && t <= lg.eind) { const dur = lg.eind - lg.start; return { pos: posOpPath(lg.pad, lg.cum, dur > 0 ? (t - lg.start) / dur : 0), dood: lg.dood, rijdt: true }; }
     if (i < sim.legs.length - 1 && t > lg.eind && t < sim.legs[i + 1].start) { const last = lg.pad[lg.pad.length - 1]; return { pos: last, dood: false, rijdt: false }; }
   }
   return null;
 }
-function tekenSim() {
-  if (!simLaag) return;
-  simLaag.clearLayers();
-  if ($("simKlok")) $("simKlok").textContent = minNaarUur(Math.round(simT));
+function drawSim() {
+  if (!simLayer) return;
+  simLayer.clearLayers();
+  if ($("simKlok")) $("simKlok").textContent = minToHour(Math.round(simT));
   if ($("simTijd")) $("simTijd").value = Math.round(simT);
   let n = 0;
   if (simData) for (const sim of simData.sims) {
-    const r = simPositie(sim, simT); if (!r) continue;
+    const r = simPosition(sim, simT); if (!r) continue;
     n++;
-    L.marker(r.pos, { icon: busIcon, opacity: r.rijdt ? 1 : .55, zIndexOffset: 1000 }).addTo(simLaag)
+    L.marker(r.pos, { icon: busIcon, opacity: r.rijdt ? 1 : .55, zIndexOffset: 1000 }).addTo(simLayer)
       .bindTooltip(sim.omloop + (r.rijdt ? "" : " ⏸"), { permanent: true, direction: "top", className: "simtip" });
   }
   if ($("simTel")) $("simTel").textContent = n ? (n + " bus(sen) onderweg") : "geen bus onderweg";
 }
-function simZetBereik() {
+function simSetReach() {
   if (!simData || !$("simTijd")) return;
   $("simTijd").min = simData.min; $("simTijd").max = simData.max;
   if (simT < simData.min || simT > simData.max) simT = simData.min;
 }
-function simStap(ms) {
-  if (!simSpelen) return;
-  if (simVorigeMs) simT += (ms - simVorigeMs) / 1000 * simSnelheid;
-  simVorigeMs = ms;
+function simStep(ms) {
+  if (!simPlay) return;
+  if (simPrevMs) simT += (ms - simPrevMs) / 1000 * simSpeed;
+  simPrevMs = ms;
   const max = simData ? simData.max : 1439;
-  if (simT >= max) { simT = max; tekenSim(); stopSim(); return; }
-  tekenSim();
-  simRAF = requestAnimationFrame(simStap);
+  if (simT >= max) { simT = max; drawSim(); stopSim(); return; }
+  drawSim();
+  simRAF = requestAnimationFrame(simStep);
 }
 function startSim() {
-  if (!simData || !simData.sims.length) { toonDienstblad(); }
+  if (!simData || !simData.sims.length) { showDutySheet(); }
   if (!simData || !simData.sims.length) { $("fout").textContent = "Genereer eerst een dienstblad (minstens één omloop)."; return; }
-  simSpelen = true; simVorigeMs = 0; $("simPlay").textContent = "⏸ Pauze";
-  simRAF = requestAnimationFrame(simStap);
+  simPlay = true; simPrevMs = 0; $("simPlay").textContent = "⏸ Pauze";
+  simRAF = requestAnimationFrame(simStep);
 }
-function stopSim() { simSpelen = false; if (simRAF) cancelAnimationFrame(simRAF); simRAF = null; if ($("simPlay")) $("simPlay").textContent = "▶ Afspelen"; }
-function werkLengteBadgeBij() {
+function stopSim() { simPlay = false; if (simRAF) cancelAnimationFrame(simRAF); simRAF = null; if ($("simPlay")) $("simPlay").textContent = "▶ Afspelen"; }
+function workLengthBadgeAt() {
   const b = document.getElementById("lengtebadge"); if (!b) return;
-  const heen = L0().heen, terug = L0().terug;
-  if (heen.length < 2 && terug.length < 2) { b.style.display = "none"; return; }
-  const delen = [];
-  if (heen.length >= 2) delen.push(`<span class="h">Heen ${routeAfstandKm(heen).toFixed(2)} km · ${ritduur(heen)} min</span>`);
-  if (terug.length >= 2) delen.push(`<span class="t">Terug ${routeAfstandKm(terug).toFixed(2)} km · ${ritduur(terug)} min</span>`);
-  b.innerHTML = delen.join(" &nbsp;·&nbsp; ");
+  const outbound = L0().heen, back = L0().terug;
+  if (outbound.length < 2 && back.length < 2) { b.style.display = "none"; return; }
+  const parts = [];
+  if (outbound.length >= 2) parts.push(`<span class="h">Heen ${routeDistanceKm(outbound).toFixed(2)} km · ${tripDuration(outbound)} min</span>`);
+  if (back.length >= 2) parts.push(`<span class="t">Terug ${routeDistanceKm(back).toFixed(2)} km · ${tripDuration(back)} min</span>`);
+  b.innerHTML = parts.join(" &nbsp;·&nbsp; ");
   b.style.display = "block";
 }
-let zoekTimer = null, zoekTreffers = [], zoekSel = -1;
-async function haalZoekSuggesties(q) {
+let searchTimer = null, searchHits = [], searchSel = -1;
+async function fetchSearchSuggestions(q) {
   const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=0&countrycodes=be,nl,fr,lu&accept-language=nl&q=" + encodeURIComponent(q), { headers: { "Accept": "application/json" } });
   if (!r.ok) throw new Error("zoekfout");
   return r.json();
 }
-function toonZoekSuggesties() {
+function showSearchSuggestions() {
   const el = $("zoeksug");
-  if (!zoekTreffers.length) { el.hidden = true; el.innerHTML = ""; return; }
-  el.innerHTML = zoekTreffers.map((t, i) => `<div data-i="${i}" class="${i === zoekSel ? "sel" : ""}">${esc(t.display_name)}</div>`).join("");
+  if (!searchHits.length) { el.hidden = true; el.innerHTML = ""; return; }
+  el.innerHTML = searchHits.map((t, i) => `<div data-i="${i}" class="${i === searchSel ? "sel" : ""}">${esc(t.display_name)}</div>`).join("");
   el.hidden = false;
-  el.querySelectorAll("div[data-i]").forEach((d) => d.onclick = () => kiesZoektreffer(+d.dataset.i));
+  el.querySelectorAll("div[data-i]").forEach((d) => d.onclick = () => pickSearchHit(+d.dataset.i));
 }
-function kiesZoektreffer(i) {
-  const t = zoekTreffers[i]; if (!t) return;
-  kaart.setView([+t.lat, +t.lon], 15);
-  $("zoeksug").hidden = true; zoekTreffers = []; zoekSel = -1;
+function pickSearchHit(i) {
+  const t = searchHits[i]; if (!t) return;
+  mapView.setView([+t.lat, +t.lon], 15);
+  $("zoeksug").hidden = true; searchHits = []; searchSel = -1;
 }
-function planZoek() {
+function planSearch() {
   const q = $("zoek").value.trim();
-  clearTimeout(zoekTimer);
-  if (q.length < 3) { $("zoeksug").hidden = true; zoekTreffers = []; return; }
-  zoekTimer = setTimeout(async () => {
-    try { zoekTreffers = await haalZoekSuggesties(q); zoekSel = -1; toonZoekSuggesties(); }
+  clearTimeout(searchTimer);
+  if (q.length < 3) { $("zoeksug").hidden = true; searchHits = []; return; }
+  searchTimer = setTimeout(async () => {
+    try { searchHits = await fetchSearchSuggestions(q); searchSel = -1; showSearchSuggestions(); }
     catch { $("zoeksug").hidden = true; }
   }, 350);
 }
-async function zoekNu() {
+async function searchNow() {
   const q = $("zoek").value.trim(); if (q.length < 2) return;
-  if (zoekTreffers.length) { kiesZoektreffer(zoekSel >= 0 ? zoekSel : 0); return; }
-  try { const d = await haalZoekSuggesties(q); if (d.length) { zoekTreffers = d; kiesZoektreffer(0); } else $("fout").textContent = `Niets gevonden voor "${q}".`; }
+  if (searchHits.length) { pickSearchHit(searchSel >= 0 ? searchSel : 0); return; }
+  try { const d = await fetchSearchSuggestions(q); if (d.length) { searchHits = d; pickSearchHit(0); } else $("fout").textContent = `Niets gevonden voor "${q}".`; }
   catch { $("fout").textContent = "Zoeken mislukt (geen netwerk?)."; }
 }
-function mijnLocatie() {
+function myLocation() {
   if (!navigator.geolocation) { $("fout").textContent = "Locatie niet beschikbaar in deze browser."; return; }
   navigator.geolocation.getCurrentPosition(
-    (p) => kaart.setView([p.coords.latitude, p.coords.longitude], 15),
+    (p) => mapView.setView([p.coords.latitude, p.coords.longitude], 15),
     () => { $("fout").textContent = "Locatie geweigerd of niet beschikbaar."; });
 }
 function fitRoute() {
-  const alle = lijnen.flatMap((l) => (l.heen || []).concat(l.terug || [])).map((h) => [h.lat, h.lon]).concat(stelplaatsen.map((s) => [s.lat, s.lon]));
-  if (alle.length) kaart.fitBounds(alle, { padding: [30, 30] }); else $("fout").textContent = "Nog geen route om te tonen.";
+  const all = lineList.flatMap((l) => (l.heen || []).concat(l.terug || [])).map((h) => [h.lat, h.lon]).concat(depots.map((s) => [s.lat, s.lon]));
+  if (all.length) mapView.fitBounds(all, { padding: [30, 30] }); else $("fout").textContent = "Nog geen route om te tonen.";
 }
-let benoemBezig = false;
-async function benoemHaltesViaAdres() {
-  if (benoemBezig) return;
-  const hs = actieveHaltes(); if (!hs.length) { $("fout").textContent = "Deze route heeft nog geen haltes."; return; }
-  benoemBezig = true; snap();
+let nameBusy = false;
+async function nameStopsViaAddress() {
+  if (nameBusy) return;
+  const hs = activeStops(); if (!hs.length) { $("fout").textContent = "Deze route heeft nog geen haltes."; return; }
+  nameBusy = true; snap();
   for (let i = 0; i < hs.length; i++) {
     $("fout").textContent = `Haltes benoemen via adres… (${i + 1}/${hs.length})`;
     try {
       const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=nl&lat=${hs[i].lat}&lon=${hs[i].lon}`, { headers: { "Accept": "application/json" } });
       const d = await r.json(); const a = d.address || {};
-      const straat = a.road || a.pedestrian || a.footway || a.square || "";
-      const plaats = a.village || a.town || a.city || a.municipality || a.suburb || a.hamlet || "";
-      const naam = [straat, plaats].filter(Boolean).join(", ") || d.name || "";
-      if (naam) { hs[i].naam = naam; tekenKaart(); tekenHalteTabel(); }
+      const street = a.road || a.pedestrian || a.footway || a.square || "";
+      const place = a.village || a.town || a.city || a.municipality || a.suburb || a.hamlet || "";
+      const nameStr = [street, place].filter(Boolean).join(", ") || d.name || "";
+      if (nameStr) { hs[i].naam = nameStr; drawMap(); drawStopTable(); }
     } catch { }
     if (i < hs.length - 1) await new Promise((res) => setTimeout(res, 1100));
   }
-  $("fout").textContent = ""; benoemBezig = false; planBewaar();
+  $("fout").textContent = ""; nameBusy = false; planSave();
 }
-const vormIcon = L.divIcon({ className: "vormpt", iconSize: [12, 12], iconAnchor: [6, 6] });
+const shapeIcon = L.divIcon({ className: "vormpt", iconSize: [12, 12], iconAnchor: [6, 6] });
 const ghostIcon = L.divIcon({ className: "ghostpt", iconSize: [11, 11], iconAnchor: [5, 5] });
-const stelIcon = L.divIcon({ className: "stelpt", iconSize: [16, 16], iconAnchor: [8, 8] });
-function afstandMeter(a, b) {
+const setIcon = L.divIcon({ className: "stelpt", iconSize: [16, 16], iconAnchor: [8, 8] });
+function distanceMeter(a, b) {
   const R = 6371000, rad = (x) => x * Math.PI / 180;
   const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
   const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }
-function routePunten(hs) {
+function routePoints(hs) {
   const pts = [];
   hs.forEach((h, hi) => { pts.push({ lat: h.lat, lon: h.lon, type: "halte", hi }); (h.vorm || []).forEach((v, vi) => pts.push({ lat: v.lat, lon: v.lon, type: "vorm", hi, vi })); });
   return pts;
 }
-function routePad(hs) { return routePunten(hs).map((p) => [p.lat, p.lon]); }
-function segAfstand(h, next) {
+function routePath(hs) { return routePoints(hs).map((p) => [p.lat, p.lon]); }
+function segDistance(h, next) {
   const pts = [{ lat: h.lat, lon: h.lon }, ...(h.vorm || []), { lat: next.lat, lon: next.lon }];
-  let d = 0; for (let i = 0; i < pts.length - 1; i++) d += afstandMeter(pts[i], pts[i + 1]); return d;
+  let d = 0; for (let i = 0; i < pts.length - 1; i++) d += distanceMeter(pts[i], pts[i + 1]); return d;
 }
-function kmu() { return Math.max(5, Math.min(90, Number($("snelheid").value) || 25)); }
-function schatReistijd(a, b) { return Math.max(1, Math.round((afstandMeter(a, b) / 1000) / kmu() * 60)); }
-function herberekenHaltes(hs) { for (let i = 0; i < hs.length - 1; i++) hs[i].reistijd = Math.max(1, Math.round((segAfstand(hs[i], hs[i + 1]) / 1000) / kmu() * 60)); if (hs.length) hs[hs.length - 1].reistijd = 0; }
-async function voegHalteToe(lat, lon) {
+function kmh() { return Math.max(5, Math.min(90, Number($("snelheid").value) || 25)); }
+function estimateTravelTime(a, b) { return Math.max(1, Math.round((distanceMeter(a, b) / 1000) / kmh() * 60)); }
+function recalcStops(hs) { for (let i = 0; i < hs.length - 1; i++) hs[i].reistijd = Math.max(1, Math.round((segDistance(hs[i], hs[i + 1]) / 1000) / kmh() * 60)); if (hs.length) hs[hs.length - 1].reistijd = 0; }
+async function addStopTo(lat, lon) {
   snap();
-  const hs = actieveHaltes();
-  const vorige = hs.length - 1;
+  const hs = activeStops();
+  const previous = hs.length - 1;
   const h = { naam: (route === "heen" ? "H" : "T") + (hs.length + 1), lat, lon, reistijd: 0, vorm: [] };
   hs.push(h);
-  if (opDeWeg && vorige >= 0) { tekenKaart(); await legStukOpWeg(hs, vorige); }
-  herberekenHaltes(hs); tekenKaart(); tekenHalteTabel();
-  if (!opDeWeg) planAutoWeg();
+  if (opTheRoad && previous >= 0) { drawMap(); await layPieceOpRoad(hs, previous); }
+  recalcStops(hs); drawMap(); drawStopTable();
+  if (!opTheRoad) planAutoRoad();
 }
-async function legStukOpWeg(hs, i) {
+async function layPieceOpRoad(hs, i) {
   const a = hs[i], b = hs[i + 1]; if (!a || !b) return;
   $("fout").textContent = "Stuk op de weg leggen…";
   try {
     const r = await fetch(`${OSRM}${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=false`);
     const d = await r.json();
-    if (d && d.code === "Ok" && d.routes && d.routes[0]) hs[i].vorm = decimeer(d.routes[0].geometry.coordinates.slice(1, -1), 250).map((c) => ({ lat: c[1], lon: c[0] }));
+    if (d && d.code === "Ok" && d.routes && d.routes[0]) hs[i].vorm = decimate(d.routes[0].geometry.coordinates.slice(1, -1), 250).map((c) => ({ lat: c[1], lon: c[0] }));
   } catch { }
   $("fout").textContent = "";
 }
-function voegHalteOpSegmentToe(hs, hi) {
-  const naam = (route === "heen" ? "H" : "T") + (hs.length + 1);
+function addStopOpSegmentTo(hs, hi) {
+  const nameStr = (route === "heen" ? "H" : "T") + (hs.length + 1);
   const next = hs[hi + 1];
   if (!next) {
-    const vorig = hs[hi - 1] || { lat: hs[hi].lat - 0.003, lon: hs[hi].lon - 0.003 };
-    hs.splice(hi + 1, 0, { naam, lat: hs[hi].lat + (hs[hi].lat - vorig.lat) * 0.3, lon: hs[hi].lon + (hs[hi].lon - vorig.lon) * 0.3, reistijd: 0, vorm: [] });
+    const prev = hs[hi - 1] || { lat: hs[hi].lat - 0.003, lon: hs[hi].lon - 0.003 };
+    hs.splice(hi + 1, 0, { naam: nameStr, lat: hs[hi].lat + (hs[hi].lat - prev.lat) * 0.3, lon: hs[hi].lon + (hs[hi].lon - prev.lon) * 0.3, reistijd: 0, vorm: [] });
     return;
   }
-  const vorm = hs[hi].vorm || [];
-  if (vorm.length) {
-    const mid = Math.floor(vorm.length / 2), p = vorm[mid];
-    const nieuw = { naam, lat: p.lat, lon: p.lon, reistijd: 0, vorm: vorm.slice(mid + 1) };
-    hs[hi].vorm = vorm.slice(0, mid);
-    hs.splice(hi + 1, 0, nieuw);
+  const shape = hs[hi].vorm || [];
+  if (shape.length) {
+    const mid = Math.floor(shape.length / 2), p = shape[mid];
+    const fresh = { naam: nameStr, lat: p.lat, lon: p.lon, reistijd: 0, vorm: shape.slice(mid + 1) };
+    hs[hi].vorm = shape.slice(0, mid);
+    hs.splice(hi + 1, 0, fresh);
   } else {
-    hs.splice(hi + 1, 0, { naam, lat: (hs[hi].lat + next.lat) / 2, lon: (hs[hi].lon + next.lon) / 2, reistijd: 0, vorm: [] });
+    hs.splice(hi + 1, 0, { naam: nameStr, lat: (hs[hi].lat + next.lat) / 2, lon: (hs[hi].lon + next.lon) / 2, reistijd: 0, vorm: [] });
   }
 }
-function klikHalte(latlng) {
-  const hs = actieveHaltes();
+function clickStop(latlng) {
+  const hs = activeStops();
   if (hs.length >= 2) {
-    const pts = routePunten(hs);
+    const pts = routePoints(hs);
     let best = Infinity, bi = -1;
-    for (let i = 0; i < pts.length - 1; i++) { const d = puntNaarSegment(latlng, pts[i], pts[i + 1]); if (d < best) { best = d; bi = i; } }
+    for (let i = 0; i < pts.length - 1; i++) { const d = pointToSegment(latlng, pts[i], pts[i + 1]); if (d < best) { best = d; bi = i; } }
     if (bi >= 0 && best <= 50) {
       snap();
       const hi = pts[bi].hi;
-      const oude = hs[hi].vorm || [];
+      const old = hs[hi].vorm || [];
       const splitAt = pts[bi].type === "halte" ? 0 : pts[bi].vi + 1;
-      hs[hi].vorm = oude.slice(0, splitAt);
-      hs.splice(hi + 1, 0, { naam: (route === "heen" ? "H" : "T") + (hs.length + 1), lat: latlng.lat, lon: latlng.lng, reistijd: 0, vorm: oude.slice(splitAt) });
-      herberekenHaltes(hs); tekenKaart(); tekenHalteTabel(); planBewaar(); planAutoWeg();
+      hs[hi].vorm = old.slice(0, splitAt);
+      hs.splice(hi + 1, 0, { naam: (route === "heen" ? "H" : "T") + (hs.length + 1), lat: latlng.lat, lon: latlng.lng, reistijd: 0, vorm: old.slice(splitAt) });
+      recalcStops(hs); drawMap(); drawStopTable(); planSave(); planAutoRoad();
       return;
     }
   }
-  voegHalteToe(latlng.lat, latlng.lng);
+  addStopTo(latlng.lat, latlng.lng);
 }
-function planAutoWeg() {
+function planAutoRoad() {
   if (!$("autoweg") || !$("autoweg").checked) return;
-  clearTimeout(wegTimer); wegTimer = setTimeout(() => volgDeWeg(true), 1000);
+  clearTimeout(roadTimer); roadTimer = setTimeout(() => followTheRoad(true), 1000);
 }
-function puntNaarSegment(p, a, b) {
+function pointToSegment(p, a, b) {
   const mlat = 111320, mlon = 111320 * Math.cos(p.lat * Math.PI / 180);
   const ax = a.lon * mlon, ay = a.lat * mlat, bx = b.lon * mlon, by = b.lat * mlat, px = p.lng * mlon, py = p.lat * mlat;
   const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy || 1;
   let t = ((px - ax) * dx + (py - ay) * dy) / len2; t = Math.max(0, Math.min(1, t));
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
-function voegVormpuntToe(latlng) {
-  const hs = actieveHaltes();
+function addShapePointTo(latlng) {
+  const hs = activeStops();
   if (hs.length < 2) { alert("Teken eerst minstens twee haltes."); return; }
   snap();
-  const pts = routePunten(hs);
+  const pts = routePoints(hs);
   let best = Infinity, bi = -1;
-  for (let i = 0; i < pts.length - 1; i++) { const d = puntNaarSegment(latlng, pts[i], pts[i + 1]); if (d < best) { best = d; bi = i; } }
+  for (let i = 0; i < pts.length - 1; i++) { const d = pointToSegment(latlng, pts[i], pts[i + 1]); if (d < best) { best = d; bi = i; } }
   if (bi < 0) return;
   const a = pts[bi], h = hs[a.hi];
   if (!h.vorm) h.vorm = [];
   h.vorm.splice(a.type === "halte" ? 0 : a.vi + 1, 0, { lat: latlng.lat, lon: latlng.lng });
-  herberekenHaltes(hs); tekenKaart(); tekenHalteTabel(); planBewaar();
+  recalcStops(hs); drawMap(); drawStopTable(); planSave();
 }
-function tekenEenRoute(hs, lijnObj, laag, act_) {
-  laag.clearLayers();
-  const vormTotaal = hs.reduce((s, h) => s + ((h.vorm && h.vorm.length) || 0), 0);
-  const toonVorm = act_ && modus === "vorm" && vormTotaal <= 80;
-  const toonHandvat = act_ && modus === "vorm";
+function drawOneRoute(hs, lineObj, layer, act_) {
+  layer.clearLayers();
+  const shapeTotal = hs.reduce((s, h) => s + ((h.vorm && h.vorm.length) || 0), 0);
+  const showShape = act_ && viewMode === "vorm" && shapeTotal <= 80;
+  const showHandle = act_ && viewMode === "vorm";
   hs.forEach((h, i) => {
     const lab = i === 0 ? '<span class="endpt start">start</span>' : i === hs.length - 1 ? '<span class="endpt eind">eind</span>' : String(i + 1);
     if (act_) {
-      const m = L.marker([h.lat, h.lon], { draggable: true }).addTo(laag).bindTooltip(lab, { permanent: true, direction: "top", className: route === "heen" ? "htip" : "ttip" });
+      const m = L.marker([h.lat, h.lon], { draggable: true }).addTo(layer).bindTooltip(lab, { permanent: true, direction: "top", className: route === "heen" ? "htip" : "ttip" });
       m.on("dragstart", () => snap());
-      m.on("dragend", () => { const p = m.getLatLng(); h.lat = p.lat; h.lon = p.lng; const doel = dichtsteAndereHalte(h); if (doel) { h.lat = doel.lat; h.lon = doel.lon; $("fout").textContent = "Vastgeklikt op een andere halte ✓"; setTimeout(() => { if ($("fout").textContent.startsWith("Vastgeklikt")) $("fout").textContent = ""; }, 2500); } herberekenHaltes(hs); tekenKaart(); planBewaar(); planAutoWeg(); });
-      koppelHaltePopup(m, h, hs);
-      if (toonVorm) (h.vorm || []).forEach((v, vi) => {
-        const vm = L.marker([v.lat, v.lon], { draggable: true, icon: vormIcon }).addTo(laag).bindTooltip("Tik om te wissen", { direction: "top" });
+      m.on("dragend", () => { const p = m.getLatLng(); h.lat = p.lat; h.lon = p.lng; const goal = nearestOtherStop(h); if (goal) { h.lat = goal.lat; h.lon = goal.lon; $("fout").textContent = "Vastgeklikt op een andere halte ✓"; setTimeout(() => { if ($("fout").textContent.startsWith("Vastgeklikt")) $("fout").textContent = ""; }, 2500); } recalcStops(hs); drawMap(); planSave(); planAutoRoad(); });
+      linkStopPopup(m, h, hs);
+      if (showShape) (h.vorm || []).forEach((v, vi) => {
+        const vm = L.marker([v.lat, v.lon], { draggable: true, icon: shapeIcon }).addTo(layer).bindTooltip("Tik om te wissen", { direction: "top" });
         vm.on("dragstart", () => snap());
-        vm.on("drag", () => { const p = vm.getLatLng(); v.lat = p.lat; v.lon = p.lng; lijnObj.setLatLngs(routePad(hs)); });
-        vm.on("dragend", () => { herberekenHaltes(hs); tekenHalteTabel(); planBewaar(); });
-        vm.on("click", (e) => { L.DomEvent.stop(e); snap(); h.vorm.splice(vi, 1); herberekenHaltes(hs); tekenKaart(); tekenHalteTabel(); planBewaar(); });
+        vm.on("drag", () => { const p = vm.getLatLng(); v.lat = p.lat; v.lon = p.lng; lineObj.setLatLngs(routePath(hs)); });
+        vm.on("dragend", () => { recalcStops(hs); drawStopTable(); planSave(); });
+        vm.on("click", (e) => { L.DomEvent.stop(e); snap(); h.vorm.splice(vi, 1); recalcStops(hs); drawMap(); drawStopTable(); planSave(); });
       });
     } else {
-      const eindpt = i === 0 ? "#2d7d46" : i === hs.length - 1 ? "#c0392b" : (laag === heenLaag ? "#1f5f8b" : "#e0772e");
-      L.circleMarker([h.lat, h.lon], { radius: (i === 0 || i === hs.length - 1) ? 6 : 5, color: "#555", weight: 1, fillColor: eindpt, fillOpacity: .85 }).addTo(laag).bindTooltip(lab, { permanent: true, direction: "top" });
+      const endPt = i === 0 ? "#2d7d46" : i === hs.length - 1 ? "#c0392b" : (layer === outLayer ? "#1f5f8b" : "#e0772e");
+      L.circleMarker([h.lat, h.lon], { radius: (i === 0 || i === hs.length - 1) ? 6 : 5, color: "#555", weight: 1, fillColor: endPt, fillOpacity: .85 }).addTo(layer).bindTooltip(lab, { permanent: true, direction: "top" });
     }
   });
-  if (toonHandvat) {
-    const pts = routePunten(hs);
-    const stap = Math.max(1, Math.ceil((pts.length - 1) / 60));
-    for (let k = 0; k < pts.length - 1; k += stap) {
+  if (showHandle) {
+    const pts = routePoints(hs);
+    const step = Math.max(1, Math.ceil((pts.length - 1) / 60));
+    for (let k = 0; k < pts.length - 1; k += step) {
       const a = pts[k], b = pts[k + 1];
-      const mid = L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], { draggable: true, icon: ghostIcon }).addTo(laag).bindTooltip("Sleep om de lijn te buigen", { direction: "top" });
+      const mid = L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], { draggable: true, icon: ghostIcon }).addTo(layer).bindTooltip("Sleep om de lijn te buigen", { direction: "top" });
       let ref = null;
       mid.on("dragstart", () => { snap(); const hi = a.hi, at = a.type === "halte" ? 0 : a.vi + 1; if (!hs[hi].vorm) hs[hi].vorm = []; const p = mid.getLatLng(); ref = { lat: p.lat, lon: p.lng }; hs[hi].vorm.splice(at, 0, ref); });
-      mid.on("drag", () => { if (ref) { const p = mid.getLatLng(); ref.lat = p.lat; ref.lon = p.lng; lijnObj.setLatLngs(routePad(hs)); } });
-      mid.on("dragend", () => { ref = null; herberekenHaltes(hs); tekenKaart(); tekenHalteTabel(); planBewaar(); });
+      mid.on("drag", () => { if (ref) { const p = mid.getLatLng(); ref.lat = p.lat; ref.lon = p.lng; lineObj.setLatLngs(routePath(hs)); } });
+      mid.on("dragend", () => { ref = null; recalcStops(hs); drawMap(); drawStopTable(); planSave(); });
     }
   }
-  lijnObj.setLatLngs(routePad(hs));
+  lineObj.setLatLngs(routePath(hs));
 }
-function stijlRoute(lijnObj, act) {
-  lijnObj.setStyle({ opacity: act ? .9 : .3, weight: act ? 4 : 3 });
-  if (lijnObj._path) lijnObj._path.style.pointerEvents = act ? "auto" : "none";
-  if (act) lijnObj.bringToFront();
+function styleRoute(lineObj, act) {
+  lineObj.setStyle({ opacity: act ? .9 : .3, weight: act ? 4 : 3 });
+  if (lineObj._path) lineObj._path.style.pointerEvents = act ? "auto" : "none";
+  if (act) lineObj.bringToFront();
 }
-function tekenKaart() {
-  if (!kaart) return;
-  const heenAct = route === "heen";
-  if (toonAndere || heenAct) tekenEenRoute(L0().heen, heenLijn, heenLaag, heenAct); else { heenLaag.clearLayers(); heenLijn.setLatLngs([]); }
-  if (toonAndere || !heenAct) tekenEenRoute(L0().terug, terugLijn, terugLaag, !heenAct); else { terugLaag.clearLayers(); terugLijn.setLatLngs([]); }
-  stijlRoute(heenLijn, heenAct);
-  stijlRoute(terugLijn, !heenAct);
-  tekenStelplaatsen();
-  werkLengteBadgeBij();
+function drawMap() {
+  if (!mapView) return;
+  const outAct = route === "heen";
+  if (showOther || outAct) drawOneRoute(L0().heen, outLine, outLayer, outAct); else { outLayer.clearLayers(); outLine.setLatLngs([]); }
+  if (showOther || !outAct) drawOneRoute(L0().terug, backLine, backLayer, !outAct); else { backLayer.clearLayers(); backLine.setLatLngs([]); }
+  styleRoute(outLine, outAct);
+  styleRoute(backLine, !outAct);
+  drawDepots();
+  workLengthBadgeAt();
 }
-function tekenStelplaatsen() {
-  if (!stelLaag) return;
-  stelLaag.clearLayers();
-  stelplaatsen.forEach((s, i) => {
-    const m = L.marker([s.lat, s.lon], { draggable: true, icon: stelIcon }).addTo(stelLaag).bindTooltip("🏠 " + (s.naam || ("Stelplaats " + (i + 1))), { direction: "right" });
+function drawDepots() {
+  if (!setLayer) return;
+  setLayer.clearLayers();
+  depots.forEach((s, i) => {
+    const m = L.marker([s.lat, s.lon], { draggable: true, icon: setIcon }).addTo(setLayer).bindTooltip("🏠 " + (s.naam || ("Stelplaats " + (i + 1))), { direction: "right" });
     m.on("dragstart", () => snap());
-    m.on("dragend", () => { const p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; toonDienstblad(); });
+    m.on("dragend", () => { const p = m.getLatLng(); s.lat = p.lat; s.lon = p.lng; showDutySheet(); });
   });
 }
-function voegStelplaatsToe(latlng) {
+function addDepotTo(latlng) {
   snap();
-  const n = stelplaatsen.length + 1;
-  stelplaatsen.push({ nr: String(n), naam: "Stelplaats " + n, afk: "", lat: latlng.lat, lon: latlng.lng });
-  tekenStelplaatsen(); tekenStelplaatsLijst(); toonDienstblad();
+  const n = depots.length + 1;
+  depots.push({ nr: String(n), naam: "Stelplaats " + n, afk: "", lat: latlng.lat, lon: latlng.lng });
+  drawDepots(); drawDepotList(); showDutySheet();
 }
-function tekenStelplaatsLijst() {
+function drawDepotList() {
   const el = $("stelplaatslijst");
-  el.innerHTML = stelplaatsen.length ? stelplaatsen.map((s, i) =>
+  el.innerHTML = depots.length ? depots.map((s, i) =>
     `<div class="rij" style="gap:8px;margin:4px 0;align-items:flex-end"><div><label>Nummer</label><input data-si="${i}" data-k="nr" value="${esc(s.nr)}" style="width:80px"></div><div><label>Afk.</label><input data-si="${i}" data-k="afk" value="${esc(s.afk || "")}" placeholder="bv. LOK" style="width:74px"></div><div><label>Naam</label><input data-si="${i}" data-k="naam" value="${esc(s.naam)}" style="width:190px"></div><button class="no" data-weg="${i}">✕</button></div>`
   ).join("") : `<span class="muted">Nog geen stelplaatsen - klik op de kaart in de modus "Stelplaats".</span>`;
-  el.querySelectorAll("input").forEach((inp) => inp.onchange = () => { snap(); stelplaatsen[+inp.dataset.si][inp.dataset.k] = inp.value; tekenStelplaatsen(); toonDienstblad(); });
-  el.querySelectorAll("button[data-weg]").forEach((b) => b.onclick = () => { snap(); stelplaatsen.splice(+b.dataset.weg, 1); tekenStelplaatsen(); tekenStelplaatsLijst(); toonDienstblad(); });
+  el.querySelectorAll("input").forEach((input) => input.onchange = () => { snap(); depots[+input.dataset.si][input.dataset.k] = input.value; drawDepots(); showDutySheet(); });
+  el.querySelectorAll("button[data-weg]").forEach((b) => b.onclick = () => { snap(); depots.splice(+b.dataset.weg, 1); drawDepots(); drawDepotList(); showDutySheet(); });
 }
-function dichtsteStelplaats(punt) {
+function nearestDepot(point) {
   let best = null, bd = Infinity;
-  for (const s of stelplaatsen) { const d = afstandMeter({ lat: s.lat, lon: s.lon }, punt); if (d < bd) { bd = d; best = s; } }
+  for (const s of depots) { const d = distanceMeter({ lat: s.lat, lon: s.lon }, point); if (d < bd) { bd = d; best = s; } }
   return best ? { stel: best, m: bd } : null;
 }
-function dodeTijd(m) { return Math.max(1, Math.round((m / 1000) / kmu() * 60)); }
-function tekenHalteTabel() {
-  const hs = actieveHaltes();
+function deadTime(m) { return Math.max(1, Math.round((m / 1000) / kmh() * 60)); }
+function drawStopTable() {
+  const hs = activeStops();
   const tb = $("haltetabel").querySelector("tbody");
   tb.innerHTML = hs.map((h, i) =>
     `<tr><td class="n">${i + 1}</td>` +
@@ -714,57 +714,57 @@ function tekenHalteTabel() {
     `<td>${i < hs.length - 1 ? `<input class="n" type="number" min="0" max="600" data-i="${i}" data-k="reistijd" value="${h.reistijd}" style="width:80px">` : "<span class=muted>eindpunt</span>"}</td>` +
     `<td>${i < hs.length - 1 ? `<button data-op="vast" data-i="${i}" title="${h.vast ? "Dit stuk is vastgezet - klik om vrij te geven (Volg de weg herberekent het weer)" : "Dit stuk vastzetten - Volg de weg laat het staan"}">${h.vast ? "🔒" : "🔓"}</button>` : ""}<button data-op="omhoog" data-i="${i}">↑</button><button data-op="omlaag" data-i="${i}">↓</button><button data-op="invoeg" data-i="${i}" title="Halte hierna invoegen">＋</button><button class="no" data-op="weg" data-i="${i}">✕</button></td></tr>`
   ).join("") || `<tr><td colspan="4" class="muted">Nog geen haltes op deze route - klik op de kaart.</td></tr>`;
-  tb.querySelectorAll("input").forEach((inp) => inp.onchange = () => {
+  tb.querySelectorAll("input").forEach((input) => input.onchange = () => {
     snap();
-    const i = +inp.dataset.i, k = inp.dataset.k;
-    if (k === "reistijd") hs[i].reistijd = Math.max(0, Math.min(600, Math.round(+inp.value || 0)));
-    else hs[i][k] = inp.value;
-    planBewaar();
+    const i = +input.dataset.i, k = input.dataset.k;
+    if (k === "reistijd") hs[i].reistijd = Math.max(0, Math.min(600, Math.round(+input.value || 0)));
+    else hs[i][k] = input.value;
+    planSave();
   });
   tb.querySelectorAll("button").forEach((btn) => btn.onclick = () => {
     snap();
     const i = +btn.dataset.i, op = btn.dataset.op;
-    if (op === "vast") { hs[i].vast = !hs[i].vast; tekenHalteTabel(); tekenKaart(); planBewaar(); return; }
+    if (op === "vast") { hs[i].vast = !hs[i].vast; drawStopTable(); drawMap(); planSave(); return; }
     if (op === "weg") {
       if (i > 0 && i < hs.length - 1) hs[i - 1].vorm = [...(hs[i - 1].vorm || []), { lat: hs[i].lat, lon: hs[i].lon }, ...(hs[i].vorm || [])];
       hs.splice(i, 1);
     }
     else if (op === "omhoog" && i > 0) [hs[i - 1], hs[i]] = [hs[i], hs[i - 1]];
     else if (op === "omlaag" && i < hs.length - 1) [hs[i + 1], hs[i]] = [hs[i], hs[i + 1]];
-    else if (op === "invoeg") voegHalteOpSegmentToe(hs, i);
-    herberekenHaltes(hs); tekenKaart(); tekenHalteTabel();
+    else if (op === "invoeg") addStopOpSegmentTo(hs, i);
+    recalcStops(hs); drawMap(); drawStopTable();
   });
-  planBewaar();
+  planSave();
 }
 
-function decimeer(arr, max) { if (arr.length <= max) return arr; const stap = Math.ceil(arr.length / max); return arr.filter((_, i) => i % stap === 0 || i === arr.length - 1); }
-function importGPX(tekst) {
-  const doc = new DOMParser().parseFromString(tekst, "application/xml");
+function decimate(arr, max) { if (arr.length <= max) return arr; const step = Math.ceil(arr.length / max); return arr.filter((_, i) => i % step === 0 || i === arr.length - 1); }
+function importGPX(labelText) {
+  const doc = new DOMParser().parseFromString(labelText, "application/xml");
   if (doc.getElementsByTagName("parsererror").length) throw new Error("Kon het GPX-bestand niet lezen.");
   snap();
-  const haal = (tag) => [...doc.getElementsByTagNameNS("*", tag)].map((p) => { const n = p.getElementsByTagNameNS("*", "name")[0]; return { lat: +p.getAttribute("lat"), lon: +p.getAttribute("lon"), naam: (n && n.textContent || "").trim() }; }).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
-  const wpt = haal("wpt"), rtept = haal("rtept"), trkpt = haal("trkpt");
+  const fetchData = (tag) => [...doc.getElementsByTagNameNS("*", tag)].map((p) => { const n = p.getElementsByTagNameNS("*", "name")[0]; return { lat: +p.getAttribute("lat"), lon: +p.getAttribute("lon"), naam: (n && n.textContent || "").trim() }; }).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+  const wpt = fetchData("wpt"), rtept = fetchData("rtept"), trkpt = fetchData("trkpt");
   const stops = wpt.length >= 2 ? wpt : (rtept.length >= 2 ? rtept : []);
-  bouwRouteUitPunten(stops, trkpt, "GPX-bestand");
+  buildRouteOutPoints(stops, trkpt, "GPX-bestand");
 }
-function bouwRouteUitPunten(stops, track, bron) {
+function buildRouteOutPoints(stops, track, source) {
   let hs;
   if (stops.length >= 2) {
     hs = stops.map((p, i) => ({ naam: p.naam || ((route === "heen" ? "H" : "T") + (i + 1)), lat: p.lat, lon: p.lon, reistijd: 0, vorm: [] }));
-    if (track.length >= 2) verdeelVormOverHaltes(hs, track);
+    if (track.length >= 2) splitShapeOverStops(hs, track);
   } else if (track.length >= 2) {
     const t = track;
-    hs = [{ naam: route === "heen" ? "H1" : "T1", lat: t[0].lat, lon: t[0].lon, reistijd: 0, vorm: decimeer(t.slice(1, -1), 250).map((p) => ({ lat: p.lat, lon: p.lon })) },
+    hs = [{ naam: route === "heen" ? "H1" : "T1", lat: t[0].lat, lon: t[0].lon, reistijd: 0, vorm: decimate(t.slice(1, -1), 250).map((p) => ({ lat: p.lat, lon: p.lon })) },
           { naam: route === "heen" ? "H2" : "T2", lat: t[t.length - 1].lat, lon: t[t.length - 1].lon, reistijd: 0, vorm: [] }];
   } else {
-    throw new Error("Geen bruikbare punten in het " + (bron || "bestand") + ".");
+    throw new Error("Geen bruikbare punten in het " + (source || "bestand") + ".");
   }
-  herberekenHaltes(hs);
+  recalcStops(hs);
   L0()[route] = hs;
-  tekenKaart(); tekenHalteTabel();
-  const alle = hs.flatMap((h) => [[h.lat, h.lon], ...(h.vorm || []).map((v) => [v.lat, v.lon])]);
-  if (alle.length) kaart.fitBounds(alle, { padding: [30, 30] });
-  if (!track.length && $("autoweg") && $("autoweg").checked && hs.length >= 2) volgDeWeg(true);
+  drawMap(); drawStopTable();
+  const all = hs.flatMap((h) => [[h.lat, h.lon], ...(h.vorm || []).map((v) => [v.lat, v.lon])]);
+  if (all.length) mapView.fitBounds(all, { padding: [30, 30] });
+  if (!track.length && $("autoweg") && $("autoweg").checked && hs.length >= 2) followTheRoad(true);
 }
 function kmlCoords(txt) {
   return String(txt || "").trim().split(/\s+/).map((s) => {
@@ -772,18 +772,18 @@ function kmlCoords(txt) {
     return { lat, lon };
   }).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
 }
-function importKML(tekst) {
-  const doc = new DOMParser().parseFromString(tekst, "application/xml");
+function importKML(labelText) {
+  const doc = new DOMParser().parseFromString(labelText, "application/xml");
   if (doc.getElementsByTagName("parsererror").length) throw new Error("Kon het KML-bestand niet lezen.");
   snap();
   const placemarks = [...doc.getElementsByTagNameNS("*", "Placemark")];
   const stops = [], track = [];
   for (const pm of placemarks) {
     const nEl = pm.getElementsByTagNameNS("*", "name")[0];
-    const naam = (nEl && nEl.textContent || "").trim();
+    const nameStr = (nEl && nEl.textContent || "").trim();
     for (const pt of [...pm.getElementsByTagNameNS("*", "Point")]) {
       const cEl = pt.getElementsByTagNameNS("*", "coordinates")[0];
-      const c = kmlCoords(cEl && cEl.textContent); if (c[0]) stops.push({ lat: c[0].lat, lon: c[0].lon, naam });
+      const c = kmlCoords(cEl && cEl.textContent); if (c[0]) stops.push({ lat: c[0].lat, lon: c[0].lon, naam: nameStr });
     }
     for (const ln of [...pm.getElementsByTagNameNS("*", "LineString")]) {
       const cEl = ln.getElementsByTagNameNS("*", "coordinates")[0];
@@ -791,9 +791,9 @@ function importKML(tekst) {
     }
   }
   if (!stops.length && !track.length) throw new Error("Geen punten of lijn in het KML-bestand.");
-  bouwRouteUitPunten(stops, track, "KML-bestand");
+  buildRouteOutPoints(stops, track, "KML-bestand");
 }
-async function kmzNaarKml(buf) {
+async function kmzToKml(buf) {
   const dv = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder();
   let off = 0;
   while (off + 30 <= u8.length) {
@@ -801,11 +801,11 @@ async function kmzNaarKml(buf) {
     const flags = dv.getUint16(off + 6, true), method = dv.getUint16(off + 8, true);
     const compSize = dv.getUint32(off + 18, true);
     const nameLen = dv.getUint16(off + 26, true), extraLen = dv.getUint16(off + 28, true);
-    const naam = td.decode(u8.subarray(off + 30, off + 30 + nameLen));
+    const nameStr = td.decode(u8.subarray(off + 30, off + 30 + nameLen));
     const dataStart = off + 30 + nameLen + extraLen;
     if (flags & 0x08) throw new Error("Deze KMZ is niet leesbaar (gestreamd). Exporteer in My Maps als KML.");
     const comp = u8.subarray(dataStart, dataStart + compSize);
-    if (/\.kml$/i.test(naam)) {
+    if (/\.kml$/i.test(nameStr)) {
       if (method === 0) return td.decode(comp);
       if (method === 8) return await new Response(new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
       throw new Error("Compressiemethode in de KMZ wordt niet ondersteund.");
@@ -814,66 +814,66 @@ async function kmzNaarKml(buf) {
   }
   throw new Error("Geen KML gevonden in het KMZ-bestand.");
 }
-function verdeelVormOverHaltes(hs, track) {
-  const idx = hs.map((h) => { let bi = 0, bd = Infinity; for (let i = 0; i < track.length; i++) { const d = afstandMeter(h, track[i]); if (d < bd) { bd = d; bi = i; } } return bi; });
+function splitShapeOverStops(hs, track) {
+  const idx = hs.map((h) => { let bi = 0, bd = Infinity; for (let i = 0; i < track.length; i++) { const d = distanceMeter(h, track[i]); if (d < bd) { bd = d; bi = i; } } return bi; });
   for (let i = 1; i < idx.length; i++) if (idx[i] <= idx[i - 1]) idx[i] = idx[i - 1] + 1;
-  for (let i = 0; i < hs.length - 1; i++) hs[i].vorm = decimeer(track.slice(idx[i] + 1, idx[i + 1]), 250).map((p) => ({ lat: p.lat, lon: p.lon }));
+  for (let i = 0; i < hs.length - 1; i++) hs[i].vorm = decimate(track.slice(idx[i] + 1, idx[i + 1]), 250).map((p) => ({ lat: p.lat, lon: p.lon }));
   if (hs.length) hs[hs.length - 1].vorm = [];
 }
-async function volgDeWeg(behoudHaltes) {
-  const hs = actieveHaltes();
-  if (hs.length < 2) { if (!behoudHaltes) alert("Teken eerst minstens twee haltes."); return; }
-  if (!behoudHaltes) snap();
-  let gedaan = 0, vast = 0, mislukt = 0, omgereden = 0;
+async function followTheRoad(keepStops) {
+  const hs = activeStops();
+  if (hs.length < 2) { if (!keepStops) alert("Teken eerst minstens twee haltes."); return; }
+  if (!keepStops) snap();
+  let done = 0, fixed = 0, failed = 0, detoured = 0;
   for (let i = 0; i < hs.length - 1; i++) {
-    if (hs[i].vast) { vast++; continue; }
+    if (hs[i].vast) { fixed++; continue; }
     $("fout").textContent = `Route op de weg leggen… (${i + 1}/${hs.length - 1})`;
     const a = hs[i], b = hs[i + 1];
-    const via = decimeer((hs[i].vorm || []).filter((v) => Number.isFinite(v.lat) && Number.isFinite(v.lon)), 23);
-    const punten = [[a.lon, a.lat], ...via.map((v) => [v.lon, v.lat]), [b.lon, b.lat]];
-    const coords = punten.map((p) => p[0] + "," + p[1]).join(";");
+    const via = decimate((hs[i].vorm || []).filter((v) => Number.isFinite(v.lat) && Number.isFinite(v.lon)), 23);
+    const points = [[a.lon, a.lat], ...via.map((v) => [v.lon, v.lat]), [b.lon, b.lat]];
+    const coords = points.map((p) => p[0] + "," + p[1]).join(";");
     let d;
     try {
       const r = await fetch(`${OSRM}${coords}?overview=full&geometries=geojson&steps=false&continue_straight=false`);
       d = await r.json();
-    } catch (e) { mislukt++; continue; }
-    if (!d || d.code !== "Ok" || !d.routes || !d.routes[0]) { mislukt++; continue; }
+    } catch (e) { failed++; continue; }
+    if (!d || d.code !== "Ok" || !d.routes || !d.routes[0]) { failed++; continue; }
     const geo = d.routes[0].geometry.coordinates;
-    const lenVan = (pts) => { let s = 0; for (let k = 1; k < pts.length; k++) s += afstandMeter({ lat: pts[k - 1][1], lon: pts[k - 1][0] }, { lat: pts[k][1], lon: pts[k][0] }); return s; };
-    const corridor = lenVan(punten), snapLen = lenVan(geo);
-    if (via.length && snapLen - corridor > 150 && snapLen > corridor * 1.5) { omgereden++; continue; }
-    hs[i].vorm = decimeer(geo.slice(1, -1), 250).map((c) => ({ lat: c[1], lon: c[0] }));
-    gedaan++;
+    const lenFrom = (pts) => { let s = 0; for (let k = 1; k < pts.length; k++) s += distanceMeter({ lat: pts[k - 1][1], lon: pts[k - 1][0] }, { lat: pts[k][1], lon: pts[k][0] }); return s; };
+    const corridor = lenFrom(points), snapLen = lenFrom(geo);
+    if (via.length && snapLen - corridor > 150 && snapLen > corridor * 1.5) { detoured++; continue; }
+    hs[i].vorm = decimate(geo.slice(1, -1), 250).map((c) => ({ lat: c[1], lon: c[0] }));
+    done++;
   }
   hs[hs.length - 1].vorm = [];
-  herberekenHaltes(hs); tekenKaart(); tekenHalteTabel();
-  if (behoudHaltes) { $("fout").textContent = ""; return; }
-  const delen = [];
-  if (gedaan) delen.push(`${gedaan} stuk${gedaan > 1 ? "ken" : ""} op de weg gelegd`);
-  if (vast) delen.push(`${vast} vastgezet stuk${vast > 1 ? "ken" : ""} behouden`);
-  if (omgereden) delen.push(`${omgereden} stuk${omgereden > 1 ? "ken maakten" : " maakte"} een rare omweg - jouw getekende lijn behouden`);
-  if (mislukt) delen.push(`${mislukt} stuk${mislukt > 1 ? "ken" : ""} niet berekend - teken dit zelf en zet het op slot (🔒)`);
-  const waarschuw = mislukt || omgereden;
-  $("fout").textContent = waarschuw ? ("Let op: " + delen.join("; ") + ".") : "";
-  if (!waarschuw) setTimeout(() => { $("fout").textContent = ""; }, 4000);
+  recalcStops(hs); drawMap(); drawStopTable();
+  if (keepStops) { $("fout").textContent = ""; return; }
+  const parts = [];
+  if (done) parts.push(`${done} stuk${done > 1 ? "ken" : ""} op de weg gelegd`);
+  if (fixed) parts.push(`${fixed} vastgezet stuk${fixed > 1 ? "ken" : ""} behouden`);
+  if (detoured) parts.push(`${detoured} stuk${detoured > 1 ? "ken maakten" : " maakte"} een rare omweg - jouw getekende lijn behouden`);
+  if (failed) parts.push(`${failed} stuk${failed > 1 ? "ken" : ""} niet berekend - teken dit zelf en zet het op slot (🔒)`);
+  const warn = failed || detoured;
+  $("fout").textContent = warn ? ("Let op: " + parts.join("; ") + ".") : "";
+  if (!warn) setTimeout(() => { $("fout").textContent = ""; }, 4000);
 }
 
-let publiekHaltebord = false;
-function leesNetForm() {
-  netNaam = $("naam").value;
-  if ($("publiekHaltebord")) publiekHaltebord = !!$("publiekHaltebord").checked;
-  if ($("omloopStart")) omloopStart = Math.max(1, Math.round(+$("omloopStart").value || 1)); else if (omloopStart == null) omloopStart = 1;
-  ritStart = Math.max(0, Math.round(+$("ritStart").value || 1)); ritModus = $("ritModus").value;
-  aanmeld = Math.max(0, Math.min(120, Math.round(+$("mAanmeld").value || 0))); afmeld = Math.max(0, Math.min(120, Math.round(+$("mAfmeld").value || 0)));
+let publicStopSign = false;
+function readNetForm() {
+  netName = $("naam").value;
+  if ($("publiekHaltebord")) publicStopSign = !!$("publiekHaltebord").checked;
+  if ($("omloopStart")) blockStart = Math.max(1, Math.round(+$("omloopStart").value || 1)); else if (blockStart == null) blockStart = 1;
+  tripStart = Math.max(0, Math.round(+$("ritStart").value || 1)); tripMode = $("ritModus").value;
+  signIn = Math.max(0, Math.min(120, Math.round(+$("mAanmeld").value || 0))); signOut = Math.max(0, Math.min(120, Math.round(+$("mAfmeld").value || 0)));
 }
-function toonNetForm() {
-  $("naam").value = netNaam;
-  if ($("omloopStart")) $("omloopStart").value = omloopStart == null ? 1 : omloopStart;
-  $("ritStart").value = ritStart == null ? 1 : ritStart; $("ritModus").value = ritModus === "omloop" ? "omloop" : "doorlopend";
-  $("mAanmeld").value = aanmeld == null ? 5 : aanmeld; $("mAfmeld").value = afmeld == null ? 10 : afmeld;
-  if ($("publiekHaltebord")) $("publiekHaltebord").checked = !!publiekHaltebord;
+function showNetForm() {
+  $("naam").value = netName;
+  if ($("omloopStart")) $("omloopStart").value = blockStart == null ? 1 : blockStart;
+  $("ritStart").value = tripStart == null ? 1 : tripStart; $("ritModus").value = tripMode === "omloop" ? "omloop" : "doorlopend";
+  $("mAanmeld").value = signIn == null ? 5 : signIn; $("mAfmeld").value = signOut == null ? 10 : signOut;
+  if ($("publiekHaltebord")) $("publiekHaltebord").checked = !!publicStopSign;
 }
-function leesLijnForm() {
+function readLineForm() {
   const l = L0();
   l.lijn = $("lijn").value;
   l.venster = { van: $("van").value, tot: $("tot").value };
@@ -882,15 +882,15 @@ function leesLijnForm() {
   l.frequentie = +$("freq").value; l.keertijd = +$("keer").value; l.richtingen = $("richting").value;
   l.dagen = [...document.querySelectorAll("#dagen input:checked")].map((i) => +i.value);
 }
-function zetTerugVelden() {
-  const beide = $("richting").value !== "heen";
+function setBackFields() {
+  const both = $("richting").value !== "heen";
   const auto = !!($("terugAuto") && $("terugAuto").checked);
-  if ($("terugAutoRij")) $("terugAutoRij").style.display = beide ? "" : "none";
-  const toonTerugUren = beide && !auto;
-  if ($("terugVan")) $("terugVan").style.display = toonTerugUren ? "" : "none";
-  if ($("terugTot")) $("terugTot").style.display = toonTerugUren ? "" : "none";
+  if ($("terugAutoRij")) $("terugAutoRij").style.display = both ? "" : "none";
+  const showBackHours = both && !auto;
+  if ($("terugVan")) $("terugVan").style.display = showBackHours ? "" : "none";
+  if ($("terugTot")) $("terugTot").style.display = showBackHours ? "" : "none";
 }
-function toonLijnForm() {
+function showLineForm() {
   const l = L0();
   $("lijn").value = l.lijn || "";
   $("van").value = (l.venster && l.venster.van) || "06:00"; $("tot").value = (l.venster && l.venster.tot) || "22:00";
@@ -899,312 +899,312 @@ function toonLijnForm() {
   if ($("terugAuto")) $("terugAuto").checked = !!l.terugAuto;
   $("freq").value = l.frequentie || 20; $("keer").value = l.keertijd == null ? 5 : l.keertijd; $("richting").value = l.richtingen === "heen" ? "heen" : "beide";
   document.querySelectorAll("#dagen input").forEach((i) => { i.checked = (l.dagen || []).includes(+i.value); });
-  zetTerugVelden();
+  setBackFields();
 }
-function tekenLijntabs() {
-  $("lijntabs").innerHTML = lijnen.map((l, i) => `<button data-i="${i}" class="${i === actief ? "aan" : ""}">${esc(l.lijn ? "Lijn " + l.lijn : "Lijn " + (i + 1))}</button>`).join("") + `<button id="lijnbij" class="accent">+ lijn</button>`;
-  $("lijntabs").querySelectorAll("button[data-i]").forEach((b) => b.onclick = () => { leesLijnForm(); actief = +b.dataset.i; route = "heen"; zetRouteKnoppen(); tekenLijntabs(); toonLijnForm(); tekenKaart(); tekenHalteTabel(); });
-  $("lijnbij").onclick = () => { snap(); leesLijnForm(); lijnen.push(legeLijn()); actief = lijnen.length - 1; route = "heen"; zetRouteKnoppen(); tekenLijntabs(); toonLijnForm(); tekenKaart(); tekenHalteTabel(); planBewaar(); };
+function drawLineTabs() {
+  $("lijntabs").innerHTML = lineList.map((l, i) => `<button data-i="${i}" class="${i === active ? "aan" : ""}">${esc(l.lijn ? "Lijn " + l.lijn : "Lijn " + (i + 1))}</button>`).join("") + `<button id="lijnbij" class="accent">+ lijn</button>`;
+  $("lijntabs").querySelectorAll("button[data-i]").forEach((b) => b.onclick = () => { readLineForm(); active = +b.dataset.i; route = "heen"; setRouteButtons(); drawLineTabs(); showLineForm(); drawMap(); drawStopTable(); });
+  $("lijnbij").onclick = () => { snap(); readLineForm(); lineList.push(emptyLine()); active = lineList.length - 1; route = "heen"; setRouteButtons(); drawLineTabs(); showLineForm(); drawMap(); drawStopTable(); planSave(); };
 }
-function zetRouteKnoppen() { $("rtHeen").classList.toggle("aan", route === "heen"); $("rtTerug").classList.toggle("aan", route === "terug"); }
-function zetModusKnoppen() { $("modHalte").classList.toggle("aan", modus === "halte"); $("modVorm").classList.toggle("aan", modus === "vorm"); $("modStel").classList.toggle("aan", modus === "stelplaats"); if ($("modSleep")) $("modSleep").classList.toggle("aan", modus === "sleep"); }
+function setRouteButtons() { $("rtHeen").classList.toggle("aan", route === "heen"); $("rtTerug").classList.toggle("aan", route === "terug"); }
+function setModeButtons() { $("modHalte").classList.toggle("aan", viewMode === "halte"); $("modVorm").classList.toggle("aan", viewMode === "vorm"); $("modStel").classList.toggle("aan", viewMode === "stelplaats"); if ($("modSleep")) $("modSleep").classList.toggle("aan", viewMode === "sleep"); }
 
-function ritduur(hs) { return hs.slice(0, -1).reduce((s, h) => s + (h.reistijd || 0), 0); }
-function omloopLabel(prefix, nr) { return (prefix ? prefix + "-" : "") + nr; }
-function dagenTekst(ds) {
+function tripDuration(hs) { return hs.slice(0, -1).reduce((s, h) => s + (h.reistijd || 0), 0); }
+function blockLabel(prefix, no) { return (prefix ? prefix + "-" : "") + no; }
+function daysText(ds) {
   const s = [...new Set(ds)].sort((a, b) => a - b); const runs = []; let i = 0;
-  while (i < s.length) { let j = i; while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++; runs.push(j > i ? DAGNAMEN[s[i]] + "–" + DAGNAMEN[s[j]] : DAGNAMEN[s[i]]); i = j + 1; }
+  while (i < s.length) { let j = i; while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++; runs.push(j > i ? DAY_NAMES[s[i]] + "–" + DAY_NAMES[s[j]] : DAY_NAMES[s[i]]); i = j + 1; }
   return runs.join(", ");
 }
-function lijnRitten(l, li) {
-  const hVan = uurNaarMin(l.venster.van), hTot = uurNaarMin(l.venster.tot);
+function lineTrips(l, li) {
+  const hFrom = hourToMin(l.venster.van), hUntil = hourToMin(l.venster.tot);
   const vt = l.vensterT || l.venster;
-  const tVan = uurNaarMin(vt.van), tTot = uurNaarMin(vt.tot);
+  const tFrom = hourToMin(vt.van), tUntil = hourToMin(vt.tot);
   const freq = Math.max(1, Math.min(120, Math.round(l.frequentie || 20)));
-  const keer = Math.max(0, Math.min(120, Math.round(l.keertijd || 0)));
-  const beide = l.richtingen !== "heen";
-  const heen = l.heen, terug = (l.terug && l.terug.length >= 2) ? l.terug : terugVanHeen(l.heen);
-  if (heen.length < 2) throw new Error(`Lijn ${l.lijn || "?"}: teken een heenroute van minstens twee haltes.`);
-  if (hVan == null || hTot == null || hTot < hVan) throw new Error(`Lijn ${l.lijn || "?"}: controleer het heen-tijdsvenster.`);
-  if (beide && (tVan == null || tTot == null || tTot < tVan)) throw new Error(`Lijn ${l.lijn || "?"}: controleer het terug-tijdsvenster.`);
-  const rdH = ritduur(heen), rdT = ritduur(terug);
+  const turn = Math.max(0, Math.min(120, Math.round(l.keertijd || 0)));
+  const both = l.richtingen !== "heen";
+  const outbound = l.heen, back = (l.terug && l.terug.length >= 2) ? l.terug : backFromOut(l.heen);
+  if (outbound.length < 2) throw new Error(`Lijn ${l.lijn || "?"}: teken een heenroute van minstens twee haltes.`);
+  if (hFrom == null || hUntil == null || hUntil < hFrom) throw new Error(`Lijn ${l.lijn || "?"}: controleer het heen-tijdsvenster.`);
+  if (both && (tFrom == null || tUntil == null || tUntil < tFrom)) throw new Error(`Lijn ${l.lijn || "?"}: controleer het terug-tijdsvenster.`);
+  const rdH = tripDuration(outbound), rdT = tripDuration(back);
   if (rdH <= 0) throw new Error(`Lijn ${l.lijn || "?"}: de reistijd is 0 - vul reistijden in.`);
-  const hVanH = heen[0], hNaarH = heen[heen.length - 1], tVanH = terug[0], tNaarH = terug[terug.length - 1];
-  const hEerst = hVanH.naam, hLaatst = hNaarH.naam, tEerst = tVanH.naam, tLaatst = tNaarH.naam;
-  const ritten = [];
-  const terugRit = (t) => ({ lijn: l.lijn, lijnIdx: li, richting: "terug", vertrek: t, aankomst: t + rdT, van: tEerst, naar: tLaatst, vanLat: tVanH.lat, vanLon: tVanH.lon, naarLat: tNaarH.lat, naarLon: tNaarH.lon, keer });
-  for (let t = hVan; t <= hTot; t += freq) {
-    ritten.push({ lijn: l.lijn, lijnIdx: li, richting: "heen", vertrek: t, aankomst: t + rdH, van: hEerst, naar: hLaatst, vanLat: hVanH.lat, vanLon: hVanH.lon, naarLat: hNaarH.lat, naarLon: hNaarH.lon, keer });
-    if (beide && l.terugAuto) ritten.push(terugRit(t + rdH + keer));
+  const hFromH = outbound[0], hToH = outbound[outbound.length - 1], tFromH = back[0], tToH = back[back.length - 1];
+  const hFirst = hFromH.naam, hLast = hToH.naam, tFirst = tFromH.naam, tLast = tToH.naam;
+  const trips = [];
+  const backTrip = (t) => ({ lijn: l.lijn, lijnIdx: li, richting: "terug", vertrek: t, aankomst: t + rdT, van: tFirst, naar: tLast, vanLat: tFromH.lat, vanLon: tFromH.lon, naarLat: tToH.lat, naarLon: tToH.lon, keer: turn });
+  for (let t = hFrom; t <= hUntil; t += freq) {
+    trips.push({ lijn: l.lijn, lijnIdx: li, richting: "heen", vertrek: t, aankomst: t + rdH, van: hFirst, naar: hLast, vanLat: hFromH.lat, vanLon: hFromH.lon, naarLat: hToH.lat, naarLon: hToH.lon, keer: turn });
+    if (both && l.terugAuto) trips.push(backTrip(t + rdH + turn));
   }
-  if (beide && !l.terugAuto) for (let t = tVan; t <= tTot; t += freq) ritten.push(terugRit(t));
-  return { lijn: l.lijn, rdH, rdT, aantal: ritten.length, ritten };
+  if (both && !l.terugAuto) for (let t = tFrom; t <= tUntil; t += freq) trips.push(backTrip(t));
+  return { lijn: l.lijn, rdH, rdT, aantal: trips.length, ritten: trips };
 }
-const AANSLUIT_M = 300;
-function ritSluitAan(last, r) {
+const CONNECT_M = 300;
+function tripCloseOn(last, r) {
   if (last.naar && r.van && last.naar === r.van) return true;
   if (last.naarLat == null || r.vanLat == null) return false;
-  return afstandMeter({ lat: last.naarLat, lon: last.naarLon }, { lat: r.vanLat, lon: r.vanLon }) <= AANSLUIT_M;
+  return distanceMeter({ lat: last.naarLat, lon: last.naarLon }, { lat: r.vanLat, lon: r.vanLon }) <= CONNECT_M;
 }
-function koppel(ritten) {
-  const gesorteerd = ritten.slice().sort((a, z) => a.vertrek - z.vertrek || a.lijnIdx - z.lijnIdx || (a.richting > z.richting ? 1 : -1));
-  const omlopen = [];
-  for (const r of gesorteerd) {
-    let beste = -1, besteAank = -1;
-    for (let i = 0; i < omlopen.length; i++) {
-      const last = omlopen[i].ritten[omlopen[i].ritten.length - 1];
-      if (ritSluitAan(last, r) && last.aankomst + last.keer <= r.vertrek && last.aankomst > besteAank) { beste = i; besteAank = last.aankomst; }
+function link(trips) {
+  const sorted = trips.slice().sort((a, z) => a.vertrek - z.vertrek || a.lijnIdx - z.lijnIdx || (a.richting > z.richting ? 1 : -1));
+  const blockList = [];
+  for (const r of sorted) {
+    let topPick = -1, bestArr = -1;
+    for (let i = 0; i < blockList.length; i++) {
+      const last = blockList[i].ritten[blockList[i].ritten.length - 1];
+      if (tripCloseOn(last, r) && last.aankomst + last.keer <= r.vertrek && last.aankomst > bestArr) { topPick = i; bestArr = last.aankomst; }
     }
-    if (beste >= 0) omlopen[beste].ritten.push(r); else omlopen.push({ ritten: [r] });
+    if (topPick >= 0) blockList[topPick].ritten.push(r); else blockList.push({ ritten: [r] });
   }
-  return omlopen;
+  return blockList;
 }
-function genereerNet() {
-  if (!lijnen.length) throw new Error("Voeg minstens één lijn toe.");
-  const perLijn = lijnen.map((l, li) => lijnRitten(l, li));
-  const groepen = {};
+function generateNet() {
+  if (!lineList.length) throw new Error("Voeg minstens één lijn toe.");
+  const perLine = lineList.map((l, li) => lineTrips(l, li));
+  const groups = {};
   for (let d = 1; d <= 7; d++) {
-    const act = lijnen.map((l, li) => li).filter((li) => (lijnen[li].dagen || []).includes(d));
+    const act = lineList.map((l, li) => li).filter((li) => (lineList[li].dagen || []).includes(d));
     if (!act.length) continue;
     const sig = act.join(",");
-    (groepen[sig] = groepen[sig] || { dagen: [], lijnIdxs: act }).dagen.push(d);
+    (groups[sig] = groups[sig] || { dagen: [], lijnIdxs: act }).dagen.push(d);
   }
-  const groeplijst = Object.values(groepen).sort((a, z) => a.dagen[0] - z.dagen[0]);
-  if (!groeplijst.length) throw new Error("Geen enkele lijn heeft rijdagen - vink minstens één dag aan.");
-  const dag = [];
-  let omloopNr = omloopStart == null ? 1 : omloopStart;
-  for (const g of groeplijst) {
+  const groupList = Object.values(groups).sort((a, z) => a.dagen[0] - z.dagen[0]);
+  if (!groupList.length) throw new Error("Geen enkele lijn heeft rijdagen - vink minstens één dag aan.");
+  const day = [];
+  let blockNo = blockStart == null ? 1 : blockStart;
+  for (const g of groupList) {
     const sig = g.lijnIdxs.join(",");
-    const pool = g.lijnIdxs.flatMap((li) => perLijn[li].ritten.map((r) => ({ ...r })));
+    const pool = g.lijnIdxs.flatMap((li) => perLine[li].ritten.map((r) => ({ ...r })));
     pool.forEach((r) => { r.dagKey = sig + "#" + r.lijnIdx + "|" + r.richting + "|" + r.vertrek; });
-    for (const o of koppel(pool)) { const nr = omloopNr++; o.ritten.forEach((r) => { r.autoNr = nr; }); }
-    pool.forEach((r) => { const ov = omloopToewijzing[r.dagKey]; r.omloopNr = (ov != null && ov !== "" && Number.isFinite(+ov)) ? +ov : r.autoNr; });
+    for (const o of link(pool)) { const no = blockNo++; o.ritten.forEach((r) => { r.autoNr = no; }); }
+    pool.forEach((r) => { const ov = blockAssignment[r.dagKey]; r.omloopNr = (ov != null && ov !== "" && Number.isFinite(+ov)) ? +ov : r.autoNr; });
     pool.sort((a, z) => a.vertrek - z.vertrek || a.lijnIdx - z.lijnIdx);
-    dag.push({ dagen: g.dagen.slice(), sig, ritten: pool });
+    day.push({ dagen: g.dagen.slice(), sig, ritten: pool });
   }
-  const omlopen = [];
-  for (const grp of dag) {
-    const byNr = {};
-    grp.ritten.forEach((r) => { (byNr[r.omloopNr] = byNr[r.omloopNr] || []).push(r); });
-    Object.keys(byNr).sort((a, z) => (+a) - (+z)).forEach((nr) => {
-      const ritten = byNr[nr].slice().sort((a, z) => a.vertrek - z.vertrek);
-      const eerste = ritten[0], h0 = richtingHaltes(lijnen[eerste.lijnIdx], eerste.richting)[0];
-      const home = dichtsteStelplaats({ lat: h0.lat, lon: h0.lon });
-      let overlap = false; for (let i = 1; i < ritten.length; i++) if (ritten[i].vertrek < ritten[i - 1].aankomst) overlap = true;
-      omlopen.push({ omloop: omloopLabel(home ? home.stel.nr : "", nr), nr: +nr, dagen: grp.dagen.slice(), ritten, overlap });
+  const blockList = [];
+  for (const grp of day) {
+    const byNo = {};
+    grp.ritten.forEach((r) => { (byNo[r.omloopNr] = byNo[r.omloopNr] || []).push(r); });
+    Object.keys(byNo).sort((a, z) => (+a) - (+z)).forEach((no) => {
+      const trips = byNo[no].slice().sort((a, z) => a.vertrek - z.vertrek);
+      const first = trips[0], h0 = directionStops(lineList[first.lijnIdx], first.richting)[0];
+      const home = nearestDepot({ lat: h0.lat, lon: h0.lon });
+      let overlap = false; for (let i = 1; i < trips.length; i++) if (trips[i].vertrek < trips[i - 1].aankomst) overlap = true;
+      blockList.push({ omloop: blockLabel(home ? home.stel.nr : "", no), nr: +no, dagen: grp.dagen.slice(), ritten: trips, overlap });
     });
   }
-  const basis = ritStart == null ? 1 : ritStart;
-  const evenBasis = basis % 2 === 0 ? basis : basis + 1;
-  let heenT = evenBasis, terugT = evenBasis + 1;
-  for (const o of omlopen) {
-    if (ritModus === "omloop") { heenT = evenBasis; terugT = evenBasis + 1; }
+  const baseUrl = tripStart == null ? 1 : tripStart;
+  const evenBase = baseUrl % 2 === 0 ? baseUrl : baseUrl + 1;
+  let outT = evenBase, backT = evenBase + 1;
+  for (const o of blockList) {
+    if (tripMode === "omloop") { outT = evenBase; backT = evenBase + 1; }
     o.ritten.forEach((r, i) => {
       r.ritKey = o.omloop + "#" + i;
-      const ov = ritNrs[r.ritKey];
+      const ov = tripNos[r.ritKey];
       if (ov != null && ov !== "") { r.ritNr = String(ov); return; }
-      if (r.richting === "terug") { r.ritNr = String(terugT); terugT += 2; }
-      else { r.ritNr = String(heenT); heenT += 2; }
+      if (r.richting === "terug") { r.ritNr = String(backT); backT += 2; }
+      else { r.ritNr = String(outT); outT += 2; }
     });
   }
-  return { omlopen, perLijn, dag };
+  return { omlopen: blockList, perLijn: perLine, dag: day };
 }
-function richtingHaltes(l, richting) {
-  const terug = (l.terug && l.terug.length >= 2) ? l.terug : terugVanHeen(l.heen);
-  return richting === "terug" ? terug : l.heen;
+function directionStops(l, dir) {
+  const back = (l.terug && l.terug.length >= 2) ? l.terug : backFromOut(l.heen);
+  return dir === "terug" ? back : l.heen;
 }
-function routeAfstandKm(hs) { let m = 0; for (let i = 0; i < hs.length - 1; i++) m += segAfstand(hs[i], hs[i + 1]); return m / 1000; }
-function ritPasseer(r) {
-  const hs = richtingHaltes(lijnen[r.lijnIdx], r.richting);
+function routeDistanceKm(hs) { let m = 0; for (let i = 0; i < hs.length - 1; i++) m += segDistance(hs[i], hs[i + 1]); return m / 1000; }
+function tripPass(r) {
+  const hs = directionStops(lineList[r.lijnIdx], r.richting);
   let t = r.vertrek; const out = [];
   for (let i = 0; i < hs.length; i++) { out.push({ naam: hs[i].naam, tijd: t, rand: i === 0 || i === hs.length - 1 }); t += (hs[i].reistijd || 0); }
   return out;
 }
-const duurTekst = (m) => Math.floor(m / 60) + ":" + pad(m % 60);
-function piekVoertuigen(vensters) {
+const durationText = (m) => Math.floor(m / 60) + ":" + path(m % 60);
+function peakVehicles(windows) {
   const ev = [];
-  vensters.forEach((v) => { ev.push([v.van, 1]); ev.push([v.tot, -1]); });
+  windows.forEach((v) => { ev.push([v.van, 1]); ev.push([v.tot, -1]); });
   ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   let c = 0, m = 0; for (const [, d] of ev) { c += d; if (c > m) m = c; } return m;
 }
-function bouwStat(stats) {
+function buildStat(stats) {
   if (!stats.length) return "";
-  const groepen = {};
-  stats.forEach((s) => { (groepen[s.groep] = groepen[s.groep] || []).push(s); });
+  const groups = {};
+  stats.forEach((s) => { (groups[s.groep] = groups[s.groep] || []).push(s); });
   let out = `<h2 style="margin-top:14px">Samenvatting &amp; materiaalbehoefte</h2>`;
-  Object.keys(groepen).forEach((g) => {
-    const rij = groepen[g];
-    const pk = piekVoertuigen(rij.map((s) => ({ van: s.van, tot: s.tot })));
-    let sKm = 0, sDienst = 0, sRij = 0, sRitten = 0;
-    const trs = rij.map((s) => {
-      const km = s.kmRij + s.kmDood; sKm += km; sDienst += s.dienstMin; sRij += s.rijMin; sRitten += s.ritten;
+  Object.keys(groups).forEach((g) => {
+    const row = groups[g];
+    const pk = peakVehicles(row.map((s) => ({ van: s.van, tot: s.tot })));
+    let sKm = 0, sService = 0, sRow = 0, sTrips = 0;
+    const trs = row.map((s) => {
+      const km = s.kmRij + s.kmDood; sKm += km; sService += s.dienstMin; sRow += s.rijMin; sTrips += s.ritten;
       const prod = s.dienstMin > 0 ? Math.round(s.rijMin / s.dienstMin * 100) : 0;
-      return `<tr><td>${esc(s.omloop)}</td><td class="n">${s.ritten}</td><td class="n">${duurTekst(s.rijMin)}</td><td class="n">${duurTekst(s.pauzeMin)}</td><td class="n">${duurTekst(s.dienstMin)}</td><td class="n">${km.toFixed(1)}</td><td class="n">${prod}%</td><td>${s.overlap ? '<span class="waarschuw">⚠</span>' : ""}</td></tr>`;
+      return `<tr><td>${esc(s.omloop)}</td><td class="n">${s.ritten}</td><td class="n">${durationText(s.rijMin)}</td><td class="n">${durationText(s.pauzeMin)}</td><td class="n">${durationText(s.dienstMin)}</td><td class="n">${km.toFixed(1)}</td><td class="n">${prod}%</td><td>${s.overlap ? '<span class="waarschuw">⚠</span>' : ""}</td></tr>`;
     }).join("");
-    out += `<div class="omloopblok"><div class="omloopkop">${esc(g)} - ${rij.length} omloop(en) · <b>${pk} bus(sen) nodig</b> <span class="muted">(piek gelijktijdig)</span></div>
+    out += `<div class="omloopblok"><div class="omloopkop">${esc(g)} - ${row.length} omloop(en) · <b>${pk} bus(sen) nodig</b> <span class="muted">(piek gelijktijdig)</span></div>
       <table><thead><tr><th>Omloop</th><th>Ritten</th><th>Rijtijd</th><th>Pauze</th><th>Diensttijd</th><th>km</th><th>Productiviteit</th><th></th></tr></thead>
       <tbody>${trs}</tbody>
-      <tfoot><tr style="font-weight:700"><td>Totaal</td><td class="n">${sRitten}</td><td class="n">${duurTekst(sRij)}</td><td></td><td class="n">${duurTekst(sDienst)}</td><td class="n">${sKm.toFixed(1)}</td><td class="n">${sDienst > 0 ? Math.round(sRij / sDienst * 100) : 0}%</td><td></td></tr></tfoot></table></div>`;
+      <tfoot><tr style="font-weight:700"><td>Totaal</td><td class="n">${sTrips}</td><td class="n">${durationText(sRow)}</td><td></td><td class="n">${durationText(sService)}</td><td class="n">${sKm.toFixed(1)}</td><td class="n">${sService > 0 ? Math.round(sRow / sService * 100) : 0}%</td><td></td></tr></tfoot></table></div>`;
   });
   return out;
 }
-function naarCSV(rijen) {
-  return "﻿" + rijen.map((r) => r.map((c) => { const s = String(c == null ? "" : c); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(";")).join("\r\n");
+function toCSV(rowList) {
+  return "﻿" + rowList.map((r) => r.map((c) => { const s = String(c == null ? "" : c); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(";")).join("\r\n");
 }
-function downloadCSV(naam, tekst) {
-  const b = new Blob([tekst], { type: "text/csv;charset=utf-8" });
+function downloadCSV(nameStr, labelText) {
+  const b = new Blob([labelText], { type: "text/csv;charset=utf-8" });
   const u = URL.createObjectURL(b); const a = document.createElement("a");
-  a.href = u; a.download = naam; document.body.appendChild(a); a.click(); a.remove();
+  a.href = u; a.download = nameStr; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 2000);
 }
-function veiligeNaam() { return (netNaam || "net").replace(/[^\w.-]+/g, "_"); }
-function exportDagplanningCSV() {
-  const res = toonDienstblad(); if (!res) return;
+function safeName() { return (netName || "net").replace(/[^\w.-]+/g, "_"); }
+function exportDayPlanCSV() {
+  const res = showDutySheet(); if (!res) return;
   const rows = [["Rijdagen", "Vertrek", "Aankomst", "Lijn", "Richting", "Van", "Naar", "Omloop"]];
-  res.dag.forEach((grp) => { const g = dagenTekst(grp.dagen); grp.ritten.forEach((r) => rows.push([g, minNaarUur(r.vertrek), minNaarUur(r.aankomst), r.lijn || "", r.richting, r.van, r.naar, r.omloopNr])); });
-  downloadCSV(veiligeNaam() + "-dagplanning.csv", naarCSV(rows));
+  res.dag.forEach((grp) => { const g = daysText(grp.dagen); grp.ritten.forEach((r) => rows.push([g, minToHour(r.vertrek), minToHour(r.aankomst), r.lijn || "", r.richting, r.van, r.naar, r.omloopNr])); });
+  downloadCSV(safeName() + "-dagplanning.csv", toCSV(rows));
 }
-function exportOmlopenCSV() {
-  const res = toonDienstblad(); if (!res) return;
+function exportBlocksCSV() {
+  const res = showDutySheet(); if (!res) return;
   const rows = [["Omloop", "Rijdagen", "RitNr", "Lijn", "Richting", "Vertrek", "Aankomst", "Van", "Naar"]];
-  res.omlopen.forEach((o) => { const g = dagenTekst(o.dagen); o.ritten.forEach((r) => rows.push([o.omloop, g, r.ritNr, r.lijn || "", r.richting, minNaarUur(r.vertrek), minNaarUur(r.aankomst), r.van, r.naar])); });
-  downloadCSV(veiligeNaam() + "-omlopen.csv", naarCSV(rows));
+  res.omlopen.forEach((o) => { const g = daysText(o.dagen); o.ritten.forEach((r) => rows.push([o.omloop, g, r.ritNr, r.lijn || "", r.richting, minToHour(r.vertrek), minToHour(r.aankomst), r.van, r.naar])); });
+  downloadCSV(safeName() + "-omlopen.csv", toCSV(rows));
 }
-function toonDagplanning(dag) {
+function showDayPlan(day) {
   const el = $("dagplanning"); if (!el) return;
-  const blok = dag.map((grp) => {
-    const rijen = grp.ritten.map((r) =>
-      `<tr><td class="n">${esc(r.ritNr != null ? r.ritNr : "")}</td><td class="n">${minNaarUur(r.vertrek)}</td><td class="n">${minNaarUur(r.aankomst)}</td><td>${esc(r.lijn || "?")}</td><td>${r.richting}</td><td>${esc(r.van)} → ${esc(r.naar)}</td><td><input class="omlnr n" data-dag="${esc(r.dagKey)}" value="${esc(r.omloopNr)}" style="width:70px"></td></tr>`
+  const block = day.map((grp) => {
+    const rowList = grp.ritten.map((r) =>
+      `<tr><td class="n">${esc(r.ritNr != null ? r.ritNr : "")}</td><td class="n">${minToHour(r.vertrek)}</td><td class="n">${minToHour(r.aankomst)}</td><td>${esc(r.lijn || "?")}</td><td>${r.richting}</td><td>${esc(r.van)} → ${esc(r.naar)}</td><td><input class="omlnr n" data-dag="${esc(r.dagKey)}" value="${esc(r.omloopNr)}" style="width:70px"></td></tr>`
     ).join("");
-    return `<div class="omloopblok"><div class="omloopkop">${esc(dagenTekst(grp.dagen))} - ${grp.ritten.length} ritten</div>
-      <table><thead><tr><th>Ritnr</th><th>Vertrek</th><th>Aankomst</th><th>Lijn</th><th>Richting</th><th>Traject</th><th>Omloop</th></tr></thead><tbody>${rijen}</tbody></table></div>`;
+    return `<div class="omloopblok"><div class="omloopkop">${esc(daysText(grp.dagen))} - ${grp.ritten.length} ritten</div>
+      <table><thead><tr><th>Ritnr</th><th>Vertrek</th><th>Aankomst</th><th>Lijn</th><th>Richting</th><th>Traject</th><th>Omloop</th></tr></thead><tbody>${rowList}</tbody></table></div>`;
   }).join("");
-  el.innerHTML = blok;
-  el.querySelectorAll("input.omlnr").forEach((inp) => inp.onchange = () => {
-    if (!omloopToewijzing || typeof omloopToewijzing !== "object") omloopToewijzing = {};
-    const v = inp.value.trim();
+  el.innerHTML = block;
+  el.querySelectorAll("input.omlnr").forEach((input) => input.onchange = () => {
+    if (!blockAssignment || typeof blockAssignment !== "object") blockAssignment = {};
+    const v = input.value.trim();
     snap();
-    if (v === "" || !Number.isFinite(+v)) delete omloopToewijzing[inp.dataset.dag]; else omloopToewijzing[inp.dataset.dag] = Math.round(+v);
-    toonDienstblad();
+    if (v === "" || !Number.isFinite(+v)) delete blockAssignment[input.dataset.dag]; else blockAssignment[input.dataset.dag] = Math.round(+v);
+    showDutySheet();
   });
 }
-function toonDienstblad() {
-  leesNetForm(); leesLijnForm();
+function showDutySheet() {
+  readNetForm(); readLineForm();
   $("fout").textContent = ""; $("status").textContent = "";
   let res;
-  try { res = genereerNet(); } catch (e) { $("fout").textContent = e.message; $("dienstblad").innerHTML = ""; return null; }
-  const { omlopen, perLijn, dag } = res;
-  toonDagplanning(dag);
-  const overzicht = perLijn.map((p) => `Lijn ${esc(p.lijn || "?")}: heen ${p.rdH} min${p.rdT !== p.rdH ? " / terug " + p.rdT + " min" : ""}, ${p.aantal} ritten/dag`).join(" · ");
-  const totRitten = omlopen.reduce((s, o) => s + o.ritten.length, 0);
-  const metOverlap = omlopen.filter((o) => o.overlap).length;
-  const stelAfk = (st) => st ? ((st.afk && st.afk.trim()) ? st.afk.trim() : st.nr) : "";
-  const halteRij = (naam, tijd, rand) => `<div class="db-rij${rand ? " rand" : ""}"><span class="db-naam">${esc(naam)}</span><span class="db-leader"></span><span class="db-tijd">${minNaarUur(tijd)}</span></div>`;
-  const dodeBlok = (eerste, label, vanNaam, naarNaam, m, vertrek, aankomst) =>
-    `<div class="db-blok db-dood${eerste ? " eerste" : ""}"><div class="db-code">— / ${label} / ${(m / 1000).toFixed(3)} km</div>` +
-    halteRij(vanNaam, vertrek, true) + halteRij(naarNaam, aankomst, true) + `</div>`;
-  const nu = new Date();
-  const datumStr = String(nu.getDate()).padStart(2, "0") + "/" + String(nu.getMonth() + 1).padStart(2, "0") + "/" + nu.getFullYear();
-  const statRijen = [];
-  const vellen = omlopen.map((o) => {
-    const eersteRit = o.ritten[0], laatsteRit = o.ritten[o.ritten.length - 1];
-    const beginTijd = eersteRit.vertrek, eindTijd = laatsteRit.aankomst;
-    const h0 = richtingHaltes(lijnen[eersteRit.lijnIdx], eersteRit.richting)[0];
-    const eindHs = richtingHaltes(lijnen[laatsteRit.lijnIdx], laatsteRit.richting); const hN = eindHs[eindHs.length - 1];
-    const uit = dichtsteStelplaats({ lat: h0.lat, lon: h0.lon });
-    const inr = dichtsteStelplaats({ lat: hN.lat, lon: hN.lon });
-    const uitTijd = uit ? dodeTijd(uit.m) : 0, inTijd = inr ? dodeTijd(inr.m) : 0;
-    const uitVertrek = beginTijd - uitTijd;
-    const inAankomst = eindTijd + inTijd;
-    const stempelAan = (uit ? uitVertrek : beginTijd) - (aanmeld || 0);
-    const stempelAf = (inr ? inAankomst : eindTijd) + (afmeld || 0);
-    const beginPlaats = uit ? stelAfk(uit.stel) : h0.naam;
-    const eindPlaats = inr ? stelAfk(inr.stel) : hN.naam;
-    const kmRij = o.ritten.reduce((s, r) => s + routeAfstandKm(richtingHaltes(lijnen[r.lijnIdx], r.richting)), 0);
-    const rijMin = o.ritten.reduce((s, r) => s + (r.aankomst - r.vertrek), 0);
-    let pauzeMin = 0; for (let i = 1; i < o.ritten.length; i++) { const g = o.ritten[i].vertrek - o.ritten[i - 1].aankomst; if (g > 0) pauzeMin += g; }
-    statRijen.push({ omloop: o.omloop, groep: dagenTekst(o.dagen), kmRij, kmDood: ((uit ? uit.m : 0) + (inr ? inr.m : 0)) / 1000, rijMin, pauzeMin, dienstMin: stempelAf - stempelAan, van: stempelAan, tot: stempelAf, ritten: o.ritten.length, overlap: o.overlap });
-    const blokken = [];
-    if (uit) blokken.push(dodeBlok(true, "OUT", uit.stel.naam, h0.naam, uit.m, uitVertrek, beginTijd));
+  try { res = generateNet(); } catch (e) { $("fout").textContent = e.message; $("dienstblad").innerHTML = ""; return null; }
+  const { omlopen: blockList, perLijn: perLine, dag: day } = res;
+  showDayPlan(day);
+  const overview = perLine.map((p) => `Lijn ${esc(p.lijn || "?")}: heen ${p.rdH} min${p.rdT !== p.rdH ? " / terug " + p.rdT + " min" : ""}, ${p.aantal} ritten/dag`).join(" · ");
+  const untilTrips = blockList.reduce((s, o) => s + o.ritten.length, 0);
+  const withOverlap = blockList.filter((o) => o.overlap).length;
+  const setAbbr = (st) => st ? ((st.afk && st.afk.trim()) ? st.afk.trim() : st.nr) : "";
+  const stopTr = (nameStr, time, rand) => `<div class="db-rij${rand ? " rand" : ""}"><span class="db-naam">${esc(nameStr)}</span><span class="db-leader"></span><span class="db-tijd">${minToHour(time)}</span></div>`;
+  const deadBlock = (first, label, fromName, toName, m, departure, arrival) =>
+    `<div class="db-blok db-dood${first ? " eerste" : ""}"><div class="db-code">— / ${label} / ${(m / 1000).toFixed(3)} km</div>` +
+    stopTr(fromName, departure, true) + stopTr(toName, arrival, true) + `</div>`;
+  const nowMs = new Date();
+  const dateStr = String(nowMs.getDate()).padStart(2, "0") + "/" + String(nowMs.getMonth() + 1).padStart(2, "0") + "/" + nowMs.getFullYear();
+  const statRows = [];
+  const sheets = blockList.map((o) => {
+    const firstTrip = o.ritten[0], lastTrip = o.ritten[o.ritten.length - 1];
+    const startTime = firstTrip.vertrek, endTime = lastTrip.aankomst;
+    const h0 = directionStops(lineList[firstTrip.lijnIdx], firstTrip.richting)[0];
+    const endHs = directionStops(lineList[lastTrip.lijnIdx], lastTrip.richting); const hN = endHs[endHs.length - 1];
+    const outward = nearestDepot({ lat: h0.lat, lon: h0.lon });
+    const inr = nearestDepot({ lat: hN.lat, lon: hN.lon });
+    const outTime = outward ? deadTime(outward.m) : 0, inTime = inr ? deadTime(inr.m) : 0;
+    const outDeparture = startTime - outTime;
+    const inArrival = endTime + inTime;
+    const stampOn = (outward ? outDeparture : startTime) - (signIn || 0);
+    const stampOff = (inr ? inArrival : endTime) + (signOut || 0);
+    const startPlace = outward ? setAbbr(outward.stel) : h0.naam;
+    const endPlace = inr ? setAbbr(inr.stel) : hN.naam;
+    const kmRow = o.ritten.reduce((s, r) => s + routeDistanceKm(directionStops(lineList[r.lijnIdx], r.richting)), 0);
+    const rowMin = o.ritten.reduce((s, r) => s + (r.aankomst - r.vertrek), 0);
+    let pauseMin = 0; for (let i = 1; i < o.ritten.length; i++) { const g = o.ritten[i].vertrek - o.ritten[i - 1].aankomst; if (g > 0) pauseMin += g; }
+    statRows.push({ omloop: o.omloop, groep: daysText(o.dagen), kmRij: kmRow, kmDood: ((outward ? outward.m : 0) + (inr ? inr.m : 0)) / 1000, rijMin: rowMin, pauzeMin: pauseMin, dienstMin: stampOff - stampOn, van: stampOn, tot: stampOff, ritten: o.ritten.length, overlap: o.overlap });
+    const blocks = [];
+    if (outward) blocks.push(deadBlock(true, "OUT", outward.stel.naam, h0.naam, outward.m, outDeparture, startTime));
     o.ritten.forEach((r, i) => {
-      const hs = richtingHaltes(lijnen[r.lijnIdx], r.richting);
-      const km = routeAfstandKm(hs).toFixed(3);
-      const eerste = (i === 0 && !uit) ? " eerste" : "";
-      let blok = `<div class="db-blok${eerste}"><div class="db-code">Lijn ${esc(r.lijn || "?")} / rit <input class="ritnr" data-key="${esc(r.ritKey)}" value="${esc(r.ritNr)}"> / ${km} km</div>`;
-      blok += ritPasseer(r).map((h) => halteRij(h.naam, h.tijd, h.rand)).join("");
-      const vlg = o.ritten[i + 1];
-      if (vlg) { const gap = vlg.vertrek - r.aankomst; if (gap > 0) blok += `<div class="db-pauze"><span class="db-naam">Pauze</span><span class="db-leader"></span><span class="db-tijd">${duurTekst(gap)}</span></div>`; }
-      blok += `</div>`;
-      blokken.push(blok);
+      const hs = directionStops(lineList[r.lijnIdx], r.richting);
+      const km = routeDistanceKm(hs).toFixed(3);
+      const first = (i === 0 && !outward) ? " eerste" : "";
+      let block = `<div class="db-blok${first}"><div class="db-code">Lijn ${esc(r.lijn || "?")} / rit <input class="ritnr" data-key="${esc(r.ritKey)}" value="${esc(r.ritNr)}"> / ${km} km</div>`;
+      block += tripPass(r).map((h) => stopTr(h.naam, h.tijd, h.rand)).join("");
+      const follow = o.ritten[i + 1];
+      if (follow) { const gap = follow.vertrek - r.aankomst; if (gap > 0) block += `<div class="db-pauze"><span class="db-naam">Pauze</span><span class="db-leader"></span><span class="db-tijd">${durationText(gap)}</span></div>`; }
+      block += `</div>`;
+      blocks.push(block);
     });
-    if (inr) blokken.push(dodeBlok(false, "Empty", hN.naam, inr.stel.naam, inr.m, eindTijd, inAankomst));
+    if (inr) blocks.push(deadBlock(false, "Empty", hN.naam, inr.stel.naam, inr.m, endTime, inArrival));
     return `<div class="db-vel">
-      <div class="db-kop"><div class="db-kop-naam">${esc(netNaam || "Eigen net")}</div><div class="db-kop-datum">Ingaande: ${datumStr}</div></div>
+      <div class="db-kop"><div class="db-kop-naam">${esc(netName || "Eigen net")}</div><div class="db-kop-datum">Ingaande: ${dateStr}</div></div>
       <div class="db-kop2">
-        <div class="db-loop"><div class="db-loop-groep">Lijn ${esc(eersteRit.lijn || "?")}</div><div class="db-loop-nr">${esc(o.omloop)}</div></div>
+        <div class="db-loop"><div class="db-loop-groep">Lijn ${esc(firstTrip.lijn || "?")}</div><div class="db-loop-nr">${esc(o.omloop)}</div></div>
         <table class="db-stempel"><thead><tr><th>Dienst<br>Type</th><th>Dienstnr</th><th>Stempel<br>uur</th><th>Begin<br>plaats</th><th>Begin<br>tijd</th><th>Einde<br>tijd</th><th>Einde<br>plaats</th><th>Stempel<br>uur</th></tr></thead>
-        <tbody><tr><td>st</td><td>${esc(o.omloop)}</td><td>${minNaarUur(stempelAan)}</td><td>${esc(beginPlaats)}</td><td>${minNaarUur(uit ? uitVertrek : beginTijd)}</td><td>${minNaarUur(inr ? inAankomst : eindTijd)}</td><td>${esc(eindPlaats)}</td><td>${minNaarUur(stempelAf)}</td></tr></tbody></table>
+        <tbody><tr><td>st</td><td>${esc(o.omloop)}</td><td>${minToHour(stampOn)}</td><td>${esc(startPlace)}</td><td>${minToHour(outward ? outDeparture : startTime)}</td><td>${minToHour(inr ? inArrival : endTime)}</td><td>${esc(endPlace)}</td><td>${minToHour(stampOff)}</td></tr></tbody></table>
       </div>
-      <div class="db-dagen" style="margin-bottom:8px">Rijdagen: ${esc(dagenTekst(o.dagen))} · ${o.ritten.length} ritten${o.overlap ? ` · <span class="waarschuw">⚠ overlappende ritten</span>` : ""}</div>
-      <div class="db-kolommen">${blokken.join("")}</div></div>`;
+      <div class="db-dagen" style="margin-bottom:8px">Rijdagen: ${esc(daysText(o.dagen))} · ${o.ritten.length} ritten${o.overlap ? ` · <span class="waarschuw">⚠ overlappende ritten</span>` : ""}</div>
+      <div class="db-kolommen">${blocks.join("")}</div></div>`;
   }).join("");
-  $("netstat").innerHTML = bouwStat(statRijen);
-  simData = bouwSimulatie(res); simZetBereik(); if (!simSpelen) tekenSim();
-  $("dienstblad").innerHTML = `<div class="saldo" style="margin:6px 0">${overzicht}</div><div class="saldo">${omlopen.length} omloop(en), ${totRitten} ritten in totaal.${metOverlap ? ` <span class="waarschuw">${metOverlap} omloop(en) met overlappende ritten.</span>` : ""}</div>` + vellen;
-  $("dienstblad").querySelectorAll("input.ritnr").forEach((inp) => inp.onchange = () => {
-    if (!ritNrs || typeof ritNrs !== "object") ritNrs = {};
-    const v = inp.value.trim();
+  $("netstat").innerHTML = buildStat(statRows);
+  simData = buildSimulation(res); simSetReach(); if (!simPlay) drawSim();
+  $("dienstblad").innerHTML = `<div class="saldo" style="margin:6px 0">${overview}</div><div class="saldo">${blockList.length} omloop(en), ${untilTrips} ritten in totaal.${withOverlap ? ` <span class="waarschuw">${withOverlap} omloop(en) met overlappende ritten.</span>` : ""}</div>` + sheets;
+  $("dienstblad").querySelectorAll("input.ritnr").forEach((input) => input.onchange = () => {
+    if (!tripNos || typeof tripNos !== "object") tripNos = {};
+    const v = input.value.trim();
     snap();
-    if (v === "") delete ritNrs[inp.dataset.key]; else ritNrs[inp.dataset.key] = v;
-    toonDienstblad();
+    if (v === "") delete tripNos[input.dataset.key]; else tripNos[input.dataset.key] = v;
+    showDutySheet();
   });
-  planBewaar();
+  planSave();
   return res;
 }
 
-function bouwProjectie() {
-  let res; try { res = genereerNet(); } catch { return null; }
-  const omlopen = {}, routes = {};
+function buildProjection() {
+  let res; try { res = generateNet(); } catch { return null; }
+  const blockList = {}, routes = {};
   for (const o of res.omlopen) {
-    const arr = omlopen[o.omloop] || (omlopen[o.omloop] = []);
+    const arr = blockList[o.omloop] || (blockList[o.omloop] = []);
     for (const r of o.ritten) {
-      const hs = richtingHaltes(lijnen[r.lijnIdx], r.richting);
+      const hs = directionStops(lineList[r.lijnIdx], r.richting);
       const rk = r.lijnIdx + ":" + r.richting;
       if (!routes[rk]) {
-        const haltes = hs.map((h) => [h.naam, +h.lat, +h.lon, Math.max(0, Math.round(h.reistijd || 0))]);
+        const stopList = hs.map((h) => [h.naam, +h.lat, +h.lon, Math.max(0, Math.round(h.reistijd || 0))]);
         const pts = [];
         hs.forEach((h) => { pts.push([+h.lat, +h.lon]); (h.vorm || []).forEach((v) => pts.push([+v.lat, +v.lon])); });
-        routes[rk] = { haltes, pts };
+        routes[rk] = { haltes: stopList, pts };
       }
-      arr.push([String(r.ritNr || ""), String(r.lijn || ""), hs[0].naam, hs[hs.length - 1].naam, minNaarUur(r.vertrek), minNaarUur(r.aankomst), o.dagen.slice(), +routeAfstandKm(hs).toFixed(3), rk]);
+      arr.push([String(r.ritNr || ""), String(r.lijn || ""), hs[0].naam, hs[hs.length - 1].naam, minToHour(r.vertrek), minToHour(r.aankomst), o.dagen.slice(), +routeDistanceKm(hs).toFixed(3), rk]);
     }
   }
-  return { omlopen, routes };
+  return { omlopen: blockList, routes };
 }
-function huidigNet() {
-  leesNetForm(); leesLijnForm();
-  return { id: huidigId || undefined, naam: netNaam, publiekHaltebord: !!publiekHaltebord, stelplaatsen: stelplaatsen.map((s) => ({ nr: s.nr, naam: s.naam, afk: s.afk || "", lat: s.lat, lon: s.lon })), omloopStart, ritStart, ritModus, ritNrs: ritNrs || {}, omloopToewijzing: omloopToewijzing || {}, aanmeld, afmeld, projectie: bouwProjectie(), lijnen: lijnen.map((l) => ({
+function currentNet() {
+  readNetForm(); readLineForm();
+  return { id: currentId || undefined, naam: netName, publiekHaltebord: !!publicStopSign, stelplaatsen: depots.map((s) => ({ nr: s.nr, naam: s.naam, afk: s.afk || "", lat: s.lat, lon: s.lon })), omloopStart: blockStart, ritStart: tripStart, ritModus: tripMode, ritNrs: tripNos || {}, omloopToewijzing: blockAssignment || {}, aanmeld: signIn, afmeld: signOut, projectie: buildProjection(), lijnen: lineList.map((l) => ({
     lijn: l.lijn, heen: l.heen, terug: l.terug,
     venster: l.venster, vensterT: l.vensterT || l.venster, terugAuto: !!l.terugAuto, frequentie: l.frequentie, keertijd: l.keertijd, richtingen: l.richtingen, dagen: l.dagen,
   })) };
 }
-async function bewaar() {
+async function save() {
   $("fout").textContent = ""; $("status").textContent = "";
-  if (!toonDienstblad()) return;
-  try { const d = await net({ actie: "bewaar", net: huidigNet() }); huidigId = d.net.id; $("status").textContent = "Bewaard ✓"; laadLijst(); }
+  if (!showDutySheet()) return;
+  try { const d = await net({ actie: "bewaar", net: currentNet() }); currentId = d.net.id; $("status").textContent = "Bewaard ✓"; loadList(); }
   catch (e) { $("fout").textContent = e.message; }
 }
-function vulForm(n, behoudZicht) {
-  huidigId = n.id || "";
-  netNaam = n.naam || "";
-  publiekHaltebord = !!n.publiekHaltebord;
-  stelplaatsen = Array.isArray(n.stelplaatsen) ? n.stelplaatsen.map((s) => ({ nr: String(s.nr || ""), naam: String(s.naam || ""), afk: String(s.afk || ""), lat: +s.lat, lon: +s.lon })).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lon)) : [];
-  omloopStart = n.omloopStart == null ? 1 : n.omloopStart;
-  ritStart = n.ritStart == null ? 1 : n.ritStart; ritModus = n.ritModus === "omloop" ? "omloop" : "doorlopend";
-  ritNrs = (n.ritNrs && typeof n.ritNrs === "object") ? { ...n.ritNrs } : {};
-  omloopToewijzing = (n.omloopToewijzing && typeof n.omloopToewijzing === "object") ? { ...n.omloopToewijzing } : {};
-  aanmeld = n.aanmeld == null ? 5 : n.aanmeld; afmeld = n.afmeld == null ? 10 : n.afmeld;
-  lijnen = (n.lijnen && n.lijnen.length ? n.lijnen : [legeLijn()]).map((l) => ({
+function fillForm(n, keepView) {
+  currentId = n.id || "";
+  netName = n.naam || "";
+  publicStopSign = !!n.publiekHaltebord;
+  depots = Array.isArray(n.stelplaatsen) ? n.stelplaatsen.map((s) => ({ nr: String(s.nr || ""), naam: String(s.naam || ""), afk: String(s.afk || ""), lat: +s.lat, lon: +s.lon })).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lon)) : [];
+  blockStart = n.omloopStart == null ? 1 : n.omloopStart;
+  tripStart = n.ritStart == null ? 1 : n.ritStart; tripMode = n.ritModus === "omloop" ? "omloop" : "doorlopend";
+  tripNos = (n.ritNrs && typeof n.ritNrs === "object") ? { ...n.ritNrs } : {};
+  blockAssignment = (n.omloopToewijzing && typeof n.omloopToewijzing === "object") ? { ...n.omloopToewijzing } : {};
+  signIn = n.aanmeld == null ? 5 : n.aanmeld; signOut = n.afmeld == null ? 10 : n.afmeld;
+  lineList = (n.lijnen && n.lijnen.length ? n.lijnen : [emptyLine()]).map((l) => ({
     lijn: l.lijn || "",
     heen: (l.heen || []).map((h) => ({ ...h, vorm: (h.vorm || []).map((v) => ({ lat: v.lat, lon: v.lon })) })), terug: (l.terug || []).map((h) => ({ ...h, vorm: (h.vorm || []).map((v) => ({ lat: v.lat, lon: v.lon })) })),
     venster: { van: (l.venster && l.venster.van) || "06:00", tot: (l.venster && l.venster.tot) || "22:00" },
@@ -1213,115 +1213,115 @@ function vulForm(n, behoudZicht) {
     frequentie: l.frequentie || 20, keertijd: l.keertijd == null ? 5 : l.keertijd, richtingen: l.richtingen === "heen" ? "heen" : "beide",
     dagen: l.dagen || [1, 2, 3, 4, 5],
   }));
-  actief = 0; route = "heen";
-  toonNetForm();
-  zetRouteKnoppen(); tekenLijntabs(); toonLijnForm(); tekenKaart(); tekenHalteTabel(); tekenStelplaatsLijst();
-  if (!behoudZicht) {
-    const alle = lijnen.flatMap((l) => l.heen.concat(l.terug)).map((h) => [h.lat, h.lon]).concat(stelplaatsen.map((s) => [s.lat, s.lon]));
-    if (alle.length) kaart.fitBounds(alle, { padding: [30, 30] });
+  active = 0; route = "heen";
+  showNetForm();
+  setRouteButtons(); drawLineTabs(); showLineForm(); drawMap(); drawStopTable(); drawDepotList();
+  if (!keepView) {
+    const all = lineList.flatMap((l) => l.heen.concat(l.terug)).map((h) => [h.lat, h.lon]).concat(depots.map((s) => [s.lat, s.lon]));
+    if (all.length) mapView.fitBounds(all, { padding: [30, 30] });
   }
-  toonDienstblad();
+  showDutySheet();
 }
-async function laadLijst() {
+async function loadList() {
   try {
     const d = await net({ actie: "lijst" });
-    const nets = (d.nets || []).slice().sort((a, z) => (a.id === huidigId ? -1 : z.id === huidigId ? 1 : (z.gewijzigd || 0) - (a.gewijzigd || 0)));
+    const nets = (d.nets || []).slice().sort((a, z) => (a.id === currentId ? -1 : z.id === currentId ? 1 : (z.gewijzigd || 0) - (a.gewijzigd || 0)));
     $("netlijst").innerHTML = nets.length ? nets.map((n) =>
-      `<div style="margin:4px 0${n.id === huidigId ? ";font-weight:700" : ""}">${n.id === huidigId ? "▸ " : ""}<button data-laad="${esc(n.id)}">${esc(n.naam)}</button> <span class="muted" style="font-weight:400">${n.stelplaatsen ? n.stelplaatsen + " stelplaats(en) · " : ""}${n.lijnen} lijn(en)${(n.lijnnrs || []).length ? " (" + n.lijnnrs.map(esc).join(", ") + ")" : ""}${n.id === huidigId ? " · huidig" : ""}</span> <button class="no" data-weg="${esc(n.id)}">verwijderen</button></div>`
+      `<div style="margin:4px 0${n.id === currentId ? ";font-weight:700" : ""}">${n.id === currentId ? "▸ " : ""}<button data-laad="${esc(n.id)}">${esc(n.naam)}</button> <span class="muted" style="font-weight:400">${n.stelplaatsen ? n.stelplaatsen + " stelplaats(en) · " : ""}${n.lijnen} lijn(en)${(n.lijnnrs || []).length ? " (" + n.lijnnrs.map(esc).join(", ") + ")" : ""}${n.id === currentId ? " · huidig" : ""}</span> <button class="no" data-weg="${esc(n.id)}">verwijderen</button></div>`
     ).join("") : `<span class="muted">Nog geen netten opgeslagen.</span>`;
-    $("netlijst").querySelectorAll("button[data-laad]").forEach((b) => b.onclick = async () => { const d2 = await net({ actie: "laad", id: b.dataset.laad }); vulForm(d2.net); window.scrollTo({ top: 0, behavior: "smooth" }); });
-    $("netlijst").querySelectorAll("button[data-weg]").forEach((b) => b.onclick = async () => { if (confirm("Dit net verwijderen?")) { await net({ actie: "verwijder", id: b.dataset.weg }); if (huidigId === b.dataset.weg) nieuwNet(); laadLijst(); } });
+    $("netlijst").querySelectorAll("button[data-laad]").forEach((b) => b.onclick = async () => { const d2 = await net({ actie: "laad", id: b.dataset.laad }); fillForm(d2.net); window.scrollTo({ top: 0, behavior: "smooth" }); });
+    $("netlijst").querySelectorAll("button[data-weg]").forEach((b) => b.onclick = async () => { if (confirm("Dit net verwijderen?")) { await net({ actie: "verwijder", id: b.dataset.weg }); if (currentId === b.dataset.weg) newNet(); loadList(); } });
   } catch (e) { $("netlijst").textContent = e.message; }
 }
-function nieuwNet() { vulForm({ naam: "", stelplaatsen: [], lijnen: [legeLijn()] }); huidigId = ""; $("dienstblad").innerHTML = ""; $("status").textContent = ""; }
+function newNet() { fillForm({ naam: "", stelplaatsen: [], lijnen: [emptyLine()] }); currentId = ""; $("dienstblad").innerHTML = ""; $("status").textContent = ""; }
 
-$("dagen").innerHTML = [1, 2, 3, 4, 5, 6, 7].map((d) => `<label><input type="checkbox" value="${d}"${d <= 5 ? " checked" : ""}>${DAGNAMEN[d]}</label>`).join("");
-let gestart = false;
-function opstartPaneel() {
-  if (gestart) return; gestart = true;
+$("dagen").innerHTML = [1, 2, 3, 4, 5, 6, 7].map((d) => `<label><input type="checkbox" value="${d}"${d <= 5 ? " checked" : ""}>${DAY_NAMES[d]}</label>`).join("");
+let started = false;
+function startupPanel() {
+  if (started) return; started = true;
   $("aanmeld").hidden = true; $("paneel").hidden = false;
-  initKaart(); setTimeout(() => kaart.invalidateSize(), 50);
-  nieuwNet(); laadLijst(); wireAutosave();
-  try { const c = localStorage.getItem(LS); if (c) { const n = JSON.parse(c); if (n && n.lijnen && n.lijnen.some((l) => (l.heen || []).length >= 2)) { vulForm(n); $("status").textContent = "Vorige (automatisch bewaarde) versie hersteld."; } } } catch {}
-  historie = [];
+  initMap(); setTimeout(() => mapView.invalidateSize(), 50);
+  newNet(); loadList(); wireAutosave();
+  try { const c = localStorage.getItem(LS); if (c) { const n = JSON.parse(c); if (n && n.lijnen && n.lijnen.some((l) => (l.heen || []).length >= 2)) { fillForm(n); $("status").textContent = "Vorige (automatisch bewaarde) versie hersteld."; } } } catch {}
+  hist = [];
 }
-$("open").onclick = async () => { pw = $("pw").value; $("aanmeldfout").textContent = ""; try { await net({ actie: "lijst" }); } catch (e) { $("aanmeldfout").textContent = e.message; return; } opstartPaneel(); };
+$("open").onclick = async () => { pw = $("pw").value; $("aanmeldfout").textContent = ""; try { await net({ actie: "lijst" }); } catch (e) { $("aanmeldfout").textContent = e.message; return; } startupPanel(); };
 $("pw").addEventListener("keydown", (e) => { if (e.key === "Enter") $("open").click(); });
-$("rtHeen").onclick = () => { route = "heen"; zetRouteKnoppen(); tekenKaart(); tekenHalteTabel(); };
-$("rtTerug").onclick = () => { route = "terug"; zetRouteKnoppen(); tekenKaart(); tekenHalteTabel(); };
-$("toggleAnder").onclick = () => { toonAndere = !toonAndere; $("toggleAnder").textContent = toonAndere ? "Andere route verbergen" : "Andere route tonen"; $("toggleAnder").classList.toggle("aan", !toonAndere); tekenKaart(); };
-$("opdeweg").onchange = () => { opDeWeg = $("opdeweg").checked; };
-$("modHalte").onclick = () => { modus = "halte"; zetModusKnoppen(); tekenKaart(); };
-$("modVorm").onclick = () => { modus = "vorm"; zetModusKnoppen(); tekenKaart(); };
-$("modStel").onclick = () => { modus = "stelplaats"; zetModusKnoppen(); tekenKaart(); };
-$("modSleep").onclick = () => { modus = "sleep"; zetModusKnoppen(); $("fout").textContent = "Sleep op de kaart om de hele route te verplaatsen."; setTimeout(() => { if ($("fout").textContent.startsWith("Sleep op de kaart")) $("fout").textContent = ""; }, 3500); };
-$("spiegel").onclick = () => { const l = L0(); if (l.heen.length < 2) { alert("Teken eerst de heenroute."); return; } snap(); l.terug = terugVanHeen(l.heen); herberekenHaltes(l.terug); route = "terug"; zetRouteKnoppen(); tekenKaart(); tekenHalteTabel(); planBewaar(); };
+$("rtHeen").onclick = () => { route = "heen"; setRouteButtons(); drawMap(); drawStopTable(); };
+$("rtTerug").onclick = () => { route = "terug"; setRouteButtons(); drawMap(); drawStopTable(); };
+$("toggleAnder").onclick = () => { showOther = !showOther; $("toggleAnder").textContent = showOther ? "Andere route verbergen" : "Andere route tonen"; $("toggleAnder").classList.toggle("aan", !showOther); drawMap(); };
+$("opdeweg").onchange = () => { opTheRoad = $("opdeweg").checked; };
+$("modHalte").onclick = () => { viewMode = "halte"; setModeButtons(); drawMap(); };
+$("modVorm").onclick = () => { viewMode = "vorm"; setModeButtons(); drawMap(); };
+$("modStel").onclick = () => { viewMode = "stelplaats"; setModeButtons(); drawMap(); };
+$("modSleep").onclick = () => { viewMode = "sleep"; setModeButtons(); $("fout").textContent = "Sleep op de kaart om de hele route te verplaatsen."; setTimeout(() => { if ($("fout").textContent.startsWith("Sleep op de kaart")) $("fout").textContent = ""; }, 3500); };
+$("spiegel").onclick = () => { const l = L0(); if (l.heen.length < 2) { alert("Teken eerst de heenroute."); return; } snap(); l.terug = backFromOut(l.heen); recalcStops(l.terug); route = "terug"; setRouteButtons(); drawMap(); drawStopTable(); planSave(); };
 $("gpx").onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
   $("fout").textContent = "";
-  const naam = (f.name || "").toLowerCase();
+  const nameStr = (f.name || "").toLowerCase();
   try {
-    if (naam.endsWith(".kmz")) {
-      const kml = await kmzNaarKml(await f.arrayBuffer());
+    if (nameStr.endsWith(".kmz")) {
+      const kml = await kmzToKml(await f.arrayBuffer());
       importKML(kml);
     } else {
-      const tekst = await f.text();
-      if (naam.endsWith(".kml") || /<kml[\s>]/i.test(tekst) || (/<Placemark[\s>]/i.test(tekst) && !/<gpx[\s>]/i.test(tekst))) importKML(tekst);
-      else importGPX(tekst);
+      const labelText = await f.text();
+      if (nameStr.endsWith(".kml") || /<kml[\s>]/i.test(labelText) || (/<Placemark[\s>]/i.test(labelText) && !/<gpx[\s>]/i.test(labelText))) importKML(labelText);
+      else importGPX(labelText);
     }
   } catch (err) { $("fout").textContent = err.message || "Kon het bestand niet importeren."; }
   $("gpx").value = "";
 };
-$("herbereken").onclick = () => { snap(); herberekenHaltes(actieveHaltes()); tekenHalteTabel(); };
-$("volgweg").onclick = () => volgDeWeg();
-$("rechte").onclick = () => { snap(); const hs = actieveHaltes(); hs.forEach((h) => { h.vorm = []; h.vast = false; }); herberekenHaltes(hs); tekenKaart(); tekenHalteTabel(); planBewaar(); };
-$("omkeer").onclick = () => { const hs = actieveHaltes(); if (hs.length < 2) { alert("Teken eerst een route van minstens twee haltes."); return; } snap(); L0()[route] = keerRouteOm(hs); herberekenHaltes(L0()[route]); tekenKaart(); tekenHalteTabel(); planBewaar(); };
-$("benoem").onclick = benoemHaltesViaAdres;
-$("simPlay").onclick = () => { if (simSpelen) stopSim(); else startSim(); };
-$("simTijd").addEventListener("input", () => { simT = +$("simTijd").value; if (simSpelen) stopSim(); tekenSim(); });
-$("simSnel").addEventListener("change", () => { simSnelheid = +$("simSnel").value; });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && kaart) { const el = $("kaart"); if (el && el.classList.contains("vol")) { el.classList.remove("vol"); setTimeout(() => kaart.invalidateSize(), 60); } } });
-$("wisroute").onclick = () => { if (confirm("Deze route wissen?")) { snap(); L0()[route] = []; tekenKaart(); tekenHalteTabel(); planBewaar(); } };
-$("lijnweg").onclick = () => { if (lijnen.length <= 1) { alert("Een net heeft minstens één lijn."); return; } if (confirm("Deze lijn verwijderen?")) { snap(); lijnen.splice(actief, 1); actief = 0; route = "heen"; zetRouteKnoppen(); tekenLijntabs(); toonLijnForm(); tekenKaart(); tekenHalteTabel(); planBewaar(); } };
-$("ongedaan").onclick = () => ongedaan();
-$("genereer").onclick = toonDienstblad;
-$("herverdeel").onclick = () => { snap(); omloopToewijzing = {}; toonDienstblad(); };
-$("afdruk").onclick = () => { if (toonDienstblad()) window.print(); };
-$("zoekknop").onclick = zoekNu;
-$("mijnloc").onclick = mijnLocatie;
+$("herbereken").onclick = () => { snap(); recalcStops(activeStops()); drawStopTable(); };
+$("volgweg").onclick = () => followTheRoad();
+$("rechte").onclick = () => { snap(); const hs = activeStops(); hs.forEach((h) => { h.vorm = []; h.vast = false; }); recalcStops(hs); drawMap(); drawStopTable(); planSave(); };
+$("omkeer").onclick = () => { const hs = activeStops(); if (hs.length < 2) { alert("Teken eerst een route van minstens twee haltes."); return; } snap(); L0()[route] = turnRouteTo(hs); recalcStops(L0()[route]); drawMap(); drawStopTable(); planSave(); };
+$("benoem").onclick = nameStopsViaAddress;
+$("simPlay").onclick = () => { if (simPlay) stopSim(); else startSim(); };
+$("simTijd").addEventListener("input", () => { simT = +$("simTijd").value; if (simPlay) stopSim(); drawSim(); });
+$("simSnel").addEventListener("change", () => { simSpeed = +$("simSnel").value; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && mapView) { const el = $("kaart"); if (el && el.classList.contains("vol")) { el.classList.remove("vol"); setTimeout(() => mapView.invalidateSize(), 60); } } });
+$("wisroute").onclick = () => { if (confirm("Deze route wissen?")) { snap(); L0()[route] = []; drawMap(); drawStopTable(); planSave(); } };
+$("lijnweg").onclick = () => { if (lineList.length <= 1) { alert("Een net heeft minstens één lijn."); return; } if (confirm("Deze lijn verwijderen?")) { snap(); lineList.splice(active, 1); active = 0; route = "heen"; setRouteButtons(); drawLineTabs(); showLineForm(); drawMap(); drawStopTable(); planSave(); } };
+$("ongedaan").onclick = () => undo();
+$("genereer").onclick = showDutySheet;
+$("herverdeel").onclick = () => { snap(); blockAssignment = {}; showDutySheet(); };
+$("afdruk").onclick = () => { if (showDutySheet()) window.print(); };
+$("zoekknop").onclick = searchNow;
+$("mijnloc").onclick = myLocation;
 $("fitkaart").onclick = fitRoute;
-$("zoek").addEventListener("input", planZoek);
+$("zoek").addEventListener("input", planSearch);
 $("zoek").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") { e.preventDefault(); zoekNu(); }
-  else if (e.key === "ArrowDown" && zoekTreffers.length) { e.preventDefault(); zoekSel = Math.min(zoekSel + 1, zoekTreffers.length - 1); toonZoekSuggesties(); }
-  else if (e.key === "ArrowUp" && zoekTreffers.length) { e.preventDefault(); zoekSel = Math.max(zoekSel - 1, 0); toonZoekSuggesties(); }
+  if (e.key === "Enter") { e.preventDefault(); searchNow(); }
+  else if (e.key === "ArrowDown" && searchHits.length) { e.preventDefault(); searchSel = Math.min(searchSel + 1, searchHits.length - 1); showSearchSuggestions(); }
+  else if (e.key === "ArrowUp" && searchHits.length) { e.preventDefault(); searchSel = Math.max(searchSel - 1, 0); showSearchSuggestions(); }
   else if (e.key === "Escape") { $("zoeksug").hidden = true; }
 });
 document.addEventListener("click", (e) => { if (!e.target.closest(".zoekwrap")) $("zoeksug").hidden = true; });
-$("csvdag").onclick = exportDagplanningCSV;
-$("csvoml").onclick = exportOmlopenCSV;
-$("bewaar").onclick = bewaar;
+$("csvdag").onclick = exportDayPlanCSV;
+$("csvoml").onclick = exportBlocksCSV;
+$("bewaar").onclick = save;
 if ($("halteborden")) $("halteborden").onclick = () => {
-  if (!huidigId) { $("fout").textContent = "Bewaar het net eerst, dan kan je de halteborden openen."; return; }
-  window.open("/haltebord.html?net=" + encodeURIComponent(huidigId), "_blank", "noopener");
+  if (!currentId) { $("fout").textContent = "Bewaar het net eerst, dan kan je de halteborden openen."; return; }
+  window.open("/haltebord.html?net=" + encodeURIComponent(currentId), "_blank", "noopener");
 };
-$("nieuw").onclick = () => { if (confirm("Een nieuw, leeg net beginnen? Niet-bewaarde wijzigingen gaan verloren.")) nieuwNet(); };
-document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) { const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return; e.preventDefault(); ongedaan(); } });
+$("nieuw").onclick = () => { if (confirm("Een nieuw, leeg net beginnen? Niet-bewaarde wijzigingen gaan verloren.")) newNet(); };
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) { const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return; e.preventDefault(); undo(); } });
 function wireAutosave() {
   ["naam", "publiekHaltebord", "ritStart", "ritModus", "mAanmeld", "mAfmeld", "lijn", "van", "tot", "vanT", "totT", "terugAuto", "freq", "keer", "richting", "snelheid"].forEach((id) => {
     const el = $(id); if (!el) return;
     el.addEventListener("focus", () => snap(), { passive: true });
-    el.addEventListener("change", () => { leesNetForm(); leesLijnForm(); if (id === "richting" || id === "terugAuto") zetTerugVelden(); planBewaar(); });
+    el.addEventListener("change", () => { readNetForm(); readLineForm(); if (id === "richting" || id === "terugAuto") setBackFields(); planSave(); });
   });
-  document.querySelectorAll("#dagen input").forEach((i) => i.addEventListener("change", () => { snap(); planBewaar(); }));
+  document.querySelectorAll("#dagen input").forEach((i) => i.addEventListener("change", () => { snap(); planSave(); }));
 }
-async function startBekijk(id) {
+async function startView(id) {
   document.body.setAttribute("data-bekijk", "1");
-  leesNetForm = function () {}; leesLijnForm = function () {};
-  tekenKaart = function () {}; tekenStelplaatsen = function () {}; tekenStelplaatsLijst = function () {};
-  tekenHalteTabel = function () {}; tekenLijntabs = function () {}; toonLijnForm = function () {};
-  toonNetForm = function () {}; zetRouteKnoppen = function () {};
-  toonDagplanning = function () {}; bouwSimulatie = function () { return {}; }; simZetBereik = function () {}; tekenSim = function () {}; planBewaar = function () {};
+  readNetForm = function () {}; readLineForm = function () {};
+  drawMap = function () {}; drawDepots = function () {}; drawDepotList = function () {};
+  drawStopTable = function () {}; drawLineTabs = function () {}; showLineForm = function () {};
+  showNetForm = function () {}; setRouteButtons = function () {};
+  showDayPlan = function () {}; buildSimulation = function () { return {}; }; simSetReach = function () {}; drawSim = function () {}; planSave = function () {};
   $("aanmeld").hidden = true; $("paneel").hidden = false;
   document.querySelectorAll("#paneel > .panel").forEach((p) => { if (p.id !== "dienstblad-paneel") p.hidden = true; });
   const dbp = $("dienstblad-paneel");
@@ -1329,25 +1329,25 @@ async function startBekijk(id) {
   let net0;
   try { const d = await net({ actie: "publiek-laad", id }); net0 = d.net; }
   catch (e) { $("dienstblad").innerHTML = `<p class="fout">${esc(e.message)}</p>`; return; }
-  const kop = document.createElement("div");
-  kop.innerHTML = `<h2 style="margin:0 0 6px">${esc(net0.naam || "Eigen net")} - geplande omlopen</h2>` +
+  const head = document.createElement("div");
+  head.innerHTML = `<h2 style="margin:0 0 6px">${esc(net0.naam || "Eigen net")} - geplande omlopen</h2>` +
     `<div class="rij" style="margin:0 0 10px"><div><label for="loopzoek">Zoek loopnummer</label><input id="loopzoek" placeholder="bv. 3" style="width:150px"></div></div>`;
-  dbp.insertBefore(kop, $("netstat"));
-  vulForm(net0, true);
-  toonDienstblad();
+  dbp.insertBefore(head, $("netstat"));
+  fillForm(net0, true);
+  showDutySheet();
   $("dienstblad").querySelectorAll("input").forEach((i) => { i.readOnly = true; i.tabIndex = -1; });
   $("loopzoek").oninput = () => {
     const q = ($("loopzoek").value || "").trim().toLowerCase();
     $("dienstblad").querySelectorAll(".db-vel").forEach((v) => {
-      const el = v.querySelector(".db-loop-nr"); const nr = (el ? el.textContent : "").toLowerCase();
-      v.style.display = (!q || nr.includes(q)) ? "" : "none";
+      const el = v.querySelector(".db-loop-nr"); const no = (el ? el.textContent : "").toLowerCase();
+      v.style.display = (!q || no.includes(q)) ? "" : "none";
     });
   };
 }
 (async () => {
-  const bekijkId = new URLSearchParams(location.search).get("bekijk");
-  if (bekijkId) { await startBekijk(bekijkId); return; }
-  try { await net({ actie: "lijst" }); opstartPaneel(); } catch { }
+  const viewId = new URLSearchParams(location.search).get("bekijk");
+  if (viewId) { await startView(viewId); return; }
+  try { await net({ actie: "lijst" }); startupPanel(); } catch { }
 })();
 </script>
 </body>

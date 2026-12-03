@@ -44,14 +44,14 @@ button { width:100%; margin-top:14px; font:600 15px system-ui; padding:11px; bor
 <script>
 const $ = (id) => document.getElementById(id);
 const post = async (url, body) => { const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); let d = {}; try { d = await r.json(); } catch {} return { ok: r.ok, ...d }; };
-const terug = (() => { const t = new URLSearchParams(location.search).get("terug") || "/"; return /^\/(?!\/)/.test(t) ? t : "/"; })();
-const kies = (reg) => { $("fIn").hidden = reg; $("fReg").hidden = !reg; $("tIn").classList.toggle("aan", !reg); $("tReg").classList.toggle("aan", reg); };
-$("tIn").onclick = (e) => { e.preventDefault(); kies(false); };
-$("tReg").onclick = (e) => { e.preventDefault(); kies(true); };
+const back = (() => { const t = new URLSearchParams(location.search).get("terug") || "/"; return /^\/(?!\/)/.test(t) ? t : "/"; })();
+const pick = (reg) => { $("fIn").hidden = reg; $("fReg").hidden = !reg; $("tIn").classList.toggle("aan", !reg); $("tReg").classList.toggle("aan", reg); };
+$("tIn").onclick = (e) => { e.preventDefault(); pick(false); };
+$("tReg").onclick = (e) => { e.preventDefault(); pick(true); };
 $("fIn").onsubmit = async (e) => {
   e.preventDefault(); $("m1").className = ""; $("m1").textContent = "";
   const r = await post("/api/login", { email: $("e1").value, wachtwoord: $("w1").value });
-  if (r.ok) location.href = terug; else { $("m1").className = "fout"; $("m1").textContent = r.fout || "Inloggen mislukt."; }
+  if (r.ok) location.href = back; else { $("m1").className = "fout"; $("m1").textContent = r.fout || "Inloggen mislukt."; }
 };
 $("fReg").onsubmit = async (e) => {
   e.preventDefault();
