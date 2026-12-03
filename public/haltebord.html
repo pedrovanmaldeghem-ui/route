@@ -123,8 +123,8 @@ function group(dk) {
     const k = d.lijn + "||" + d.bestemming;
     const g = map.get(k) || (map.set(k, { lijn: d.lijn, bestemming: d.bestemming, perDag: new Map() }), map.get(k));
     const dk2 = (d.dagen || []).slice().sort((a, b) => a - b).join(",");
-    const listItems = g.perDag.get(dk2) || (g.perDag.set(dk2, []), g.perDag.get(dk2));
-    listItems.push(d.tijdMin);
+    const list = g.perDag.get(dk2) || (g.perDag.set(dk2, []), g.perDag.get(dk2));
+    list.push(d.tijdMin);
   }
   return [...map.values()].sort((a, b) => String(a.lijn).localeCompare(String(b.lijn)) || a.bestemming.localeCompare(b.bestemming));
 }

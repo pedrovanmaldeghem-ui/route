@@ -27,18 +27,18 @@ async function authLogin(req, env, c) {
   if (req.method !== "POST") return json({ fout: "methode" }, 405);
   try {
     if (!authOn(env)) return json({ fout: "Login staat nog niet aan (AUTH_SECRET ontbreekt)." }, 503);
-    const nowMs = Date.now();
+    const nowT = Date.now();
     const ip = req.headers.get("CF-Connecting-IP") || "?";
     const rlKey = `rl/login/${ip}`;
-    const rl = (await c.authSt.get(rlKey, { type: "json" })) || { n: 0, start: nowMs };
-    if (rl.until && rl.until > nowMs) return json({ fout: "Te veel mislukte pogingen. Wacht enkele minuten en probeer opnieuw." }, 429);
-    if (nowMs - (rl.start || 0) > RL_WINDOW) { rl.n = 0; rl.start = nowMs; }
+    const rl = (await c.authSt.get(rlKey, { type: "json" })) || { n: 0, start: nowT };
+    if (rl.until && rl.until > nowT) return json({ fout: "Te veel mislukte pogingen. Wacht enkele minuten en probeer opnieuw." }, 429);
+    if (nowT - (rl.start || 0) > RL_WINDOW) { rl.n = 0; rl.start = nowT; }
     const b = await req.json().catch(() => ({}));
     const email = String(b.email || "").trim().toLowerCase(), password = String(b.wachtwoord || "");
     const u = await getUser(c.authSt, email);
     if (!u || !(await checkPassword(password, u.wachtwoord))) {
       rl.n = (rl.n || 0) + 1;
-      if (rl.n >= RL_MAX) rl.until = nowMs + RL_BLOCK;
+      if (rl.n >= RL_MAX) rl.until = nowT + RL_BLOCK;
       await c.authSt.setJSON(rlKey, rl);
       return json({ fout: "E-mailadres of wachtwoord klopt niet." }, 401);
     }
@@ -48,7 +48,7 @@ async function authLogin(req, env, c) {
     const sid = newSid();
     const place = [req.cf && req.cf.city, req.cf && req.cf.country].filter(Boolean).join(", ") || "onbekend";
     const sessions = (Array.isArray(u.sessies) ? u.sessies : []).filter((s) => s && s.sid);
-    sessions.unshift({ sid, wanneer: nowMs, ip, plaats: place });
+    sessions.unshift({ sid, wanneer: nowT, ip, plaats: place });
     u.sessies = sessions.slice(0, MAX_SESSIONS);
     await setUser(c.authSt, u);
     return json({ ok: true, voornaam: u.voornaam }, 200, { "set-cookie": cookieSet(await makeToken(env, email, sid)) });
@@ -102,18 +102,18 @@ async function authAdmin(req, env, c) {
     return json({ users, rechten: RIGHT_KEYS });
   }
   if (action === "importeer-json") {
-    const listItems = Array.isArray(b.nets) ? b.nets.slice(0, 50) : [];
-    const outbound = [];
-    for (const raw of listItems) {
+    const list = Array.isArray(b.nets) ? b.nets.slice(0, 50) : [];
+    const out = [];
+    for (const raw of list) {
       const n = raw && typeof raw === "object" && raw.net && typeof raw.net === "object" ? raw.net : raw;
       const id = netId(n && n.id);
-      if (!id || !Array.isArray(n.lijnen)) { outbound.push({ id: id || "?", naam: (n && n.naam) || "", status: "geen geldig net" }); continue; }
-      if (!b.overschrijf && (await c.st.get(`net/${id}`))) { outbound.push({ id, naam: n.naam, status: "bestond al" }); continue; }
-      if (JSON.stringify(n).length > 20 * 1024 * 1024) { outbound.push({ id, naam: n.naam, status: "te groot" }); continue; }
+      if (!id || !Array.isArray(n.lijnen)) { out.push({ id: id || "?", naam: (n && n.naam) || "", status: "geen geldig net" }); continue; }
+      if (!b.overschrijf && (await c.st.get(`net/${id}`))) { out.push({ id, naam: n.naam, status: "bestond al" }); continue; }
+      if (JSON.stringify(n).length > 20 * 1024 * 1024) { out.push({ id, naam: n.naam, status: "te groot" }); continue; }
       await c.st.setJSON(`net/${id}`, n);
-      outbound.push({ id, naam: n.naam, status: "overgenomen" });
+      out.push({ id, naam: n.naam, status: "overgenomen" });
     }
-    return json({ ok: true, nets: outbound });
+    return json({ ok: true, nets: out });
   }
   if (action === "importeer") {
     let source;
@@ -130,17 +130,17 @@ async function authAdmin(req, env, c) {
     };
     try {
       const { nets = [] } = await ask({ actie: "lijst" });
-      const outbound = [];
+      const out = [];
       for (const n of nets) {
         const id = netId(n.id);
         if (!id) continue;
-        if (!b.overschrijf && (await c.st.get(`net/${id}`))) { outbound.push({ id, naam: n.naam, status: "bestond al" }); continue; }
+        if (!b.overschrijf && (await c.st.get(`net/${id}`))) { out.push({ id, naam: n.naam, status: "bestond al" }); continue; }
         const { net } = await ask({ actie: "laad", id });
-        if (!net) { outbound.push({ id, naam: n.naam, status: "niet gevonden" }); continue; }
+        if (!net) { out.push({ id, naam: n.naam, status: "niet gevonden" }); continue; }
         await c.st.setJSON(`net/${id}`, net);
-        outbound.push({ id, naam: net.naam || n.naam, status: "overgenomen" });
+        out.push({ id, naam: net.naam || n.naam, status: "overgenomen" });
       }
-      return json({ ok: true, nets: outbound });
+      return json({ ok: true, nets: out });
     } catch (e) { return json({ fout: "Overnemen mislukt: " + (e?.message || e) }, 502); }
   }
   const email = String(b.email || "").trim().toLowerCase();
@@ -222,9 +222,9 @@ async function apiRoute(req, env, c) {
   const b = await req.json().catch(() => ({}));
   const action = b.actie || "lijst";
   if (action === "bericht-lees") {
-    const id = netId(b.id), nowMs = Date.now();
+    const id = netId(b.id), nowT = Date.now();
     let m = _messageCache.get(id);
-    if (!m || nowMs - m.t > 15000) { m = { t: nowMs, b: await c.st.getJSONveilig(`routebericht/${id}`, null) }; _messageCache.set(id, m); }
+    if (!m || nowT - m.t > 15000) { m = { t: nowT, b: await c.st.getJSONveilig(`routebericht/${id}`, null) }; _messageCache.set(id, m); }
     return json({ bericht: m.b && m.b.tekst ? m.b : null });
   }
   if (action === "lijst" || action === "laad" || action === "haltes") {
@@ -238,7 +238,7 @@ async function apiRoute(req, env, c) {
     }
     const { blobs } = await c.st.list({ prefix: "routemeta/" });
     if (action === "haltes") {
-      const outbound = [], seen = new Set();
+      const out = [], seen = new Set();
       const ids = blobs.map(({ key }) => key.slice("routemeta/".length));
       const gpxs = await Promise.all(ids.flatMap((id) => [c.st.get(`route/${id}`), c.st.get(`routeterug/${id}`)]));
       for (const g of gpxs) {
@@ -249,11 +249,11 @@ async function apiRoute(req, env, c) {
           const nameStr = ((m[2].match(/<name>([\s\S]*?)<\/name>/) || [])[1] || "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim().slice(0, 80);
           const k = `${nameStr}|${lat.toFixed(4)}|${lon.toFixed(4)}`;
           if (seen.has(k)) continue;
-          seen.add(k); outbound.push({ naam: nameStr, lat: +lat.toFixed(6), lon: +lon.toFixed(6) });
-          if (outbound.length >= 5000) break;
+          seen.add(k); out.push({ naam: nameStr, lat: +lat.toFixed(6), lon: +lon.toFixed(6) });
+          if (out.length >= 5000) break;
         }
       }
-      return json({ haltes: outbound });
+      return json({ haltes: out });
     }
     const routes = (await Promise.all(blobs.map(({ key }) => c.st.getJSONveilig(key, null)))).filter(Boolean);
     routes.sort((a, z) => String(a.naam).localeCompare(String(z.naam), "nl"));
@@ -349,21 +349,21 @@ async function apiOwnPos(req, env, c) {
       return json({ ok: true });
     } catch { return json({ ok: false, fout: "Opslaan van positie mislukt." }); }
   }
-  const nowMs = Date.now();
+  const nowT = Date.now();
   let n = _posNet.get(id);
-  if (!n || nowMs - n.t > 60000) {
+  if (!n || nowT - n.t > 60000) {
     const v = await c.st.getJSONveilig(`net/${id}`, null);
-    n = { t: nowMs, net: v ? cleanNet(v, v) : null };
+    n = { t: nowT, net: v ? cleanNet(v, v) : null };
     _posNet.set(id, n);
   }
   const net = n.net;
   if (!net) return json({ fout: "Net niet gevonden." }, 404);
   if (!net.publiekHaltebord && !(await hasRight(req, env, c, "kijken"))) return json({ fout: "Niet openbaar." }, 403);
   let p = _posRead.get(id);
-  if (!p || nowMs - p.t > 5000) {
+  if (!p || nowT - p.t > 5000) {
     let buses = [];
     try { buses = await d1ReadOwnPos(env, id, 180000); } catch { buses = []; }
-    p = { t: nowMs, buses };
+    p = { t: nowT, buses };
     _posRead.set(id, p);
   }
   return json({ naam: net.naam, buses: p.buses }, 200, { "cache-control": "max-age=5" });
@@ -400,8 +400,8 @@ async function apiDriven(req, env, c) {
   if (action === "lijst") return json({ routes: index });
   if (action === "punten") {
     const ids = (Array.isArray(b.ids) ? b.ids : []).map(netId).filter((id) => index.some((r) => r.id === id)).slice(0, 60);
-    const listItems = await Promise.all(ids.map((id) => c.st.getJSONveilig(pre + "trk/" + id, null)));
-    const points = {}; ids.forEach((id, i) => { points[id] = listItems[i] || []; });
+    const list = await Promise.all(ids.map((id) => c.st.getJSONveilig(pre + "trk/" + id, null)));
+    const points = {}; ids.forEach((id, i) => { points[id] = list[i] || []; });
     return json({ punten: points });
   }
   if (action === "bewaar") {
@@ -426,8 +426,8 @@ async function apiDriven(req, env, c) {
     return json({ route: r });
   }
   if (action === "wijzig") {
-    const listItems = Array.isArray(b.wijzigingen) ? b.wijzigingen : [b];
-    for (const w of listItems) {
+    const list = Array.isArray(b.wijzigingen) ? b.wijzigingen : [b];
+    for (const w of list) {
       const r = index.find((x) => x.id === netId(w.id)); if (!r) continue;
       if (w.naam !== undefined) r.naam = String(w.naam).trim().slice(0, 100) || r.naam;
       if (w.kleur !== undefined) r.kleur = COLOR_OK(w.kleur);

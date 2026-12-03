@@ -72,19 +72,19 @@ async function loadRoutes() {
   catch { return; }
   if (!r || r.fout || !r.net || !r.net.projectie || !r.net.projectie.routes) return;
   const routes = r.net.projectie.routes;
-  const all = [];
+  const everything = [];
   const stopSeen = new Set();
   for (const rt of Object.values(routes)) {
     const pts = (rt.pts || []).filter(p => Array.isArray(p) && p[0] != null).map(p => [p[0], p[1]]);
-    if (pts.length >= 2) { L.polyline(pts, { color: "#1f5f8b", weight: 4, opacity: .65 }).addTo(mapView); all.push(...pts); }
+    if (pts.length >= 2) { L.polyline(pts, { color: "#1f5f8b", weight: 4, opacity: .65 }).addTo(mapView); everything.push(...pts); }
     for (const h of (rt.haltes || [])) {
       if (h[1] == null || h[2] == null) continue;
       const k = h[1].toFixed(5) + "," + h[2].toFixed(5); if (stopSeen.has(k)) continue; stopSeen.add(k);
       L.circleMarker([h[1], h[2]], { radius: 4, color: "#1d2326", weight: 1.5, fillColor: "#fff", fillOpacity: 1 }).bindPopup(`<b>${esc(h[0])}</b>`).addTo(mapView);
-      all.push([h[1], h[2]]);
+      everything.push([h[1], h[2]]);
     }
   }
-  if (firstFit && all.length) { try { mapView.fitBounds(L.latLngBounds(all), { padding: [40, 40] }); } catch {} firstFit = false; }
+  if (firstFit && everything.length) { try { mapView.fitBounds(L.latLngBounds(everything), { padding: [40, 40] }); } catch {} firstFit = false; }
 }
 initMap();
 (async () => { await loadRoutes(); refresh(); })();

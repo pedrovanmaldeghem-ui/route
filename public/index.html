@@ -87,12 +87,12 @@ const slCmp = (a, b) => a.localeCompare(b, "nl", { numeric: true });
 let NETS = [], PROJ = {};
 
 function fillDays() {
-  const nowMs = new Date(), opts = [];
+  const nowT = new Date(), opts = [];
   for (let i = -1; i < 14; i++) {
-    const d = new Date(nowMs.getFullYear(), nowMs.getMonth(), nowMs.getDate() + i);
+    const d = new Date(nowT.getFullYear(), nowT.getMonth(), nowT.getDate() + i);
     opts.push(`<option value="${ymd(d)}">${DAYS[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}${i === 0 ? " (vandaag)" : i === 1 ? " (morgen)" : ""}</option>`);
   }
-  $("dag").innerHTML = opts.join(""); $("dag").value = ymd(nowMs);
+  $("dag").innerHTML = opts.join(""); $("dag").value = ymd(nowT);
 }
 
 async function loadProj(id) {
