@@ -148,16 +148,16 @@ function notice(t, kind) { const m = $("melding"); m.textContent = t; m.classNam
 
 const mapView = L.map("kaart", { doubleClickZoom: false }).setView([51.05, 3.72], 10);
 const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers';
-const layerList = {
+const layers = {
   "Standaard": L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: OSM }),
   "Openbaar vervoer (ÖPNVKarte)": L.tileLayer("https://tile.memomaps.de/tilegen/{z}/{x}/{y}.png", { maxZoom: 18, attribution: OSM + ", kaart memomaps.de" }),
   "Fietskaart (CyclOSM)": L.tileLayer("https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png", { maxZoom: 20, subdomains: "abc", attribution: OSM + ", stijl CyclOSM" }),
   "Humanitair": L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", { maxZoom: 19, subdomains: "abc", attribution: OSM + ", stijl HOT" }),
   "Luchtfoto": L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Luchtfoto &copy; Esri" }),
 };
-let layerName = lsGet("rt-laag", "Standaard"); if (!layerList[layerName]) layerName = "Standaard";
-layerList[layerName].addTo(mapView);
-L.control.layers(layerList, null, { position: "topright" }).addTo(mapView);
+let layerName = lsGet("rt-laag", "Standaard"); if (!layers[layerName]) layerName = "Standaard";
+layers[layerName].addTo(mapView);
+L.control.layers(layers, null, { position: "topright" }).addTo(mapView);
 mapView.on("baselayerchange", (e) => lsSet("rt-laag", e.name));
 
 let ROUTES = [];
@@ -202,8 +202,8 @@ function drawList() {
   const q = $("zoek").value.trim().toLowerCase();
   const viewEl = ROUTES.filter((r) => !q || r.naam.toLowerCase().includes(q) || (r.datum || "").includes(q))
     .sort((a, b) => (b.datum || "").localeCompare(a.datum || "") || b.toegevoegd - a.toegevoegd);
-  const at = ROUTES.filter((r) => r.aan);
-  $("telling").textContent = `${ROUTES.length} routes · ${at.length} zichtbaar · ${Math.round(at.reduce((s, r) => s + r.km, 0))} km`;
+  const on = ROUTES.filter((r) => r.aan);
+  $("telling").textContent = `${ROUTES.length} routes · ${on.length} zichtbaar · ${Math.round(on.reduce((s, r) => s + r.km, 0))} km`;
   if (!ROUTES.length) { $("lijst").innerHTML = `<div class="leeg">Nog geen routes. Importeer een GPX-bestand of teken een route op de kaart.</div>`; return; }
   if (!viewEl.length) { $("lijst").innerHTML = `<div class="leeg">Niets gevonden.</div>`; return; }
   $("lijst").innerHTML = viewEl.map((r) => `
@@ -267,20 +267,20 @@ $("lijst").addEventListener("click", async (e) => {
     input.addEventListener("blur", () => ready(true));
   }
 });
-function drawCount() { const at = ROUTES.filter((r) => r.aan); $("telling").textContent = `${ROUTES.length} routes · ${at.length} zichtbaar · ${Math.round(at.reduce((s, r) => s + r.km, 0))} km`; }
+function drawCount() { const on = ROUTES.filter((r) => r.aan); $("telling").textContent = `${ROUTES.length} routes · ${on.length} zichtbaar · ${Math.round(on.reduce((s, r) => s + r.km, 0))} km`; }
 $("zoek").addEventListener("input", drawList);
-async function everything(at) {
+async function all(on) {
   const viewEl = new Set([...$("lijst").querySelectorAll(".r")].map((x) => x.dataset.id));
-  const goal = ROUTES.filter((r) => viewEl.has(r.id) && r.aan !== at);
-  if (!goal.length) return;
-  goal.forEach((r) => { r.aan = at; });
-  if (at) { notice("Routes laden…"); try { await loadPoints(goal.map((r) => r.id)); notice(""); } catch (e) { notice(e.message, "fout"); } }
-  goal.forEach(drawLine); drawList();
-  try { await api({ actie: "wijzig", wijzigingen: goal.map((r) => ({ id: r.id, aan: at })) }); } catch (e) { notice("Niet bewaard: " + e.message, "fout"); }
-  if (at) zoomAll();
+  const target = ROUTES.filter((r) => viewEl.has(r.id) && r.aan !== on);
+  if (!target.length) return;
+  target.forEach((r) => { r.aan = on; });
+  if (on) { notice("Routes laden…"); try { await loadPoints(target.map((r) => r.id)); notice(""); } catch (e) { notice(e.message, "fout"); } }
+  target.forEach(drawLine); drawList();
+  try { await api({ actie: "wijzig", wijzigingen: target.map((r) => ({ id: r.id, aan: on })) }); } catch (e) { notice("Niet bewaard: " + e.message, "fout"); }
+  if (on) zoomAll();
 }
-$("allesAan").onclick = () => everything(true);
-$("allesUit").onclick = () => everything(false);
+$("allesAan").onclick = () => all(true);
+$("allesUit").onclick = () => all(false);
 $("dikte").oninput = () => { thickness = +$("dikte").value; lsSet("ger-dikte", thickness); ROUTES.forEach((r) => LINE[r.id] && LINE[r.id].setStyle({ weight: thickness })); };
 
 const nextColor = () => PALETTE[ROUTES.length % PALETTE.length];
@@ -303,8 +303,8 @@ function thinOut(pts, tol = 4) {
 function readGpx(labelText, fileName) {
   const doc = new DOMParser().parseFromString(labelText, "application/xml");
   if (doc.querySelector("parsererror")) throw new Error(`${fileName}: geen geldig GPX-bestand.`);
-  const out = [], baseUrl = fileName.replace(/\.gpx$/i, "");
-  const nameFrom = (el, n) => { const x = [...el.children].find((c) => c.localName === "name"); return (x && x.textContent.trim()) || (n > 1 ? `${baseUrl} (${out.length + 1})` : baseUrl); };
+  const out = [], baseNum = fileName.replace(/\.gpx$/i, "");
+  const nameFrom = (el, n) => { const x = [...el.children].find((c) => c.localName === "name"); return (x && x.textContent.trim()) || (n > 1 ? `${baseNum} (${out.length + 1})` : baseNum); };
   const dateFrom = (el) => { const t = el.getElementsByTagName("time")[0] || doc.getElementsByTagName("time")[0]; return t ? t.textContent.slice(0, 10) : ""; };
   const pt = (p) => [+p.getAttribute("lat"), +p.getAttribute("lon")];
   const trks = [...doc.getElementsByTagName("trk")], rtes = [...doc.getElementsByTagName("rte")];
@@ -319,19 +319,19 @@ function readGpx(labelText, fileName) {
   if (!out.length) throw new Error(`${fileName}: geen route of spoor gevonden.`);
   return out;
 }
-async function appendTo(r, source) {
+async function addTo(r, source) {
   const pts = thinOut(r.pts);
   const d = await api({ actie: "bewaar", naam: r.naam, datum: r.datum, kleur: r.kleur || nextColor(), pts, bron: source, lijn: r.lijn });
   ROUTES.push(d.route); POINTS[d.route.id] = pts; drawLine(d.route);
   return d.route;
 }
-async function importData(fileList) {
-  const listItems = [...fileList].filter((f) => /\.gpx$/i.test(f.name) || f.type.includes("gpx"));
-  if (!listItems.length) { notice("Kies een .gpx-bestand.", "fout"); return; }
+async function importData(files) {
+  const list = [...files].filter((f) => /\.gpx$/i.test(f.name) || f.type.includes("gpx"));
+  if (!list.length) { notice("Kies een .gpx-bestand.", "fout"); return; }
   let n = 0; const errors = [], fresh = [];
-  for (const f of listItems) {
+  for (const f of list) {
     try {
-      for (const r of readGpx(await f.text(), f.name)) { notice(`Importeren… ${++n}`); fresh.push(await appendTo(r, "gpx")); }
+      for (const r of readGpx(await f.text(), f.name)) { notice(`Importeren… ${++n}`); fresh.push(await addTo(r, "gpx")); }
     } catch (e) { errors.push(e.message); }
   }
   drawList();
@@ -438,7 +438,7 @@ $("lijnKlaar").onclick = async () => {
   try {
     for (const x of choice) {
       notice(`Importeren… ${fresh.length + 1}/${choice.length}`);
-      fresh.push(await appendTo({ naam: `${l.short} naar ${x.v.head}`, datum: "", kleur: k.lijnKleur, pts: x.v.pts,
+      fresh.push(await addTo({ naam: `${l.short} naar ${x.v.head}`, datum: "", kleur: k.lijnKleur, pts: x.v.pts,
         lijn: { nr: String(l.short), bg: k.bg, fg: k.fg, net } }, "lijn"));
     }
     drawList();
@@ -498,7 +498,7 @@ $("tekenKlaar").onclick = async () => {
   const nameStr = $("tekenNaam").value.trim() || `Getekende route ${new Date().toLocaleDateString("nl-BE")}`;
   try {
     $("tekenKlaar").disabled = true;
-    const r = await appendTo({ naam: nameStr, datum: new Date().toISOString().slice(0, 10), pts }, "kaart");
+    const r = await addTo({ naam: nameStr, datum: new Date().toISOString().slice(0, 10), pts }, "kaart");
     drawRoad(); drawList(); notice(`"${r.naam}" bewaard.`, "ok");
   } catch (e) { notice(e.message, "fout"); } finally { $("tekenKlaar").disabled = false; }
 };
@@ -542,11 +542,11 @@ async function mapAsView(routes) {
   const cv = document.createElement("canvas"); cv.width = size.x * S; cv.height = size.y * S;
   const ctx = cv.getContext("2d");
   ctx.fillStyle = "#f2efe9"; ctx.fillRect(0, 0, cv.width, cv.height);
-  let layer = layerList[layerName] || layerList.Standaard, note = "";
+  let layer = layers[layerName] || layers.Standaard, note = "";
   let r = await drawTiles(ctx, layer, S);
-  if (r.mis && layer !== layerList.Standaard) {
+  if (r.mis && layer !== layers.Standaard) {
     ctx.fillRect(0, 0, cv.width, cv.height);
-    layer = layerList.Standaard; note = `Kaartstijl "${layerName}" kon niet mee in de PDF; standaardkaart gebruikt.`;
+    layer = layers.Standaard; note = `Kaartstijl "${layerName}" kon niet mee in de PDF; standaardkaart gebruikt.`;
     r = await drawTiles(ctx, layer, S);
   }
   if (r.mis) note = `${r.mis} van de ${r.totaal} kaarttegels konden niet geladen worden.`;

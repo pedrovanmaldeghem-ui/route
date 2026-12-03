@@ -129,7 +129,7 @@
 
   var map = L.map('rt-map', { doubleClickZoom: false }).setView(START_VIEW, START_ZOOM);
   var OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers';
-  var layerList = {
+  var layers = {
     'Standaard': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM_ATTR }),
     'Openbaar vervoer (ÖPNVKarte)': L.tileLayer('https://tile.memomaps.de/tilegen/{z}/{x}/{y}.png', { maxZoom: 18, attribution: OSM_ATTR + ', kaart <a href="https://memomaps.de/">memomaps.de</a>' }),
     'Fietskaart (CyclOSM)': L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', { maxZoom: 20, subdomains: 'abc', attribution: OSM_ATTR + ', stijl <a href="https://www.cyclosm.org/">CyclOSM</a>' }),
@@ -137,9 +137,9 @@
     'Luchtfoto': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Luchtfoto &copy; Esri, Maxar, Earthstar Geographics' })
   };
   var layerName = 'Standaard';
-  try { var saved = localStorage.getItem('rt-laag'); if (saved && layerList[saved]) layerName = saved; } catch (e) {}
-  layerList[layerName].addTo(map);
-  L.control.layers(layerList, null, { position: 'topright', collapsed: true }).addTo(map);
+  try { var saved = localStorage.getItem('rt-laag'); if (saved && layers[saved]) layerName = saved; } catch (e) {}
+  layers[layerName].addTo(map);
+  L.control.layers(layers, null, { position: 'topright', collapsed: true }).addTo(map);
   map.on('baselayerchange', function (e) { try { localStorage.setItem('rt-laag', e.name); } catch (er) {} });
 
   var points = [];
@@ -208,7 +208,7 @@
     var A = [a.lat, a.lng], B = [b.lat, b.lng];
     var margin = Math.max(0.01, 0.4 * Math.max(Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1])));
     return bnLines(Math.min(A[0], B[0]) - margin, Math.min(A[1], B[1]) - margin * 1.6,
-                    Math.max(A[0], B[0]) + margin, Math.max(A[1], B[1]) + margin * 1.6).then(function (lineList) {
+                    Math.max(A[0], B[0]) + margin, Math.max(A[1], B[1]) + margin * 1.6).then(function (lines) {
       var id = {}, pos = [], adj = [];
       function node(p) {
         var k = Math.round(p[0] * 1e5) + ',' + Math.round(p[1] * 1e5);
@@ -217,7 +217,7 @@
       }
       function rand(u, v, cost, via) { adj[u].push(via ? [v, cost, via] : [v, cost]); }
       var seg = [];
-      lineList.forEach(function (l) {
+      lines.forEach(function (l) {
         for (var i = 0; i < l.length - 1; i++) {
           var u = node(l[i]), v = node(l[i + 1]);
           if (u === v) continue;
@@ -236,11 +236,11 @@
         }
       });
       function piecesAt(p) {
-        var la = Math.floor(p[0] / CELL), lo = Math.floor(p[1] / (CELL * 1.6)), outbound = {}, listItems = [];
+        var la = Math.floor(p[0] / CELL), lo = Math.floor(p[1] / (CELL * 1.6)), result = {}, list = [];
         for (var x = -1; x <= 1; x++) for (var y = -1; y <= 1; y++) {
-          (grid[(la + x) + ':' + (lo + y)] || []).forEach(function (si) { if (!outbound[si]) { outbound[si] = 1; listItems.push(si); } });
+          (grid[(la + x) + ':' + (lo + y)] || []).forEach(function (si) { if (!result[si]) { result[si] = 1; list.push(si); } });
         }
-        return listItems;
+        return list;
       }
       var nOrig = pos.length;
       for (var u = 0; u < nOrig; u++) {
@@ -252,37 +252,37 @@
           rand(s[0], u, bnMeter(pos[s[0]], pr.q) + pr.d + BN_TRANSFER, pr.q);
         });
       }
-      function near(p) {
-        var listItems = [], best = Infinity;
-        seg.forEach(function (s) { var pr = bnProj(p, pos[s[0]], pos[s[1]]); pr.s = s; listItems.push(pr); if (pr.d < best) best = pr.d; });
+      function at(p) {
+        var list = [], best = Infinity;
+        seg.forEach(function (s) { var pr = bnProj(p, pos[s[0]], pos[s[1]]); pr.s = s; list.push(pr); if (pr.d < best) best = pr.d; });
         if (best > BN_SNAP) return [];
-        return listItems.filter(function (pr) { return pr.d <= Math.min(BN_SNAP, best + 20); });
+        return list.filter(function (pr) { return pr.d <= Math.min(BN_SNAP, best + 20); });
       }
-      var kA = near(A), kB = near(B);
+      var kA = at(A), kB = at(B);
       if (!kA.length || !kB.length) throw new Error('Geen buslijn binnen ' + BN_SNAP + ' m van het ' + (!kA.length ? 'vorige' : 'nieuwe') + ' punt.');
       var source = pos.length; pos.push(A); adj.push([]);
-      var goal = pos.length; pos.push(B); adj.push([]);
+      var target = pos.length; pos.push(B); adj.push([]);
       kA.forEach(function (pr) { rand(source, pr.s[1], pr.d + bnMeter(pr.q, pos[pr.s[1]]), pr.q); });
-      kB.forEach(function (pr) { rand(pr.s[0], goal, bnMeter(pos[pr.s[0]], pr.q) + pr.d, pr.q); });
+      kB.forEach(function (pr) { rand(pr.s[0], target, bnMeter(pos[pr.s[0]], pr.q) + pr.d, pr.q); });
       kA.forEach(function (pa) { kB.forEach(function (pb) {
-        if (pa.s === pb.s && pa.t <= pb.t) { var m = pos.length; pos.push(pb.q); adj.push([]); rand(source, m, pa.d + bnMeter(pa.q, pb.q), pa.q); rand(m, goal, pb.d); }
+        if (pa.s === pb.s && pa.t <= pb.t) { var m = pos.length; pos.push(pb.q); adj.push([]); rand(source, m, pa.d + bnMeter(pa.q, pb.q), pa.q); rand(m, target, pb.d); }
       }); });
       var dist = new Float64Array(pos.length).fill(Infinity), previous = new Int32Array(pos.length).fill(-1), via = [];
       var heap = [[0, source]]; dist[source] = 0;
-      function nudge(x) { heap.push(x); var i = heap.length - 1; while (i > 0) { var j = (i - 1) >> 1; if (heap[j][0] <= heap[i][0]) break; var t = heap[i]; heap[i] = heap[j]; heap[j] = t; i = j; } }
+      function push(x) { heap.push(x); var i = heap.length - 1; while (i > 0) { var j = (i - 1) >> 1; if (heap[j][0] <= heap[i][0]) break; var t = heap[i]; heap[i] = heap[j]; heap[j] = t; i = j; } }
       function take() { var top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; var i = 0; for (;;) { var l = 2 * i + 1, r = l + 1, m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; var t = heap[i]; heap[i] = heap[m]; heap[m] = t; i = m; } } return top; }
       while (heap.length) {
         var top = take(), d = top[0], x = top[1];
         if (d > dist[x]) continue;
-        if (x === goal) break;
+        if (x === target) break;
         var rs = adj[x];
         for (var k = 0; k < rs.length; k++) {
           var r = rs[k], nd = d + r[1];
-          if (nd < dist[r[0]]) { dist[r[0]] = nd; previous[r[0]] = x; via[r[0]] = r[2] || null; nudge([nd, r[0]]); }
+          if (nd < dist[r[0]]) { dist[r[0]] = nd; previous[r[0]] = x; via[r[0]] = r[2] || null; push([nd, r[0]]); }
         }
       }
-      if (dist[goal] === Infinity) throw new Error('Geen busverbinding gevonden tussen deze twee punten.');
-      var path = [], y = goal;
+      if (dist[target] === Infinity) throw new Error('Geen busverbinding gevonden tussen deze twee punten.');
+      var path = [], y = target;
       while (y !== -1) { path.unshift(pos[y]); if (via[y]) path.unshift(via[y]); y = previous[y]; }
       if (path.length > 2 && path[0] === A) path.shift();
       if (path.length > 2 && path[path.length - 1] === B) path.pop();
@@ -297,9 +297,9 @@
     if (!bnOn) return;
     if (map.getZoom() < 13) { bnLayer.clearLayers(); return; }
     var bb = map.getBounds();
-    bnLines(bb.getSouth(), bb.getWest(), bb.getNorth(), bb.getEast()).then(function (lineList) {
+    bnLines(bb.getSouth(), bb.getWest(), bb.getNorth(), bb.getEast()).then(function (lines) {
       bnLayer.clearLayers();
-      lineList.forEach(function (l) { L.polyline(l, { color: '#a78bfa', weight: 3, opacity: 0.6, interactive: false }).addTo(bnLayer); });
+      lines.forEach(function (l) { L.polyline(l, { color: '#a78bfa', weight: 3, opacity: 0.6, interactive: false }).addTo(bnLayer); });
     }).catch(function (e) { console.warn('Buslijnen:', e); });
   }
 
@@ -320,10 +320,7 @@
     }
   }
 
-  function indexOfMarker(marker) {
-    for (var i = 0; i < points.length; i++) if (points[i].marker === marker) return i;
-    return -1;
-  }
+  
 
   function drawSegment(i, coords, style) {
     var p = points[i];
@@ -856,10 +853,10 @@
       });
     }).catch(function (e) { ehLoaded = false; console.warn('Eerdere haltes:', e); });
   }
-  function ehSet(at) {
-    ehOn = at;
-    el('rt-haltes').classList.toggle('rt-active', at);
-    if (at) { ehLayer.addTo(map); ehLoad(); } else map.removeLayer(ehLayer);
+  function ehSet(on) {
+    ehOn = on;
+    el('rt-haltes').classList.toggle('rt-active', on);
+    if (on) { ehLayer.addTo(map); ehLoad(); } else map.removeLayer(ehLayer);
   }
   el('rt-haltes').addEventListener('click', function () { ehSet(!ehOn); });
   ehSet(true);

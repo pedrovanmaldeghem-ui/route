@@ -113,8 +113,8 @@ function fillChoices() {
   }
   for (const id of ["kiesHeen", "kiesTerug"]) { const v = $(id).value; $(id).innerHTML = options.join(""); $(id).value = v; }
 }
-async function gpxOutChoice(val) {
-  const [id, part] = val.split("|");
+async function gpxOutChoice(value) {
+  const [id, part] = value.split("|");
   const { route } = await api({ actie: "laad", id });
   return part === "terug" ? route.gpxTerug : route.gpx;
 }

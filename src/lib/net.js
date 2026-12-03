@@ -60,9 +60,9 @@ function cleanProjection(p) {
   return { omlopen: blocks, routes };
 }
 export function cleanNet(n, existing) {
-  let lineList = Array.isArray(n && n.lijnen) ? n.lijnen : null;
-  if (!lineList && Array.isArray(n && n.haltes)) lineList = [{ lijn: n.lijn, heen: n.haltes, terug: [], venster: n.venster, frequentie: n.frequentie, keertijd: n.keertijd, richtingen: n.richtingen, dagen: n.dagen }];
-  lineList = (lineList || []).slice(0, 50).map(cleanLine);
+  let lines = Array.isArray(n && n.lijnen) ? n.lijnen : null;
+  if (!lines && Array.isArray(n && n.haltes)) lines = [{ lijn: n.lijn, heen: n.haltes, terug: [], venster: n.venster, frequentie: n.frequentie, keertijd: n.keertijd, richtingen: n.richtingen, dagen: n.dagen }];
+  lines = (lines || []).slice(0, 50).map(cleanLine);
   return {
     id: (existing && existing.id) || String(n && n.id || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || ("net_" + Date.now().toString(36)),
     naam: String(n && n.naam || "").slice(0, 80) || "Naamloos net",
@@ -76,7 +76,7 @@ export function cleanNet(n, existing) {
     aanmeld: Math.max(0, Math.min(120, Math.round(Number(n && n.aanmeld != null ? n.aanmeld : 5)))),
     afmeld: Math.max(0, Math.min(120, Math.round(Number(n && n.afmeld != null ? n.afmeld : 10)))),
     projectie: cleanProjection(n && n.projectie),
-    lijnen: lineList,
+    lijnen: lines,
     gemaakt: (existing && existing.gemaakt) || Date.now(),
     gewijzigd: Date.now(),
   };

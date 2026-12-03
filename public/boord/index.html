@@ -744,7 +744,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 let INDEX = null, SERVICES = null, LINES = null, LINE_FILES = null, BLOCK_INDEX = null;
 const DEPOT_CACHE = {}, LINE_FILE = {};
 async function fetchData(p) { const r = await fetch(p, { cache: "default" }); if (!r.ok) throw new Error(p + " " + r.status); return r.json(); }
-async function baseUrl() {
+async function loadBase() {
   if (INDEX) return;
   [INDEX, SERVICES, LINES, LINE_FILES] = await Promise.all([
     fetchData("/gtfs/gepland/index.json"), fetchData("/gtfs/gepland/diensten.json"),
@@ -756,9 +756,9 @@ async function depotData(abbr) {
     const m = await fetchData(`/gtfs/gepland/${abbr}.json`);
     if (!m || m.omlopen || !m.parts) return m;
     const blocks = {};
-    const pieces = await Promise.all(Array.from({ length: m.parts }, (_, k) =>
+    const parts = await Promise.all(Array.from({ length: m.parts }, (_, k) =>
       fetchData(`/gtfs/gepland/${abbr}.p${k}.json`).catch(() => null)));
-    for (const d of pieces) if (d && d.omlopen) Object.assign(blocks, d.omlopen);
+    for (const d of parts) if (d && d.omlopen) Object.assign(blocks, d.omlopen);
     return { afk: m.afk, naam: m.naam, omlopen: blocks };
   })();
   return DEPOT_CACHE[abbr];
@@ -797,7 +797,7 @@ function projSeg(p, a, b) {
   return { t, d: Math.hypot(px - cx, py - cy) };
 }
 
-function searchVariant(files, since, to, depTime) {
+function searchVariant(files, from, to, depTime) {
   let best = null, bestScore = 0;
   for (const lf of files) {
     if (!lf || !lf.directions) continue;
@@ -805,18 +805,18 @@ function searchVariant(files, since, to, depTime) {
       const stops = v.stops || []; if (!stops.length) continue;
       const hasDep = (v.deps || []).some(x => x[0] === depTime);
       const s0 = _norm(stops[0][0]), sN = _norm(stops[stops.length - 1][0]);
-      const hasFrom = stops.some(s => _norm(s[0]) === _norm(since));
+      const hasFrom = stops.some(s => _norm(s[0]) === _norm(from));
       const hasTo = stops.some(s => _norm(s[0]) === _norm(to)) || _norm(v.head) === _norm(to);
       let sc = 0;
       if (hasDep) sc += 4;
-      if (s0 === _norm(since)) sc += 2; else if (hasFrom) sc += 1;
+      if (s0 === _norm(from)) sc += 2; else if (hasFrom) sc += 1;
       if (sN === _norm(to) || _norm(v.head) === _norm(to)) sc += 2; else if (hasTo) sc += 1;
       if (sc > bestScore) { bestScore = sc; best = { lf, v }; }
     }
   }
   return bestScore >= 3 ? best : null;
 }
-function linkVariant(files, since, to, depTime, day) {
+function linkVariant(files, from, to, depTime, day) {
   const idx = SERVICES && SERVICES.dagen && SERVICES.dagen[day];
   if (!idx || !SERVICES.svc) return null;
   const activeIds = new Set(idx.map(i => SERVICES.svc[i]));
@@ -825,7 +825,7 @@ function linkVariant(files, since, to, depTime, day) {
     if (!lf || !lf.directions) continue;
     for (const d of lf.directions) for (const v of (d.variants || [])) {
       const stops = v.stops || []; if (!stops.length) continue;
-      if (_norm(stops[0][0]) !== _norm(since)) continue;
+      if (_norm(stops[0][0]) !== _norm(from)) continue;
       for (const dp of (v.deps || [])) {
         if (dp[0] !== depTime) continue;
         if (!activeIds.has((v.svcs || [])[dp[1]])) continue;
@@ -844,8 +844,8 @@ function samePlace(a, b) {
   const x = _place(a), y = _place(b);
   if (!x || !y) return false;
   if (x === y) return true;
-  const brief = x.length <= y.length ? x : y, lang = x.length <= y.length ? y : x;
-  return lang.startsWith(brief + " ");
+  const short = x.length <= y.length ? x : y, lang = x.length <= y.length ? y : x;
+  return lang.startsWith(short + " ");
 }
 function toCorrection(row) {
   const to = row[3], arrival = row[5];
@@ -853,27 +853,21 @@ function toCorrection(row) {
   const cand = BLOCK_ID.ritten.filter(o => o !== row && o[4] === arrival && o[2] && !samePlace(o[2], to) && (o[6] || []).some(s => (row[6] || []).includes(s)));
   return cand.length === 1 ? cand[0][2] : to;
 }
-function emptyTripBetween(previous, following) {
+function emptyTripBetween(previous, next) {
   if (BLOCK_ID && BLOCK_ID.vrij) return null;
-  if (!previous || !following || !previous[3] || !following[2]) return null;
-  if (samePlace(previous[3], following[2])) return null;
-  if (turnPointNearby(previous, following)) return null;
-  return { van: previous[3], naar: following[2], vert: previous[5], aank: following[4] };
+  if (!previous || !next || !previous[3] || !next[2]) return null;
+  if (samePlace(previous[3], next[2])) return null;
+  if (turnPointNearby(previous, next)) return null;
+  return { van: previous[3], naar: next[2], vert: previous[5], aank: next[4] };
 }
 const CONNECT_M = 300;
-function turnPointNearby(previous, following) {
+function turnPointNearby(previous, next) {
   const rp = BLOCK_ID && BLOCK_ID.routes && BLOCK_ID.routes[previous[8] || ""];
-  const rv = BLOCK_ID && BLOCK_ID.routes && BLOCK_ID.routes[following[8] || ""];
+  const rv = BLOCK_ID && BLOCK_ID.routes && BLOCK_ID.routes[next[8] || ""];
   const ha = rp && Array.isArray(rp.haltes) && rp.haltes[rp.haltes.length - 1];
   const hb = rv && Array.isArray(rv.haltes) && rv.haltes[0];
   if (!ha || !hb || ha[1] == null || hb[1] == null) return false;
   return meter([ha[1], ha[2]], [hb[1], hb[2]]) <= CONNECT_M;
-}
-function _approach(p0, p1, meters, before) {
-  const latm = 111320, lonm = 111320 * Math.cos(p0[0] * Math.PI / 180);
-  let dx = (p1[1] - p0[1]) * lonm, dy = (p1[0] - p0[0]) * latm; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
-  const s = before ? -1 : 1;
-  return [p0[0] + s * dy * meters / latm, p0[1] + s * dx * meters / lonm];
 }
 async function buildEmptyTrip(desc) {
   let A = null, B = null, aPts = null, bPts = null;
@@ -914,7 +908,7 @@ async function startEmptyTrip(desc) {
   return true;
 }
 function buildTripOwn(row) {
-  const [trip, d0, since, to, depTime, arrival] = row;
+  const [trip, d0, from, to, depTime, arrival] = row;
   const route = (BLOCK_ID && BLOCK_ID.routes && BLOCK_ID.routes[row[8] || ""]) || null;
   if (!route || !Array.isArray(route.haltes) || !route.haltes.length) return null;
   const hs = route.haltes;
@@ -929,19 +923,19 @@ function buildTripOwn(row) {
   if (am != null && busStops.length) { const L = busStops[busStops.length - 1]; L.tijd = BLOCK_ID.vrij ? "" : arrival; L.min = am; }
   const pts = (route.pts || []).filter(p => Array.isArray(p) && p[0] != null).map(p => [p[0], p[1]]);
   const geo = buildGeo(busStops, pts);
-  return { rit: trip, d0, van: since, naar: to, vert: depTime, aankomst: arrival, halten: busStops, pts, geo };
+  return { rit: trip, d0, van: from, naar: to, vert: depTime, aankomst: arrival, halten: busStops, pts, geo };
 }
 async function buildTrip(row) {
   if (BLOCK_ID && BLOCK_ID.eigen) return buildTripOwn(row);
-  const [trip, d0, since, , depTime, arrival] = row;
+  const [trip, d0, from, , depTime, arrival] = row;
   const to = toCorrection(row);
   const idxs = (LINE_FILES[d0] || []);
   if (!idxs.length) return null;
   const files = await Promise.all(idxs.map(lineFile));
-  const m = linkVariant(files, since, to, depTime, BLOCK_ID ? BLOCK_ID.dag : "") || searchVariant(files, since, to, depTime);
+  const m = linkVariant(files, from, to, depTime, BLOCK_ID ? BLOCK_ID.dag : "") || searchVariant(files, from, to, depTime);
   if (!m) return null;
   const stops = m.v.stops;
-  let vi = stops.findIndex(s => _norm(s[0]) === _norm(since)); if (vi < 0) vi = 0;
+  let vi = stops.findIndex(s => _norm(s[0]) === _norm(from)); if (vi < 0) vi = 0;
   let ni = -1; for (let i = stops.length - 1; i >= vi; i--) if (_norm(stops[i][0]) === _norm(to)) { ni = i; break; } if (ni < 0) ni = stops.length - 1;
   const seg = stops.slice(vi, ni + 1);
   const prof = m.prof, dm = _toMin(depTime);
@@ -959,7 +953,7 @@ async function buildTrip(row) {
   const pts = ((opRoad ? m.v.pm : m.v.pts) || []).filter(p => p && p[0] != null).map(p => [p[0], p[1]]);
   const geo = buildGeo(busStops, pts);
   const names = opRoad && Array.isArray(m.v.pn) ? m.v.pn.filter(x => geo.cum[x[0]] != null).map(x => [geo.cum[x[0]], x[1]]) : null;
-  return { rit: trip, d0, van: since, naar: to, vert: depTime, aankomst: arrival, halten: busStops, pts, geo, namen: names, opWeg: opRoad, limieten: m.v.lim || null };
+  return { rit: trip, d0, van: from, naar: to, vert: depTime, aankomst: arrival, halten: busStops, pts, geo, namen: names, opWeg: opRoad, limieten: m.v.lim || null };
 }
 function buildGeo(busStops, pts) {
   if (pts.length < 2) {
@@ -1040,10 +1034,10 @@ const LOOK_AHEAD = 45;
 let navOn = false;
 window.__b = { get RIT() { return TRIP; }, get snap() { return lastSnap; }, get simLead() { return simLead; }, get OMLOOP() { return BLOCK_ID; } };
 
-function nowMs() { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
+function nowT() { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
 const NIGHT_HOURS = 6;
 function yesterdayYmd() { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; }
-function nowTrip() { const n = nowMs(); return (BLOCK_ID && BLOCK_ID.dag && BLOCK_ID.dag < todayYmd() && n < NIGHT_HOURS * 60) ? n + 1440 : n; }
+function nowTrip() { const n = nowT(); return (BLOCK_ID && BLOCK_ID.dag && BLOCK_ID.dag < todayYmd() && n < NIGHT_HOURS * 60) ? n + 1440 : n; }
 function clockStr() { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
 function clockHHMMSS(secLeft) {
   secLeft = Math.max(0, Math.round(secLeft));
@@ -1056,7 +1050,7 @@ async function screenAwake() {
   if (!_wakeDesired || !("wakeLock" in navigator) || document.visibilityState !== "visible" || _wakeLock) return;
   try { _wakeLock = await navigator.wakeLock.request("screen"); _wakeLock.addEventListener("release", () => { _wakeLock = null; }); } catch { _wakeLock = null; }
 }
-function screenRelease() { _wakeDesired = false; try { _wakeLock && _wakeLock.release(); } catch {} _wakeLock = null; }
+function releaseScreen() { _wakeDesired = false; try { _wakeLock && _wakeLock.release(); } catch {} _wakeLock = null; }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") screenAwake(); });
 let _headClass = "groen";
 function setStatusColor() {
@@ -1070,7 +1064,7 @@ function setStatusColor() {
 function show(id) {
   for (const s of ["setup", "pauze", "overzicht", "rij"]) $(s).classList.toggle("aan", s === id);
   setStatusColor();
-  if (id === "setup") screenRelease(); else { _wakeDesired = true; screenAwake(); }
+  if (id === "setup") releaseScreen(); else { _wakeDesired = true; screenAwake(); }
 }
 
 const WD = ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"];
@@ -1078,7 +1072,7 @@ function todayYmd() { const d = new Date(); return `${d.getFullYear()}${String(d
 function fillDays() {
   const days = Object.keys(SERVICES.dagen || {}).sort();
   const tdy = todayYmd(), opts = [];
-  if (nowMs() < NIGHT_HOURS * 60) {
+  if (nowT() < NIGHT_HOURS * 60) {
     const gy = yesterdayYmd();
     const g = new Date(+gy.slice(0, 4), +gy.slice(4, 6) - 1, +gy.slice(6, 8));
     if (days.includes(gy)) opts.push(`<option value="${gy}">Gisteren · ${WD[g.getDay()]} ${gy.slice(6, 8)}/${gy.slice(4, 6)}</option>`);
@@ -1148,14 +1142,14 @@ async function blockRunDays(source) {
   const days = SERVICES.dagen || {};
   const today = todayYmd();
   const dayList = Object.keys(days).sort().filter(d => d >= today);
-  const outbound = new Set();
+  const out = new Set();
   for (const [abbr, key] of source) {
     let data; try { data = await depotData(abbr); } catch { continue; }
     const arr = (data.omlopen || {})[key]; if (!arr || !arr.length) continue;
     const svcs = new Set(); for (const r of arr) for (const s of (r[6] || [])) svcs.add(s);
-    for (const d of dayList) { const set = days[d]; if (set && set.some(s => svcs.has(s))) outbound.add(d); }
+    for (const d of dayList) { const set = days[d]; if (set && set.some(s => svcs.has(s))) out.add(d); }
   }
-  return [...outbound].sort();
+  return [...out].sort();
 }
 
 async function searchOpNumber() {
@@ -1167,8 +1161,8 @@ async function searchOpNumber() {
   let source = [];
   const mKey = /^(\d+)-(\d+)$/.exec(raw);
   if (mKey) {
-    const depotNo = mKey[1], blockId = mKey[2].padStart(4, "0"), key = `${depotNo}-${blockId}`;
-    for (const pair of (byNo[blockId] || [])) if (pair[1] === key) source.push(pair);
+    const depotNo = mKey[1], block = mKey[2].padStart(4, "0"), key = `${depotNo}-${block}`;
+    for (const pair of (byNo[block] || [])) if (pair[1] === key) source.push(pair);
     if (!source.length) for (const arr of Object.values(byNo)) for (const pair of arr) if (pair[1] === key) source.push(pair);
   } else {
     source = byTrip[raw] || [];
@@ -1184,8 +1178,8 @@ async function searchOpNumber() {
   if (!hits.length) {
     const runDays = await blockRunDays(source);
     if (runDays.length) {
-      const leftSide = runDays.slice(0, 8).map(d => `<a href="#" data-dag="${d}" class="rijdaglink" style="color:var(--blauw);font-weight:700;text-decoration:underline">${esc(dayLabel(d))}</a>`).join(", ");
-      $("zoekfout").innerHTML = `Omloop ${esc(raw)} rijdt niet op de gekozen dag. Wel op: ${leftSide}${runDays.length > 8 ? ", …" : ""}. Tik een dag om die te bekijken.`;
+      const left = runDays.slice(0, 8).map(d => `<a href="#" data-dag="${d}" class="rijdaglink" style="color:var(--blauw);font-weight:700;text-decoration:underline">${esc(dayLabel(d))}</a>`).join(", ");
+      $("zoekfout").innerHTML = `Omloop ${esc(raw)} rijdt niet op de gekozen dag. Wel op: ${left}${runDays.length > 8 ? ", …" : ""}. Tik een dag om die te bekijken.`;
       for (const a of $("zoekfout").querySelectorAll(".rijdaglink")) a.onclick = (e) => { e.preventDefault(); $("omldag").value = a.dataset.dag; searchOpNumber(); };
     } else {
       $("zoekfout").textContent = source.length ? `Omloop ${raw} rijdt niet in de gekende dienstregeling.` : `Geen omloop ${raw} gevonden.`;
@@ -1251,14 +1245,14 @@ let _onlyRef = null;
 function showOverview() {
   stopGps(); clearInterval(window._rt); clearInterval(window._pt);
   _ovwBest = BLOCK_ID.vrij ? 0 : pickCurrentTrip();
-  const abbr = BLOCK_ID.afk, depotNo = BLOCK_ID.key.split("-")[0] || "", blockId = BLOCK_ID.key.split("-")[1] || BLOCK_ID.key;
+  const abbr = BLOCK_ID.afk, depotNo = BLOCK_ID.key.split("-")[0] || "", block = BLOCK_ID.key.split("-")[1] || BLOCK_ID.key;
   const nameStr = BLOCK_ID.eigen ? (BLOCK_ID.naam || "Eigen net") : ((INDEX.find(e => e.afk === abbr) || {}).naam || abbr);
   $("ovzkop").innerHTML = BLOCK_ID.vrij
     ? `<div class="ovz-sp">${esc(BLOCK_ID.naam || "Route")} · ${BLOCK_ID.pendel ? "pendel" : "zonder dienstregeling"}</div>`
     : `<div class="ovz-dag">${esc(dayLabel(BLOCK_ID.dag))}</div>` +
     (BLOCK_ID.eigen
-      ? `<div class="ovz-sp">${esc(nameStr)} · omloop ${esc(blockId)}</div>`
-      : `<div class="ovz-sp">${esc(nameStr)} <span>(${esc(abbr)} ${esc(depotNo)})</span> · omloop ${esc(blockId)}</div>`) +
+      ? `<div class="ovz-sp">${esc(nameStr)} · omloop ${esc(block)}</div>`
+      : `<div class="ovz-sp">${esc(nameStr)} <span>(${esc(abbr)} ${esc(depotNo)})</span> · omloop ${esc(block)}</div>`) +
     (BLOCK_ID.eigen
       ? `<div class="ovz-bus"><label>Bus <input id="busnrIn" inputmode="numeric" placeholder="bv. 5059" value="${esc(BLOCK_ID.busnr || "")}"></label><label>Type <input id="busTypeIn" placeholder="bv. Jonckheere Transcity (optioneel)" value="${esc(BLOCK_ID.busType || "")}"></label></div>`
       : "");
@@ -1389,10 +1383,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && $(
 function tapPause() {
   if (!$("pauze").classList.contains("aan")) { clearInterval(window._pt); return; }
   const row = BLOCK_ID.ritten[TRIP_I]; const v = _toMin(row[4]);
-  const secLeft = (v - nowMs()) * 60 - 90;
+  const secLeft = (v - nowT()) * 60 - 90;
   $("pauzeKlok").textContent = _hhmmss(secLeft);
   $("pauzeNu").textContent = clockStr();
-  const total = (v - nowMs()) * 60 - 90 + (Date.now() - _pauseStart) / 1000;
+  const total = (v - nowT()) * 60 - 90 + (Date.now() - _pauseStart) / 1000;
   $("pauzeBalk").style.width = (total > 0 ? Math.min(100, Math.max(0, 100 * (1 - secLeft / total))) : 100).toFixed(1) + "%";
   if (secLeft <= 0) { clearInterval(window._pt); try { localStorage.removeItem(_pauseKey); } catch {} startDrive(); }
 }
@@ -1483,8 +1477,8 @@ function slideList(idx) {
   const wrap = $("lijstwrap"), ul = $("tl");
   const li = ul.children[Math.max(0, idx)];
   if (!li) return;
-  const goal = Math.max(0, li.offsetTop);
-  if (Math.abs(wrap.scrollTop - goal) > 4) wrap.scrollTo({ top: goal, behavior: "smooth" });
+  const target = Math.max(0, li.offsetTop);
+  if (Math.abs(wrap.scrollTop - target) > 4) wrap.scrollTo({ top: target, behavior: "smooth" });
 }
 ["touchstart", "wheel", "pointerdown"].forEach(ev =>
   $("lijstwrap").addEventListener(ev, () => { _scrollPauseUntil = Date.now() + 8000; }, { passive: true }));
@@ -1582,8 +1576,8 @@ function setBar(bf) {
   _barPrev = bf;
 }
 function workSpeedometerAt() {
-  const nowMs = $("snelNu"); if (!nowMs) return;
-  nowMs.textContent = (_speed != null) ? String(Math.round(_speed)) : "–";
+  const nowT = $("snelNu"); if (!nowT) return;
+  nowT.textContent = (_speed != null) ? String(Math.round(_speed)) : "–";
   const mx = $("snelMax"), b = mx && mx.querySelector("b"); if (!b) return;
   const lim = maxLimitFor();
   if (lim != null) { mx.style.display = ""; mx.classList.remove("leeg"); b.textContent = String(lim); }
@@ -1603,7 +1597,7 @@ function render() {
   if (TRIP.enkelDoel) { renderOnlyTarget(); return; }
   let s = null;
   if (simOn) {
-    s = posOpTime(nowMs() + simLead, TRIP.halten, TRIP.geo.halteS);
+    s = posOpTime(nowT() + simLead, TRIP.halten, TRIP.geo.halteS);
     lastSnap = { s, lat: null, lon: null, hoek: 0 };
   } else if (lastSnap) s = lastSnap.s;
   const busStops = TRIP.halten, stopS = TRIP.geo.halteS, total = TRIP.geo.totaal;
@@ -1615,8 +1609,8 @@ function render() {
   $("tpnaam").textContent = focus ? focus.naam : "–";
   if (s == null) { setHead("wit", "– gps –", _gpsDenied ? "locatie geweigerd: sta locatie toe voor deze site in je instellingen" : "wacht op positie"); $("klokt").textContent = clockStr(); $("klokhand").style.display = "none"; $("klok").classList.remove("wacht"); }
   else {
-    const schema = BLOCK_ID.vrij ? nowMs() : schemaOp(s, busStops, stopS);
-    const dev = nowMs() - schema;
+    const schema = BLOCK_ID.vrij ? nowT() : schemaOp(s, busStops, stopS);
+    const dev = nowT() - schema;
     _devMin = dev;
     if (_tripStat && !_emptyMode) {
       _tripStat.tot++;
@@ -1636,7 +1630,7 @@ function render() {
     if (am < 1) labelText = "";
     else labelText = dev < 0 ? `−${am}` : `+${am}`;
     setHead(klass, labelText);
-    const secUntil = (!BLOCK_ID.vrij && atFocus && focus.min != null) ? (focus.min - nowMs()) * 60 : -1;
+    const secUntil = (!BLOCK_ID.vrij && atFocus && focus.min != null) ? (focus.min - nowT()) * 60 : -1;
     if (secUntil > 0) { $("klokhand").style.display = ""; $("klok").classList.add("wacht"); $("klokt").textContent = clockHHMMSS(secUntil); }
     else { $("klokhand").style.display = "none"; $("klok").classList.remove("wacht"); $("klokt").textContent = clockStr(); }
     const sPrev = (fi > 0 && stopS[fi - 1] != null) ? stopS[fi - 1] : (stopS[0] != null ? stopS[0] : 0);
@@ -1655,8 +1649,8 @@ function render() {
     if (_emptyMode) {
       if (atEnd && !_emptyBusy) { _emptyBusy = true; const v = _emptyFollow; _emptyMode = false; setTimeout(() => { if (v != null) goToTrip(v, true); else showOverview(); }, 300); }
     }
-    else if (atEnd && endMin != null && nowMs() >= endMin - 0.5) endTrip(true);
-    else if (endMin != null && nowMs() >= endMin + 2 && s >= total - 400) endTrip(false);
+    else if (atEnd && endMin != null && nowT() >= endMin - 0.5) endTrip(true);
+    else if (endMin != null && nowT() >= endMin + 2 && s >= total - 400) endTrip(false);
     if (mapView && lastSnap) setMarker();
     if (navOn) updateNavBanner(s);
   }
@@ -1706,8 +1700,8 @@ function calcScore(st) {
   const fast = (st.snelTot || 0) >= 30 ? Math.max(0, 100 * (1 - 3 * (st.snelTe + 2 * st.snelVeel) / st.snelTot)) : null;
   const smooth = (st.accN || 0) >= 60 ? Math.min(100, Math.max(0, (st.accRustig / st.accN - 0.6) / 0.35 * 100)) : null;
   const jerk = (st.rijSec || 0) >= 120 ? Math.max(0, 100 - 15 * (st.rem + st.trek) * 600 / st.rijSec) : null;
-  const pieces = [[onTime, 40], [fast, 20], [smooth, 20], [jerk, 20]].filter(([w]) => w != null);
-  let total = pieces.reduce((a, [w, g]) => a + w * g, 0) / pieces.reduce((a, [, g]) => a + g, 0);
+  const parts = [[onTime, 40], [fast, 20], [smooth, 20], [jerk, 20]].filter(([w]) => w != null);
+  let total = parts.reduce((a, [w, g]) => a + w * g, 0) / parts.reduce((a, [, g]) => a + g, 0);
   if (route < 80) total *= 0.85 + 0.15 * route / 100;
   total = Math.round(total);
   const stars = Math.max(1, Math.min(5, Math.round(total / 20)));
@@ -1724,16 +1718,16 @@ function calcScore(st) {
   else if (total >= 90) fb = "Mooi en vlot gereden!";
   else if (total >= 75) fb = "Nette rit.";
   else fb = "Kan strakker op het schema.";
-  const roundTo = w => w == null ? null : Math.round(w);
+  const round = w => w == null ? null : Math.round(w);
   return { totaal: total, sterren: stars, fb, route: Math.round(route),
-    cat: [["Op tijd", roundTo(onTime)], ["Snelheid", roundTo(fast)], ["Vlotheid", roundTo(smooth)], ["Remmen & optrekken", roundTo(jerk)]],
+    cat: [["Op tijd", round(onTime)], ["Snelheid", round(fast)], ["Vlotheid", round(smooth)], ["Remmen & optrekken", round(jerk)]],
     rem: st.rem || 0, trek: st.trek || 0 };
 }
-function showTripScore(res, final) {
+function showTripScore(res, latest) {
   if (!res) return;
   _rwHide();
   const kl = res.totaal >= 85 ? "goed" : res.totaal >= 70 ? "matig" : "zwak";
-  $("scoreTitel").textContent = final ? "Einde van de omloop" : "Rit voltooid";
+  $("scoreTitel").textContent = latest ? "Einde van de omloop" : "Rit voltooid";
   $("scoreInhoud").innerHTML =
     `<div class="score-groot ${kl}"><span class="sterren">${"★".repeat(res.sterren)}${"☆".repeat(5 - res.sterren)}</span>`
     + `<span class="getal">${res.totaal}<small>/100</small></span></div>`
@@ -1748,9 +1742,9 @@ function showTripScore(res, final) {
 }
 function endTrip(reached) {
   if (_endBusy || _blockReady) return;
-  const final = !BLOCK_ID.pendel && TRIP_I + 1 >= BLOCK_ID.ritten.length;
+  const latest = !BLOCK_ID.pendel && TRIP_I + 1 >= BLOCK_ID.ritten.length;
   const res = (!_emptyMode && !BLOCK_ID.vrij) ? calcScore(_tripStat) : null;
-  if (final) {
+  if (latest) {
     _blockReady = true;
     if (res) showTripScore(res, true);
     else toast((reached ? "" : "Eindhalte niet bereikt - ") + (BLOCK_ID.vrij ? "Einde van de route" : "Einde van de omloop"), 8000);
@@ -1861,7 +1855,7 @@ const MAP_STYLES = {
 let _mapStyle = "osm";
 try { const v = localStorage.getItem("lk-boord-kaartstijl"); if (MAP_STYLES[v]) _mapStyle = v; } catch {}
 let _tiles = null;
-function tiles() {
+function tileLayer() {
   const st = MAP_STYLES[_mapStyle] || MAP_STYLES.osm;
   if (st === "gl") return glLayer();
   return L.layerGroup(st.map(oneTileLayer));
@@ -1971,7 +1965,7 @@ function makeMap() {
   { const cc = mapView.getContainer().querySelector(".leaflet-control-container");
     if (cc) { $("kaart").appendChild(cc); mapView.getContainer().classList.forEach(c => { if (c.startsWith("leaflet-") && c !== "leaflet-container") $("kaart").classList.add(c); }); } }
   mapView.on("zoom zoomend", setLaneWidth);
-  _tiles = tiles().addTo(mapView);
+  _tiles = tileLayer().addTo(mapView);
   if (!TRIP.enkelDoel) {
     randLayer = L.polyline(drawPts(), { color: "#0b2a5b", weight: 13, opacity: .4, interactive: false, lineJoin: "round" }).addTo(mapView);
     layer = L.polyline(drawPts(), { color: routeColor(), weight: 9, opacity: 1, lineJoin: "round" }).addTo(mapView);
@@ -2018,20 +2012,20 @@ function makeMap() {
   window.__kaart = mapView;
 }
 let followButton = null, navButton = null, labelButton = null, labelLayer = null, showLabels = false;
-function mapButton(posn, html, titleText, onClick) {
-  const c = L.control({ position: posn });
+function mapButton(position, html, title, onClick) {
+  const c = L.control({ position: position });
   let anchor = null;
   c.onAdd = function () {
     const d = L.DomUtil.create("div", "leaflet-bar");
     const a = L.DomUtil.create("a", "mapknop", d);
-    a.href = "#"; a.title = titleText; a.innerHTML = html; anchor = a;
+    a.href = "#"; a.title = title; a.innerHTML = html; anchor = a;
     L.DomEvent.on(a, "click", L.DomEvent.stop).on(a, "click", () => onClick(a));
     return d;
   };
   c.addTo(mapView);
   return anchor;
 }
-function _angleTo(since, to, t) { const d = ((to - since + 540) % 360) - 180; return since + d * t; }
+function _angleTo(from, to, t) { const d = ((to - from + 540) % 360) - 180; return from + d * t; }
 let _followSeg = null, _followLastFix = 0, _followFrameT = 0;
 const ZOOM_TABLE = [[0, 18.6], [10, 18.6], [20, 18], [30, 17.5], [50, 16.4], [70, 15.9], [90, 15.4], [120, 15]];
 let _zoomMode = "auto";
@@ -2046,15 +2040,15 @@ let _exitCache = { t: 0, v: 0 };
 function zoomAtTiltAndExit() {
   const v = $("kaartvlak");
   let extra = v && v.classList.contains("kantel") ? 0.8 : 0;
-  const nowMs = performance.now();
-  if (nowMs - _exitCache.t > 500) {
+  const nowT = performance.now();
+  if (nowT - _exitCache.t > 500) {
     let a = 0;
     try {
       const s = _followNow && _followNow.s != null ? _followNow.s : (lastSnap && lastSnap.s);
       const r = s != null && TRIP && !TRIP.enkelDoel ? navInstruction(s, 150) : null;
       if (r && !r.rechtdoor && !r.einde && r.dist != null && r.dist < 150) a = 0.45 * (1 - Math.max(0, r.dist - 30) / 120);
     } catch {}
-    _exitCache = { t: nowMs, v: a };
+    _exitCache = { t: nowT, v: a };
   }
   return extra + _exitCache.v;
 }
@@ -2062,13 +2056,13 @@ function followZoom(dt) {
   if (_zoomMode !== "auto") { _zoomAuto = null; return mapView.getZoom(); }
   const v = _speed != null ? _speed : 0;
   _zoomFast = _zoomFast == null ? v : _zoomFast + (v - _zoomFast) * (1 - Math.exp(-dt / 4000));
-  const goal = zoomForSpeed(_zoomFast) + zoomAtTiltAndExit();
+  const target = zoomForSpeed(_zoomFast) + zoomAtTiltAndExit();
   if (_zoomAuto == null) _zoomAuto = mapView.getZoom() - _zoomExtra;
-  const diff = goal - _zoomAuto;
+  const diff = target - _zoomAuto;
   if (!_zoomMoves && Math.abs(diff) > 0.25) _zoomMoves = true;
   if (_zoomMoves) {
     _zoomAuto += diff * (1 - Math.exp(-dt / 2500));
-    if (Math.abs(goal - _zoomAuto) < 0.03) _zoomMoves = false;
+    if (Math.abs(target - _zoomAuto) < 0.03) _zoomMoves = false;
   }
   return Math.max(12, Math.min(19, _zoomAuto + _zoomExtra));
 }
@@ -2082,23 +2076,23 @@ function followSegment(lat1, lon1, s1, t0, dur) {
     s0: alongRoute ? _followNow.s : null, s1: alongRoute ? s1 : null };
 }
 function newFollowTarget(lat, lon, angle, s) {
-  const nowMs = performance.now();
+  const nowT = performance.now();
   if (s == null) s = null;
   const changed = !_followTarget || meter([_followTarget.lat, _followTarget.lon], [lat, lon]) > 0.5;
   _followTarget = { lat, lon, hoek: angle, s };
-  if (!_followNow) { _followNow = { lat, lon, hoek: angle, s }; _followSeg = null; _followLastFix = nowMs; return; }
+  if (!_followNow) { _followNow = { lat, lon, hoek: angle, s }; _followSeg = null; _followLastFix = nowT; return; }
   if (!changed) {
     if (!_followSeg && meter([_followNow.lat, _followNow.lon], [lat, lon]) > 0.5)
-      _followSeg = followSegment(lat, lon, s, nowMs, 600);
+      _followSeg = followSegment(lat, lon, s, nowT, 600);
     return;
   }
-  const dur = Math.max(400, Math.min(2000, _followLastFix ? nowMs - _followLastFix : 1000));
-  _followLastFix = nowMs;
+  const dur = Math.max(400, Math.min(2000, _followLastFix ? nowT - _followLastFix : 1000));
+  _followLastFix = nowT;
   if (meter([_followNow.lat, _followNow.lon], [lat, lon]) > 250) { _followNow.lat = lat; _followNow.lon = lon; _followNow.s = s; _followSeg = null; return; }
-  _followSeg = followSegment(lat, lon, s, nowMs, dur);
+  _followSeg = followSegment(lat, lon, s, nowT, dur);
 }
 let _ownZoomUntil = 0;
-function followMove(centre, zTarget, dotEl) {
+function followMove(center, zTarget, dotEl) {
   if (mapView._animatingZoom) return;
   const zNow = mapView.getZoom();
   if (_zoomMode === "auto" && Math.abs(zTarget - zNow) >= 0.15) {
@@ -2106,7 +2100,7 @@ function followMove(centre, zTarget, dotEl) {
     mapView.setZoomAround(L.latLng(dotEl), Math.round(zTarget * 20) / 20, { animate: true });
     return;
   }
-  mapView.setView(centre, zNow, { animate: false });
+  mapView.setView(center, zNow, { animate: false });
 }
 function startFollowAnim() {
   if (_followAnim != null) return;
@@ -2224,26 +2218,26 @@ function drawPts() {
   if (!ROT || !TRIP.geo || pts.length < 3 || TRIP.opWeg) return pts;
   const only = rotPassages().filter(p => !p.mini && p.c && p.ring && p.ring <= ROT_CIRCLE_MAX);
   if (!only.length) return pts;
-  const cum = TRIP.geo.cum, outbound = []; let i = 0, until = -1;
+  const cum = TRIP.geo.cum, out = []; let i = 0, until = -1;
   for (const p of only) {
     if (p.sIn <= until) continue;
     if (!rotSkew(p)) continue;
-    while (i < pts.length && cum[i] < p.sIn) outbound.push(pts[i++]);
+    while (i < pts.length && cum[i] < p.sIn) out.push(pts[i++]);
     const pIn = pointOpS(p.sIn), pOut = pointOpS(p.sUit);
     const kx = 111320 * Math.cos(p.c[0] * Math.PI / 180), ky = 111320;
     const angle = q => Math.atan2((q[0] - p.c[0]) * ky, (q[1] - p.c[1]) * kx);
     let a1 = angle(pIn), a2 = angle(pOut);
     while (a2 <= a1 + 0.2) a2 += 2 * Math.PI;
-    outbound.push(pIn);
+    out.push(pIn);
     for (let a = a1; a <= a2 + 1e-9; a += Math.PI / 12)
-      outbound.push([p.c[0] + Math.sin(a) * p.ring / ky, p.c[1] + Math.cos(a) * p.ring / kx]);
-    outbound.push([p.c[0] + Math.sin(a2) * p.ring / ky, p.c[1] + Math.cos(a2) * p.ring / kx]);
-    outbound.push(pOut);
+      out.push([p.c[0] + Math.sin(a) * p.ring / ky, p.c[1] + Math.cos(a) * p.ring / kx]);
+    out.push([p.c[0] + Math.sin(a2) * p.ring / ky, p.c[1] + Math.cos(a2) * p.ring / kx]);
+    out.push(pOut);
     while (i < pts.length && cum[i] <= p.sUit) i++;
     until = p.sUit;
   }
-  while (i < pts.length) outbound.push(pts[i++]);
-  return outbound;
+  while (i < pts.length) out.push(pts[i++]);
+  return out;
 }
 const BUS_BELOW = 66;
 function aheadPx() {
@@ -2277,10 +2271,10 @@ function setLaneWidth() {
 }
 function setTilt() {
   const v = $("kaartvlak"); if (!v || !mapView) return;
-  const enabled = !!followMode;
-  if (v.classList.contains("kantel") === enabled) return;
-  v.classList.toggle("kantel", enabled);
-  if (enabled) _tiltAngle = tiltTarget();
+  const on = !!followMode;
+  if (v.classList.contains("kantel") === on) return;
+  v.classList.toggle("kantel", on);
+  if (on) _tiltAngle = tiltTarget();
   setTiltTransform();
   mapView.invalidateSize({ animate: false });
 }
@@ -2290,23 +2284,23 @@ function tiltTarget() { return TILT_MIN + (TILT_MAX - TILT_MIN) * Math.min(1, Ma
 function setTiltTransform() {
   const v = $("kaartvlak"); if (!v) return;
   const h = $("kaart").clientHeight || 700;
-  const enabled = v.classList.contains("kantel");
-  v.style.transform = enabled ? `perspective(${Math.round(h * 1.7)}px) rotateX(${_tiltAngle.toFixed(1)}deg)` : "";
+  const on = v.classList.contains("kantel");
+  v.style.transform = on ? `perspective(${Math.round(h * 1.7)}px) rotateX(${_tiltAngle.toFixed(1)}deg)` : "";
 }
 function tiltStep(dt) {
   const v = $("kaartvlak"); if (!v || !v.classList.contains("kantel")) return false;
-  const goal = tiltTarget(), old = _tiltAngle;
-  _tiltAngle += (goal - _tiltAngle) * (1 - Math.exp(-dt / 2500));
-  if (Math.abs(goal - _tiltAngle) < 0.1) _tiltAngle = goal;
+  const target = tiltTarget(), old = _tiltAngle;
+  _tiltAngle += (target - _tiltAngle) * (1 - Math.exp(-dt / 2500));
+  if (Math.abs(target - _tiltAngle) < 0.1) _tiltAngle = target;
   if (Math.abs(_tiltAngle - old) > 0.02) setTiltTransform();
-  return _tiltAngle !== goal;
+  return _tiltAngle !== target;
 }
 function drawArrows() {
   if (!mapView || !TRIP || TRIP.enkelDoel || !TRIP.geo || !TRIP.pts || TRIP.pts.length < 3) return;
   if (arrowLayer) mapView.removeLayer(arrowLayer);
   arrowLayer = L.layerGroup().addTo(mapView);
-  const listItems = navList(0, 400);
-  for (const r of listItems) {
+  const list = navList(0, 400);
+  for (const r of list) {
     if (r.einde || r.at == null) continue;
     const s0 = Math.max(0, r.at - 35), s1 = Math.min(TRIP.geo.totaal, (r.rotonde && r.sUit != null ? r.sUit : r.at) + 16);
     const stem = [];
@@ -2314,10 +2308,10 @@ function drawArrows() {
     if (stem.length < 3) continue;
     const tip = stem[stem.length - 1], hk = course360(pointOpS(s1 - 5), tip);
     const top = pointFrom(tip[0], tip[1], hk, 13), l = pointFrom(tip[0], tip[1], hk - 90, 10), rr = pointFrom(tip[0], tip[1], hk + 90, 10);
-    const header = [l, top, rr];
+    const head = [l, top, rr];
     const randL = L.polyline(stem, { color: "#0b2a5b", opacity: .6, weight: 8, lineCap: "butt", lineJoin: "round", interactive: false }); randL._pijl = "rand";
     const st = L.polyline(stem, { color: "#fff", opacity: 1, weight: 4, lineCap: "butt", lineJoin: "round", interactive: false }); st._pijl = "steel";
-    const kp = L.polygon(header, { color: "#0b2a5b", weight: 2, opacity: .6, fillColor: "#fff", fillOpacity: 1, interactive: false }); kp._kop = { tip, hk };
+    const kp = L.polygon(head, { color: "#0b2a5b", weight: 2, opacity: .6, fillColor: "#fff", fillOpacity: 1, interactive: false }); kp._kop = { tip, hk };
     arrowLayer.addLayer(randL).addLayer(st).addLayer(kp);
   }
   setLaneWidth();
@@ -2414,7 +2408,7 @@ function navInstructionRaw(s, ver) {
       if (!ROT) {
         const sign0 = cross > 0 ? 1 : -1;
         const courseIn = Math.atan2(iy, ix) * 180 / Math.PI;
-        let sum = 0, count = 0, final = i, courseOut = Math.atan2(oy, ox) * 180 / Math.PI;
+        let sum = 0, count = 0, latest = i, courseOut = Math.atan2(oy, ox) * 180 / Math.PI;
         for (let k = i; k < pts.length - 1; k++) {
           const pa = xy(pts[k - 1]), pb = xy(pts[k]), pc = xy(pts[k + 1]);
           const vx = pb[0] - pa[0], vy = pb[1] - pa[1], wx = pc[0] - pb[0], wy = pc[1] - pb[1];
@@ -2423,12 +2417,12 @@ function navInstructionRaw(s, ver) {
           const cr = vx * wy - vy * wx;
           const a2 = Math.acos(Math.max(-1, Math.min(1, (vx * wx + vy * wy) / ((vnl || 1) * (wnl || 1))))) * 180 / Math.PI;
           if (a2 >= 12 && (cr > 0 ? 1 : -1) !== sign0) break;
-          if (a2 >= 12) { sum += a2; count++; final = k; courseOut = Math.atan2(wy, wx) * 180 / Math.PI; }
+          if (a2 >= 12) { sum += a2; count++; latest = k; courseOut = Math.atan2(wy, wx) * 180 / Math.PI; }
           if (cum[k] - cum[i] > 130) break;
         }
-        const arc = cum[final] - cum[i];
-        const radiusM = sum > 0 ? arc / (sum * Math.PI / 180) : 1e9;
-        if (count >= 2 && sum >= 60 && arc <= 130 && radiusM <= 45) {
+        const arc = cum[latest] - cum[i];
+        const radius = sum > 0 ? arc / (sum * Math.PI / 180) : 1e9;
+        if (count >= 2 && sum >= 60 && arc <= 130 && radius <= 45) {
           const netValue = ((courseOut - courseIn + 540) % 360) - 180;
           const side = Math.abs(netValue) < 30 ? "rechtdoor" : (netValue > 0 ? "links" : "rechts");
           return { rotonde: true, dist, kant: side };
@@ -2443,33 +2437,33 @@ function navInstructionRaw(s, ver) {
   return { rechtdoor: true };
 }
 function navList(s, max = 25) {
-  const outbound = []; let x = s;
-  for (let k = 0; k < 80 && outbound.length < max; k++) {
+  const out = []; let x = s;
+  for (let k = 0; k < 80 && out.length < max; k++) {
     const r = navInstruction(x, 1e9); if (!r) break;
-    if (r.rechtdoor || r.einde) { outbound.push({ einde: true, at: TRIP.geo.totaal }); break; }
-    const prev = outbound[outbound.length - 1];
-    if (!(prev && !prev.rotonde && !r.rotonde && prev.kant === r.kant && r.at - prev.at < 30)) outbound.push(r);
+    if (r.rechtdoor || r.einde) { out.push({ einde: true, at: TRIP.geo.totaal }); break; }
+    const prev = out[out.length - 1];
+    if (!(prev && !prev.rotonde && !r.rotonde && prev.kant === r.kant && r.at - prev.at < 30)) out.push(r);
     x = r.rotonde ? (r.sUit != null ? r.sUit + 2 : r.at + 60) : r.at + 5;
   }
-  return outbound;
+  return out;
 }
 function navIcon(i) {
   const st = 'fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
-  const header = (pts) => `<polygon points="${pts}" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`;
+  const head = (pts) => `<polygon points="${pts}" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`;
   let g = "";
   if (!i || i.einde) g = `<path d="M14 44 V6" ${st}/><path d="M14 8 H36 L31 15 L36 22 H14 Z" fill="#fff"/>`;
   else if (i.rotonde) {
     g = `<circle cx="24" cy="24" r="11" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="5"/><path d="M24 47 V35" ${st}/>`;
-    if (i.kant === "rechts") g += `<path d="M24 35 A11 11 0 0 0 35 24 H39" ${st}/>` + header("38,16.5 47,24 38,31.5");
-    else if (i.kant === "links") g += `<path d="M24 35 A11 11 0 1 0 13 24 H9" ${st}/>` + header("10,16.5 1,24 10,31.5");
-    else if (i.kant === "terug") g += `<path d="M24 35 A11 11 0 1 0 16.2 31.8 L16.2 37" ${st}/>` + header("9,37 16.2,46.5 23.4,37");
-    else g += `<path d="M24 35 A11 11 0 0 0 24 13 V11" ${st}/>` + header("16,11.5 24,1.5 32,11.5");
+    if (i.kant === "rechts") g += `<path d="M24 35 A11 11 0 0 0 35 24 H39" ${st}/>` + head("38,16.5 47,24 38,31.5");
+    else if (i.kant === "links") g += `<path d="M24 35 A11 11 0 1 0 13 24 H9" ${st}/>` + head("10,16.5 1,24 10,31.5");
+    else if (i.kant === "terug") g += `<path d="M24 35 A11 11 0 1 0 16.2 31.8 L16.2 37" ${st}/>` + head("9,37 16.2,46.5 23.4,37");
+    else g += `<path d="M24 35 A11 11 0 0 0 24 13 V11" ${st}/>` + head("16,11.5 24,1.5 32,11.5");
     if (i.nr) g += `<text x="24" y="28.5" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${i.nr}</text>`;
   } else if (i.kant === "links" || i.kant === "rechts") {
-    g = i.scherp ? `<path d="M16 46 V15 Q16 6 24 10 L33 24" ${st}/>` + header("40,20.5 39,35 26.4,28.9")
-                 : `<path d="M14 46 V26 Q14 14 26 14 H34" ${st}/>` + header("33,5 44,14 33,23");
+    g = i.scherp ? `<path d="M16 46 V15 Q16 6 24 10 L33 24" ${st}/>` + head("40,20.5 39,35 26.4,28.9")
+                 : `<path d="M14 46 V26 Q14 14 26 14 H34" ${st}/>` + head("33,5 44,14 33,23");
     if (i.kant === "links") g = `<g transform="translate(48 0) scale(-1 1)">${g}</g>`;
-  } else g = `<path d="M24 46 V12" ${st}/>` + header("15,13 24,2 33,13");
+  } else g = `<path d="M24 46 V12" ${st}/>` + head("15,13 24,2 33,13");
   return `<svg viewBox="0 0 48 48" aria-hidden="true">${g}</svg>`;
 }
 function navText(i) {
@@ -2499,8 +2493,8 @@ function setStreetNow() {
   let k = n;
   if (sp.scrollWidth > maxB) sp.textContent = k = k.replace(/steenweg\b/gi, "stwg.").replace(/straat\b/gi, "str.").replace(/laan\b/gi, "ln.");
   if (sp.scrollWidth > maxB) { const w = k.split(" "); if (w.length > 1) sp.textContent = w.slice(0, -1).map(x => /^[A-ZÀ-Ý]/.test(x) ? x[0] + "." : x).join(" ") + " " + w[w.length - 1]; }
-  const leftSide = el.clientWidth / 2 - sp.offsetWidth / 2;
-  sp.style.transform = leftSide < free ? `translateX(${Math.round(free - leftSide)}px)` : "";
+  const left = el.clientWidth / 2 - sp.offsetWidth / 2;
+  sp.style.transform = left < free ? `translateX(${Math.round(free - left)}px)` : "";
 }
 function nameOp(s) {
   let nameStr = "";
@@ -2543,8 +2537,8 @@ function updateNavBanner(s) {
   if ($("navlijst").classList.contains("aan")) fillNavList(s);
 }
 function fillNavList(s) {
-  const ul = $("navlijstul"), listItems = s == null ? [] : navList(s);
-  ul.innerHTML = listItems.map((i, k) => {
+  const ul = $("navlijstul"), list = s == null ? [] : navList(s);
+  ul.innerHTML = list.map((i, k) => {
     const str = navStreet(i).replace(/[<>&]/g, "");
     return `<li class="${k === 0 ? "eerst" : ""}"><span class="navico">${navIcon(i)}</span><div><span>${navText(i)}</span>${str ? `<small>${str}</small>` : ""}</div><b>${navDist(Math.max(0, i.at - s))}</b></li>`;
   }).join("") || `<li><div><span>Geen afslagen meer</span></div></li>`;
@@ -2555,8 +2549,8 @@ $("navlijstSluit").onclick = () => $("navlijst").classList.remove("aan");
 
 const _blockYmd = s => { const d = String(s || "").replace(/\D/g, ""); return d.length >= 8 ? d.slice(0, 8) : ""; };
 function blockActiveOp(o, day) {
-  const since = _blockYmd(o.van), until = _blockYmd(o.tot);
-  if (since && day && since > day) return false;
+  const from = _blockYmd(o.van), until = _blockYmd(o.tot);
+  if (from && day && from > day) return false;
   if (until && day && until < day) return false;
   return true;
 }
@@ -2564,14 +2558,14 @@ function fmtThat(ymd) { return ymd && ymd.length === 8 ? `${ymd.slice(6, 8)}/${y
 let _rwKey = null, _rwClose = false;
 function _rwHide() { const el = $("routewaar"); if (el) el.classList.remove("aan"); }
 function blockActiveForTrip(o, day, tripMin) {
-  const parseText = (s) => {
+  const parse = (s) => {
     const t = String(s || ""); const d = t.replace(/\D/g, "").slice(0, 8);
     if (d.length < 8) return null;
     const m = t.match(/[T ](\d{2}):(\d{2})/);
     return { d, min: m ? (+m[1] * 60 + +m[2]) : null };
   };
-  const since = parseText(o.van), until = parseText(o.tot);
-  if (since) { if (since.d > day) return false; if (since.d === day && since.min != null && tripMin != null && since.min > tripMin) return false; }
+  const from = parse(o.van), until = parse(o.tot);
+  if (from) { if (from.d > day) return false; if (from.d === day && from.min != null && tripMin != null && from.min > tripMin) return false; }
   if (until) { if (until.d < day) return false; if (until.d === day && until.min != null && tripMin != null && until.min < tripMin) return false; }
   return true;
 }
@@ -2639,30 +2633,30 @@ async function showDetour() {
   const d0 = String(row ? row[1] : "");
   if (!/^\d{3,}$/.test(d0)) { $("omlInhoud").innerHTML = `<p class="hint">Geen lijninfo voor deze rit.</p>`; return; }
   const ent = d0[0], internal = d0.slice(1);
-  let blockId = [], data = null;
+  let block = [], data = null;
   try {
     const r = await fetch(`/api/omleidingen?entiteit=${encodeURIComponent(ent)}&lijn=${encodeURIComponent(internal)}`, { credentials: "same-origin" });
     data = r.ok ? await r.json() : null;
-    blockId = (data && data.omleidingen) || [];
+    block = (data && data.omleidingen) || [];
   } catch { $("omlInhoud").innerHTML = `<p class="fout">Kon de omleidingen niet ophalen.</p>`; return; }
   const day = BLOCK_ID ? BLOCK_ID.dag : "";
-  const active = blockId.filter(o => blockActiveOp(o, day));
+  const active = block.filter(o => blockActiveOp(o, day));
   const classified = data && data.geclassificeerd;
-  const stopsRow = (list) => {
-    const see = new Set(), outbound = [];
-    for (const hh of list) { const n = (hh.naam || hh.nr || "").trim(); if (!n || see.has(n)) continue; see.add(n); outbound.push(n); }
-    return outbound;
+  const stopsRow = (items) => {
+    const see = new Set(), out = [];
+    for (const hh of items) { const n = (hh.naam || hh.nr || "").trim(); if (!n || see.has(n)) continue; see.add(n); out.push(n); }
+    return out;
   };
   const stopBlock = (o) => {
-    const entries = o.haltes || [];
-    if (!entries.length) return "";
+    const everything = o.haltes || [];
+    if (!everything.length) return "";
     if (!classified) {
-      const n = stopsRow(entries);
+      const n = stopsRow(everything);
       return n.length ? `<div class="omlhaltes betrokken"><span class="hl-lab">Betrokken haltes</span>${n.map(x => `<span class="hl-h">${esc(x)}</span>`).join("")}</div>` : "";
     }
     const road = h => h.soort ? h.soort === "weg" : h.opRoute;
-    const driven = stopsRow(entries.filter(road));
-    const ver = stopsRow(entries.filter(h => !road(h)));
+    const driven = stopsRow(everything.filter(road));
+    const ver = stopsRow(everything.filter(h => !road(h)));
     let b = "";
     if (driven.length) b += `<div class="omlhaltes geraakt"><span class="hl-lab">⛔ Geraakte haltes <span class="hl-sub">(mogelijk afgeschaft)</span></span>${driven.map(x => `<span class="hl-h">${esc(x)}</span>`).join("")}</div>`;
     if (ver.length) b += `<div class="omlhaltes vervang"><span class="hl-lab">➕ Vervang-/tijdelijke haltes</span>${ver.map(x => `<span class="hl-h">${esc(x)}</span>`).join("")}</div>`;
@@ -2682,8 +2676,8 @@ async function showDetour() {
   $("omlInhoud").innerHTML = h;
 }
 
-function menuOpen(viewMode) {
-  if (viewMode === "tref") {
+function menuOpen(mode) {
+  if (mode === "tref") {
     $("menuLijst").style.display = "";
     $("menuActies").style.display = "none";
   } else {
@@ -2754,10 +2748,10 @@ function showConn(i) {
   const h = TRIP && TRIP.halten[i]; if (!h) return;
   _connI = i; _connDetail = false;
   $("aanslTitel").textContent = "Aansluitingen · " + h.naam;
-  const final = i === TRIP.halten.length - 1;
+  const latest = i === TRIP.halten.length - 1;
   $("aanslKnoppen").innerHTML = `<button class="knop grijs" data-a="terug" hidden>Terug</button>` +
-    (final ? `<button class="knop" data-a="volg">Volgende rit</button>` : "") +
-    `<button class="knop${final ? " grijs" : ""}" data-a="pos">Positie hier</button>` +
+    (latest ? `<button class="knop" data-a="volg">Volgende rit</button>` : "") +
+    `<button class="knop${latest ? " grijs" : ""}" data-a="pos">Positie hier</button>` +
     `<button class="knop grijs" data-a="sluit">Sluiten</button>`;
   $("aanslInhoud").innerHTML = h.lat == null ? `<p class="hint">Deze halte heeft geen ligging, dus geen aansluitingen.</p>` : `<p class="hint">Laden…</p>`;
   $("aanslov").classList.add("aan");
@@ -2791,7 +2785,7 @@ async function tecPlanned(names, fromS, untilS) {
   const nameSet = new Set(names), mid = d0.getTime() / 1000;
   const idx = [...new Set(names.flatMap(n => _tecHL[n] || []))].slice(0, 40);
   const files = await Promise.all(idx.map(n => { if (!_tecLine.has(n)) _tecLine.set(n, tecLarge(`/tec/l/${n}.json`)); return _tecLine.get(n); }));
-  const outbound = [], see = new Set();
+  const out = [], see = new Set();
   for (const lj of files) {
     if (!lj) continue;
     for (const dr of (lj.directions || [])) for (const v of (dr.variants || [])) {
@@ -2807,11 +2801,11 @@ async function tecPlanned(names, fromS, untilS) {
         if (t < fromS || t > untilS) continue;
         const k = t + "|" + lj.short + "|" + v.head; if (see.has(k)) continue; see.add(k);
         const q = /Quai\s+(\S+)/i.exec(v.stops[si][0]);
-        outbound.push({ net: "tec", lijn: lj.short || "", kleur: lj.color || "e2001a", tekst: lj.text || "ffffff", best: v.head || "", tijd: t, vertraging: null, perron: q ? q[1].replace(/^0+(?=\d)/, "") : "", halte: v.stops[si][0].replace(/\s*-\s*Quai.*$/i, ""), afst: null, geschrapt: false, _v: v, _dm: dm, _si: si });
+        out.push({ net: "tec", lijn: lj.short || "", kleur: lj.color || "e2001a", tekst: lj.text || "ffffff", best: v.head || "", tijd: t, vertraging: null, perron: q ? q[1].replace(/^0+(?=\d)/, "") : "", halte: v.stops[si][0].replace(/\s*-\s*Quai.*$/i, ""), afst: null, geschrapt: false, _v: v, _dm: dm, _si: si });
       }
     }
   }
-  return outbound;
+  return out;
 }
 function tecTogether(scheduled, live) {
   const free = live.map(x => ({ ...x, gepl: x.tijd - (x.vertraging || 0) }));
@@ -2822,14 +2816,14 @@ function tecTogether(scheduled, live) {
   }
   return scheduled.length ? scheduled : live;
 }
-function backButton(enabled) { $("aanslKnoppen").querySelectorAll("button[data-a]").forEach(k => { const a = k.dataset.a; if (a !== "sluit") k.hidden = a === "terug" ? !enabled : enabled; }); }
+function backButton(on) { $("aanslKnoppen").querySelectorAll("button[data-a]").forEach(k => { const a = k.dataset.a; if (a !== "sluit") k.hidden = a === "terug" ? !on : on; }); }
 function backToList() { _connDetail = false; backButton(false); $("aanslInhoud").innerHTML = `<p class="hint">Laden…</p>`; loadConn(); }
 function closeConn() { $("aanslov").classList.remove("aan"); clearInterval(_connTimer); _connDetail = false; }
 
 const meterShort = (a, b, c, d) => Math.hypot((c - a) * 111320, (d - b) * 111320 * Math.cos(a * Math.PI / 180));
 const _lbCache = {};
 async function lineFiles(net) {
-  if (net === "delijn") { await baseUrl(); return LINE_FILES || {}; }
+  if (net === "delijn") { await loadBase(); return LINE_FILES || {}; }
   if (!_lbCache[net]) _lbCache[net] = fetch(`/${net}/lijn-bestanden.json`, { cache: "default" }).then(r => r.json()).catch(() => ({}));
   return _lbCache[net];
 }
@@ -2847,10 +2841,10 @@ async function searchTrip(x, h) {
   const planned = x.tijd - (x.vertraging || 0), win = x.net === "mivb" ? 360 : 180;
   if (x._v) { const tt = variantTimes(x._v, [String(Math.floor(x._dm / 60)).padStart(2, "0") + ":" + String(x._dm % 60).padStart(2, "0")]); return tt ? { v: x._v, tijden: tt, si: x._si, mid } : null; }
   const lb = await lineFiles(x.net);
-  let keyList = [];
-  if (x.net === "delijn") { const ent = (x.d0 || "")[0] || "", rest = (x.d0 || "").slice(1); keyList = [x.d0, ent + rest.padStart(3, "0"), ent + rest.replace(/^0+/, "").padStart(3, "0")]; }
-  else if (x.net === "mivb") keyList = [x.rid, x.lijn];
-  const idx = [...new Set(keyList.filter(k => k && lb[k]).flatMap(k => lb[k]))];
+  let keys = [];
+  if (x.net === "delijn") { const ent = (x.d0 || "")[0] || "", rest = (x.d0 || "").slice(1); keys = [x.d0, ent + rest.padStart(3, "0"), ent + rest.replace(/^0+/, "").padStart(3, "0")]; }
+  else if (x.net === "mivb") keys = [x.rid, x.lijn];
+  const idx = [...new Set(keys.filter(k => k && lb[k]).flatMap(k => lb[k]))];
   const files = await Promise.all(idx.map(n => netLineFile(x.net, n)));
   const best = (x.best || "").toLowerCase();
   let choice = null, score = Infinity;
@@ -2858,7 +2852,7 @@ async function searchTrip(x, h) {
     const st = v.stops || []; let si = -1, sd = 300;
     for (let i = 0; i < st.length - 1; i++) { const dd = meterShort(h.lat, h.lon, st[i][1], st[i][2]); if (dd < sd) { sd = dd; si = i; } }
     if (si < 0) continue;
-    const header = (v.head || "").toLowerCase(), headPenalty = best && header && !(header.includes(best) || best.includes(header)) ? 240 : 0;
+    const head = (v.head || "").toLowerCase(), headPenalty = best && head && !(head.includes(best) || best.includes(head)) ? 240 : 0;
     for (const dep of (v.deps || [])) {
       const tt = variantTimes(v, dep); if (!tt || tt[si] == null) continue;
       let dt = Math.abs(mid + tt[si] * 60 - planned); dt = Math.min(dt, Math.abs(mid + tt[si] * 60 - 86400 - planned));
@@ -2873,8 +2867,8 @@ async function showTrip(x) {
   const h = TRIP && TRIP.halten[_connI]; if (!h) return;
   _connDetail = true;
   const [bg, fg] = x.net === "delijn" && x.d0 && lineColor(x.d0) !== "#444" ? [lineColor(x.d0), lineText(x.d0)] : x.net === "delijn" ? ["#ffd800", "#000"] : ["#" + (x.kleur || "555"), "#" + (x.tekst || "fff")];
-  const header = `<div class="rit-kop"><span class="ab" style="display:inline-block;padding:3px 7px;border-radius:6px;font-weight:700;background:${bg};color:${fg}">${esc(x.rit || x.lijn)}</span><span class="rk-t">${esc(x.best || "")}</span></div>`;
-  $("aanslInhoud").innerHTML = header + `<p class="hint">Laden…</p>`;
+  const head = `<div class="rit-kop"><span class="ab" style="display:inline-block;padding:3px 7px;border-radius:6px;font-weight:700;background:${bg};color:${fg}">${esc(x.rit || x.lijn)}</span><span class="rk-t">${esc(x.best || "")}</span></div>`;
+  $("aanslInhoud").innerHTML = head + `<p class="hint">Laden…</p>`;
   backButton(true);
   const hhmm = s => { const t = new Date(s * 1000); return String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0"); };
   const nowS = Date.now() / 1000;
@@ -2897,8 +2891,8 @@ async function showTrip(x) {
     }
   } catch (e) { rows = null; }
   if (!_connDetail) return;
-  if (!rows || !rows.length) { $("aanslInhoud").innerHTML = header + `<p class="hint">De haltes van deze rit konden niet gevonden worden.</p>`; return; }
-  $("aanslInhoud").innerHTML = header + `<p class="hint">${esc(explain)}</p>` + rows.map(r =>
+  if (!rows || !rows.length) { $("aanslInhoud").innerHTML = head + `<p class="hint">De haltes van deze rit konden niet gevonden worden.</p>`; return; }
+  $("aanslInhoud").innerHTML = head + `<p class="hint">${esc(explain)}</p>` + rows.map(r =>
     `<div class="rit-h${r.hier ? " hier" : ""}${r.voorbij ? " voorbij" : ""}${r.weg ? " weg" : ""}"><span class="rt">${hhmm(r.tijd)}${r.vertraging && Math.abs(r.vertraging) >= 60 ? `<span class="vt">${r.vertraging > 0 ? "+" : ""}${Math.round(r.vertraging / 60)} min</span>` : ""}</span>` +
     `<span class="rn">${esc(r.naam)}</span><span class="rp">${r.perron ? (x.net === "nmbs" ? "spoor " : "perron ") + esc(r.perron) : ""}</span></div>`).join("");
   const here = $("aanslInhoud").querySelector(".rit-h.hier"); if (here) here.scrollIntoView({ block: "center" });
@@ -2925,14 +2919,14 @@ async function loadConn() {
   }
   const row = BLOCK_ID && BLOCK_ID.ritten ? BLOCK_ID.ritten[TRIP_I] : null;
   const own = x => x.net === "delijn" && row && x.d0 === String(row[1] || "") && (x.best || "").toLowerCase() === String(TRIP.naar || "").toLowerCase();
-  const listItems = (d.vertrek || []).filter(x => x.tijd >= arrTime - 60 && x.tijd <= arrTime + 3600 && !own(x)).slice(0, 40);
+  const list = (d.vertrek || []).filter(x => x.tijd >= arrTime - 60 && x.tijd <= arrTime + 3600 && !own(x)).slice(0, 40);
   const hhmm = s => { const t = new Date(s * 1000); return String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0"); };
   const kl = x => {
     if (x.net === "delijn" && x.d0) { const c = lineColor(x.d0); if (c !== "#444") return [c, lineText(x.d0)]; return ["#ffd800", "#000"]; }
     return ["#" + (x.kleur || "555"), "#" + (x.tekst || "fff")];
   };
-  _connList = listItems;
-  let html = listItems.map((x, k) => {
+  _connList = list;
+  let html = list.map((x, k) => {
     const margin = Math.round((x.tijd - arrTime) / 60), [bg, fg] = kl(x);
     const planned = x.tijd - (x.vertraging != null && Math.abs(x.vertraging) >= 60 ? x.vertraging : 0);
     const vt = x.vertraging != null && Math.abs(x.vertraging) >= 60 ? ` <span class="vt">${x.vertraging > 0 ? "+" : ""}${Math.round(x.vertraging / 60)}</span>` : "";
@@ -2943,11 +2937,11 @@ async function loadConn() {
       `<span class="an">${esc(x.best || (x.geschrapt ? "" : "richting onbekend"))}${x.geschrapt ? " · afgeschaft" : ""}<small>${esc(sub)}</small></span>` +
       `<span class="am"><b>${margin <= 0 ? "meteen" : margin + " min"}</b>na aankomst</span></div>`;
   }).join("");
-  if (!listItems.length) html = `<p class="hint">Geen vertrekken gevonden binnen een uur na je aankomst (${hhmm(arrTime)}).</p>`;
+  if (!list.length) html = `<p class="hint">Geen vertrekken gevonden binnen een uur na je aankomst (${hhmm(arrTime)}).</p>`;
   else html = `<p class="hint">Je komt hier aan rond ${hhmm(arrTime)}. Ververst elke 30 s.</p>` + html;
   const road = Object.keys(d.fouten || {}).map(k => NET_NAME[k] || k);
   if (road.length) html += `<p class="hint">Niet bereikbaar: ${esc(road.join(", "))}.</p>`;
-  if (listItems.length) html += `<p class="hint">Tik op een vertrek voor alle haltes van die rit.</p>`;
+  if (list.length) html += `<p class="hint">Tik op een vertrek voor alle haltes van die rit.</p>`;
   if (_connDetail) return;
   $("aanslInhoud").innerHTML = html;
 }
@@ -3030,7 +3024,7 @@ function flashPos() {
   if (simOn && s && s.lat != null) return [s.lat, s.lon];
   return lastPos || null;
 }
-function flashIcon(kl, contents) { return L.divIcon({ className: "fpmk", iconSize: [26, 26], iconAnchor: [13, 13], html: `<div class="${kl}">${contents}</div>` }); }
+function flashIcon(kl, content) { return L.divIcon({ className: "fpmk", iconSize: [26, 26], iconAnchor: [13, 13], html: `<div class="${kl}">${content}</div>` }); }
 function drawFlash(pos) {
   if (!mapView) return;
   if (_flashChoice === "uit") { if (_flashLayer) { mapView.removeLayer(_flashLayer); _flashLayer = null; } return; }
@@ -3049,9 +3043,9 @@ function drawFlash(pos) {
 let _flashMk = {}, _flashCut = null;
 function markFlash(k) {
   if (k === _flashCut) return;
-  const apply = (key, enabled) => { const el = key && _flashMk[key] && _flashMk[key].getElement(); if (!el) return;
-    el.classList.toggle("knipt", enabled); const d = el.firstElementChild; if (d) d.classList.toggle("knip", enabled); };
-  apply(_flashCut, false); apply(k, true); _flashCut = k;
+  const assign = (key, on) => { const el = key && _flashMk[key] && _flashMk[key].getElement(); if (!el) return;
+    el.classList.toggle("knipt", on); const d = el.firstElementChild; if (d) d.classList.toggle("knip", on); };
+  assign(_flashCut, false); assign(k, true); _flashCut = k;
 }
 function angleDiff(a, b) { const d = Math.abs(((a - b) % 360 + 360) % 360); return d > 180 ? 360 - d : d; }
 let _flashKey = null, _flashToo = false;
@@ -3063,12 +3057,12 @@ function beepAC() {
   return _beepAC;
 }
 ["pointerdown", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, beepAC, { passive: true }));
-function beep(present, test) {
+function beep(display, test) {
   if (_beepChoice === "uit" && !test) return;
   const ac = beepAC(); if (!ac) return;
   try {
     let t = ac.currentTime + 0.02;
-    for (const [f, d] of present) {
+    for (const [f, d] of display) {
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.03);
@@ -3092,18 +3086,18 @@ function flashAttention(keyName, max, tc) {
   _flashToo = too;
   if (!keyName) rand.classList.remove("nieuw");
 }
-function showFlashNotice(titleText, sub, max, tc) {
-  const m = $("meldFlits"); const enabled = !!titleText;
-  flashAttention(enabled ? titleText.replace(/ (over|nu)\b.*$/, "") + "|" + (max || "") : null, max, tc);
-  m.classList.toggle("tc", !!tc); $("rij").classList.toggle("tcaan", !!(enabled && tc));
+function showFlashNotice(title, sub, max, tc) {
+  const m = $("meldFlits"); const on = !!title;
+  flashAttention(on ? title.replace(/ (over|nu)\b.*$/, "") + "|" + (max || "") : null, max, tc);
+  m.classList.toggle("tc", !!tc); $("rij").classList.toggle("tcaan", !!(on && tc));
   if (tc) {
     $("tcVul").style.height = Math.round(Math.max(0, Math.min(1, tc.deel)) * 100) + "%";
     const too = tc.max && tc.gem != null && tc.gem > tc.max;
     $("tcInfo").innerHTML = (tc.gem != null ? `Gemiddeld <b class="${too ? "te" : ""}">${tc.gem}</b> km/u` : "Gemiddeld –")
       + (tc.rest != null ? ` · einde over ${kmText(tc.rest)}` : "");
   }
-  if (enabled) { $("meldFlitsT").textContent = titleText; $("meldFlitsS").textContent = sub ? " " + sub : ""; $("meldFlitsMax").textContent = max ? String(max) : ""; }
-  m.classList.toggle("aan", enabled);
+  if (on) { $("meldFlitsT").textContent = title; $("meldFlitsS").textContent = sub ? " " + sub : ""; $("meldFlitsMax").textContent = max ? String(max) : ""; }
+  m.classList.toggle("aan", on);
 }
 function flashCheck() {
   if (_flashChoice === "uit") { showFlashNotice(null); if (_flashLayer && mapView) { mapView.removeLayer(_flashLayer); _flashLayer = null; } return; }
@@ -3211,7 +3205,7 @@ $("kaartStijl").value = _mapStyle;
 $("kaartStijl").onchange = () => {
   _mapStyle = $("kaartStijl").value;
   try { localStorage.setItem("lk-boord-kaartstijl", _mapStyle); } catch {}
-  if (mapView) { if (_tiles) mapView.removeLayer(_tiles); _tiles = tiles().addTo(mapView); }
+  if (mapView) { if (_tiles) mapView.removeLayer(_tiles); _tiles = tileLayer().addTo(mapView); }
 };
 $("dimBalk").oninput = () => {
   const m = dark ? "donker" : "licht";
@@ -3300,15 +3294,15 @@ function freeReversed(r) {
   return { naam: r.naam, haltes: h, pts: r.pts.slice().reverse(), km: r.km, geenHaltes: r.geenHaltes };
 }
 async function startFreeTrip(route) {
-  const n = Math.ceil(nowMs());
+  const n = Math.ceil(nowT());
   const wd = new Date().getDay() || 7;
-  const durMin = r => r.haltes.reduce((s, h) => s + (h[3] || 0), 0);
-  const rowEl = (r, keyName, label, t) => ["", label, r.haltes[0][0], r.haltes[r.haltes.length - 1][0], _fmtMin(t % 1440), _fmtMin((t + durMin(r)) % 1440), [wd], r.km || 0, keyName];
+  const duration = r => r.haltes.reduce((s, h) => s + (h[3] || 0), 0);
+  const rowEl = (r, keyName, label, t) => ["", label, r.haltes[0][0], r.haltes[r.haltes.length - 1][0], _fmtMin(t % 1440), _fmtMin((t + duration(r)) % 1440), [wd], r.km || 0, keyName];
   let routes, trips;
   if (route.pendel) {
-    const out = route, back = route.terug || freeReversed(route);
-    routes = { heen: { haltes: out.haltes, pts: out.pts }, terug: { haltes: back.haltes, pts: back.pts } };
-    trips = [rowEl(out, "heen", "H", n), rowEl(back, "terug", "T", n + durMin(out))];
+    const outbound = route, back = route.terug || freeReversed(route);
+    routes = { heen: { haltes: outbound.haltes, pts: outbound.pts }, terug: { haltes: back.haltes, pts: back.pts } };
+    trips = [rowEl(outbound, "heen", "H", n), rowEl(back, "terug", "T", n + duration(outbound))];
   } else {
     routes = { vrij: { haltes: route.haltes, pts: route.pts } };
     trips = [rowEl(route, "vrij", "", n)];
@@ -3359,8 +3353,8 @@ function freeOutSaved(o) {
   const route = freeOutGpx(o.gpx); route.naam = o.naam; route.info = o.info || "";
   if (o.pendel) {
     route.pendel = true; if (o.gpxTerug) { route.terug = freeOutGpx(o.gpxTerug); route.terug.naam = o.naam; }
-    const rename = (r, initial, latest) => { if (!r) return; const h = r.haltes;
-      if (h[0][0] === "Start") h[0][0] = initial; if (h[h.length - 1][0] === "Einde") h[h.length - 1][0] = latest; };
+    const rename = (r, earliest, last) => { if (!r) return; const h = r.haltes;
+      if (h[0][0] === "Start") h[0][0] = earliest; if (h[h.length - 1][0] === "Einde") h[h.length - 1][0] = last; };
     rename(route, "Beginpunt", "Keerpunt"); rename(route.terug, "Keerpunt", "Beginpunt");
   }
   return route;
@@ -3396,9 +3390,9 @@ try {
 let OWN_NETWORKS = [];
 const _ownProj = {};
 function ownFillDays() {
-  const sel = $("eigdag"); const nowMs = new Date(); const opts = [];
+  const sel = $("eigdag"); const nowT = new Date(); const opts = [];
   for (let i = -1; i < 7; i++) {
-    const d = new Date(nowMs.getFullYear(), nowMs.getMonth(), nowMs.getDate() + i);
+    const d = new Date(nowT.getFullYear(), nowT.getMonth(), nowT.getDate() + i);
     const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
     opts.push(`<option value="${ymd}">${esc(dayLabel(ymd))}</option>`);
   }
@@ -3415,10 +3409,10 @@ async function ownFillBlocks() {
       _ownProj[id] = (r.net.projectie && r.net.projectie.omlopen) || {};
     }
     const wd = new Date(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8)).getDay() || 7;
-    const blockId = Object.keys(_ownProj[id]).filter(k => (_ownProj[id][k] || []).some(r => Array.isArray(r[6]) && r[6].includes(wd)))
+    const block = Object.keys(_ownProj[id]).filter(k => (_ownProj[id][k] || []).some(r => Array.isArray(r[6]) && r[6].includes(wd)))
       .sort((a, b) => a.localeCompare(b, "nl", { numeric: true }));
-    sel.innerHTML = blockId.length ? blockId.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join("") : `<option value="">Geen omlopen op deze dag</option>`;
-    try { const v = localStorage.getItem("eigoml/" + id); if (v && blockId.includes(v)) sel.value = v; } catch {}
+    sel.innerHTML = block.length ? block.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join("") : `<option value="">Geen omlopen op deze dag</option>`;
+    try { const v = localStorage.getItem("eigoml/" + id); if (v && block.includes(v)) sel.value = v; } catch {}
   } catch { $("zoekfout").textContent = "Kon de omlopen niet laden."; }
 }
 async function ownInit() {
@@ -3485,7 +3479,7 @@ async function ownInit() {
     if (ownId) { const p = new URLSearchParams(location.search); await startOwnBlock(ownId, (p.get("omloop") || "").trim(), (p.get("dag") || "").trim()); return; }
   } catch {}
   try {
-    await baseUrl();
+    await loadBase();
     SERVER_FEED = await serverFeed();
     if (!LOADED_FEED || (SERVER_FEED && SERVER_FEED !== LOADED_FEED)) await refreshData(true);
     fillDays(); showVersion();

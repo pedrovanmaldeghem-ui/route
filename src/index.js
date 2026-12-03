@@ -7,11 +7,11 @@ const SECRET_NAMES = ["AUTH_SECRET", "ADMIN_WACHTWOORD"];
 let secretCache = null, secretTime = 0;
 async function withSecrets(env) {
   if (SECRET_NAMES.every((n) => env[n])) return env;
-  const nowMs = Date.now();
-  if (!secretCache || nowMs - secretTime > 60000) {
+  const nowT = Date.now();
+  if (!secretCache || nowT - secretTime > 60000) {
     const pairs = await Promise.all(SECRET_NAMES.map(async (n) => { try { return [n, await env.EIGENNET.get(n)]; } catch { return [n, null]; } }));
     secretCache = Object.fromEntries(pairs.filter(([, v]) => v));
-    secretTime = nowMs;
+    secretTime = nowT;
   }
   const out = { ...env };
   for (const n of SECRET_NAMES) if (!out[n] && secretCache[n]) out[n] = secretCache[n];
