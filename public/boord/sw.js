@@ -1,5 +1,5 @@
 const CACHE = "buspilot-eigen-v2";
-const SCHIL = [
+const SHELL = [
   "./",
   "manifest.json",
   "modus.js",
@@ -13,7 +13,7 @@ const SCHIL = [
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await Promise.allSettled(SCHIL.map(u => c.add(new Request(u, { cache: "reload" }))));
+    await Promise.allSettled(SHELL.map(u => c.add(new Request(u, { cache: "reload" }))));
     self.skipWaiting();
   })());
 });

@@ -1,21 +1,21 @@
-export function d1Aan(env) { return !!(env && env.DB); }
-let _eigenposKlaar = false;
-const EIGENPOS_DDL =
+export function d1On(env) { return !!(env && env.DB); }
+let _ownPosReady = false;
+const OWN_POS_DDL =
   `CREATE TABLE IF NOT EXISTS eigenpos (
     net TEXT NOT NULL, busnr TEXT NOT NULL, type TEXT,
     lat REAL, lon REAL, hoek REAL,
     omloop TEXT, rit TEXT, lijn TEXT, bestemming TEXT, tijd INTEGER, vertraging INTEGER,
     PRIMARY KEY (net, busnr)
   ) WITHOUT ROWID`;
-async function eigenposKlaar(env) {
-  if (_eigenposKlaar) return;
-  await env.DB.prepare(EIGENPOS_DDL).run();
+async function ownPosReady(env) {
+  if (_ownPosReady) return;
+  await env.DB.prepare(OWN_POS_DDL).run();
   try { await env.DB.prepare(`ALTER TABLE eigenpos ADD COLUMN vertraging INTEGER`).run(); } catch { }
-  _eigenposKlaar = true;
+  _ownPosReady = true;
 }
-export async function d1ZetEigenpos(env, p) {
-  if (!d1Aan(env)) return false;
-  await eigenposKlaar(env);
+export async function d1SetOwnPos(env, p) {
+  if (!d1On(env)) return false;
+  await ownPosReady(env);
   await env.DB.prepare(
     `INSERT OR REPLACE INTO eigenpos (net,busnr,type,lat,lon,hoek,omloop,rit,lijn,bestemming,tijd,vertraging) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`
   ).bind(
@@ -25,12 +25,12 @@ export async function d1ZetEigenpos(env, p) {
   ).run();
   return true;
 }
-export async function d1LeesEigenpos(env, net, versMs = 180000) {
-  if (!d1Aan(env)) return [];
-  await eigenposKlaar(env);
-  const grens = Date.now() - versMs;
+export async function d1ReadOwnPos(env, net, freshMs = 180000) {
+  if (!d1On(env)) return [];
+  await ownPosReady(env);
+  const limit = Date.now() - freshMs;
   const r = await env.DB.prepare(
     `SELECT busnr,type,lat,lon,hoek,omloop,rit,lijn,bestemming,tijd,vertraging FROM eigenpos WHERE net=? AND tijd>? ORDER BY busnr`
-  ).bind(net, grens).all();
+  ).bind(net, limit).all();
   return (r && r.results) || [];
 }

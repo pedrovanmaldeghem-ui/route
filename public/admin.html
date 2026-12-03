@@ -66,7 +66,7 @@ async function api(body) {
   if (!r.ok) throw new Error(d.fout || ("fout " + r.status));
   return d;
 }
-async function laad() {
+async function load() {
   const { users } = await api({ actie: "lijst" });
   $("info").textContent = `${users.length} account(s), ${users.filter((u) => u.status === "pending").length} wachten op goedkeuring.`;
   const cb = (u, k, t) => `<label style="white-space:nowrap;margin-right:8px"><input type="checkbox" data-recht="${k}" data-email="${esc(u.email)}"${u.rechten && u.rechten[k] ? " checked" : ""}> ${t}</label>`;
@@ -80,7 +80,7 @@ async function laad() {
 $("tabel").addEventListener("click", async (e) => {
   const b = e.target.closest("button[data-a]"); if (!b) return;
   if (b.dataset.a === "delete" && !confirm(`Account ${b.dataset.email} verwijderen?`)) return;
-  try { await api({ actie: b.dataset.a, email: b.dataset.email }); await laad(); } catch (er) { alert(er.message); }
+  try { await api({ actie: b.dataset.a, email: b.dataset.email }); await load(); } catch (er) { alert(er.message); }
 });
 $("tabel").addEventListener("change", async (e) => {
   const c = e.target.closest("input[data-recht]"); if (!c) return;
@@ -88,7 +88,7 @@ $("tabel").addEventListener("change", async (e) => {
 });
 $("open").onclick = async () => {
   pw = $("pw").value; $("fout").textContent = "";
-  try { await laad(); $("aanmeld").hidden = true; $("paneel").hidden = false; } catch (e) { $("fout").textContent = e.message; }
+  try { await load(); $("aanmeld").hidden = true; $("paneel").hidden = false; } catch (e) { $("fout").textContent = e.message; }
 };
 $("pw").addEventListener("keydown", (e) => { if (e.key === "Enter") $("open").click(); });
 $("laadin").onclick = async () => {
