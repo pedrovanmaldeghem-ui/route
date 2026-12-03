@@ -2615,6 +2615,21 @@ let ROT = null, _rotBezig = false, _rotVoor = null, _rotRit = [];
 // vaak ovaal of hoekig (bv. Sint-Annaplein in Gent), en een cirkel met de grootste straal loopt dan
 // dwars over gebouwen naast de weg.
 const ROT_CIRKEL_MAX = 30;
+// Wijkt de lijn bij deze rotondedoorgang echt af? Ja als ze er als lus naast loopt (verder dan de ring
+// + 8 m van het middelpunt) of dwars over het middeneiland snijdt (dichter dan de halve ring). Een lijn
+// die al over de ring zelf ligt (bv. een eigen route via "Volg de weg") laten we ongemoeid.
+// sIn..sUit omvat ook de aanloop (tot ~30 m buiten de ring); we kijken enkel naar het stuk tussen het
+// eerste en het laatste punt dat op de ring ligt (binnen ring + 5 m).
+function rotScheef(p) {
+  const ds = [];
+  for (let s = p.sIn; s <= p.sUit; s += 2) ds.push(meter(p.c, puntOpS(s)));
+  const a = ds.findIndex(d => d <= p.ring + 5);
+  if (a < 0) return true;               // komt nooit echt op de ring: lus ernaast
+  let b = ds.length - 1; while (ds[b] > p.ring + 5) b--;
+  let dMin = Infinity, dMax = 0;
+  for (let k = a; k <= b; k++) { dMin = Math.min(dMin, ds[k]); dMax = Math.max(dMax, ds[k]); }
+  return dMax > p.ring + 8 || dMin < p.ring * 0.5;
+}
 function tekenPts() {
   const pts = RIT.pts;
   if (!ROT || !RIT.geo || pts.length < 3 || RIT.opWeg) return pts;
@@ -2623,6 +2638,7 @@ function tekenPts() {
   const cum = RIT.geo.cum, uit = []; let i = 0, tot = -1;
   for (const p of pas) {
     if (p.sIn <= tot) continue;
+    if (!rotScheef(p)) continue;   // ligt de lijn al netjes over de rotonde, dan niets vervangen
     while (i < pts.length && cum[i] < p.sIn) uit.push(pts[i++]);
     const pIn = puntOpS(p.sIn), pUit = puntOpS(p.sUit);
     const kx = 111320 * Math.cos(p.c[0] * Math.PI / 180), ky = 111320;
