@@ -63,9 +63,10 @@ body.donker .goed{color:#b6f0bd}
 #rij{display:none}
 #rij.aan{display:flex}
 #kop{color:#fff; padding:calc(8px + var(--sat)) 10px 10px; transition:background .3s}
-/* iPhone (Safari 26): vaste, effen strook achter de statusbalk. Safari neemt de kleur van een vaste balk bovenaan
-   over voor de statusbalk, in plaats van er een wazige witte rand over te leggen. Kleur volgt de kop (zetStatusKleur). */
-#statusstrook{position:fixed; top:0; left:0; right:0; height:var(--sat); background:#fff; z-index:1000; pointer-events:none; transition:background .3s}
+/* iPhone (Safari 26): Safari kleurt de statusbalk met de achtergrond van een vaste (fixed/sticky) balk die
+   bovenaan het midden van het scherm raakt; anders neemt hij de pagina-achtergrond en legt hij er een wazige rand over.
+   Daarom is de kop zelf sticky: zo neemt de statusbalk altijd de kleur van de kop over (groen/oranje/blauw/wit). */
+#kop{position:sticky; top:0; z-index:1000; transition:none}
 #kop.groen{background:var(--groen)} #kop.oranje{background:var(--oranje)} #kop.blauw{background:var(--blauw)}
 /* Op tijd = wit (geen groen). Donkere tekst + aangepaste balk zodat alles leesbaar blijft. */
 #kop.wit{background:#fff; color:#111}
@@ -543,7 +544,6 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
 </script>
 </head>
 <body>
-<div id="statusstrook" aria-hidden="true"></div>
 
 <!-- Opstart -->
 <section id="setup" class="scherm aan">
@@ -1219,7 +1219,6 @@ function zetStatusKleur() {
     : ({ groen: "#2e7d32", oranje: "#e8820c", blauw: "#1565c0", wit: dk ? "#1b2027" : "#ffffff" }[_kopKlasse] || "#2e7d32");
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = tc;
   // iPhone: Safari 26 negeert theme-color en kleurt de statusbalk volgens een vaste balk bovenaan en de pagina-achtergrond.
-  const ss = $("statusstrook"); if (ss) ss.style.background = tc;
   document.documentElement.style.backgroundColor = tc;
 }
 function toon(id) {
