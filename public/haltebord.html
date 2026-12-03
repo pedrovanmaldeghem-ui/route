@@ -57,7 +57,6 @@ const DAGNAAM = ["", "ma", "di", "wo", "do", "vr", "za", "zo"];
 function dagenLabel(ds) {
   const a = [...new Set((ds || []).map(Number).filter(d => d >= 1 && d <= 7))].sort((x, y) => x - y);
   if (!a.length) return "";
-  // aaneensluitende reeksen samentrekken (ma-vr), anders opsommen
   const groepen = []; let i = 0;
   while (i < a.length) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; groepen.push(j > i ? `${DAGNAAM[a[i]]}-${DAGNAAM[a[j]]}` : DAGNAAM[a[i]]); i = j + 1; }
   return groepen.join(", ");
@@ -69,14 +68,11 @@ async function laadNet() {
   if (r.fout) throw new Error(r.fout);
   return r.net;
 }
-// Alle unieke haltenamen van het net (uit de routes), gesorteerd.
 function alleHaltes(proj) {
   const set = new Map();
   for (const rt of Object.values(proj.routes || {})) for (const h of (rt.haltes || [])) if (h[0]) set.set(_norm(h[0]), h[0]);
   return [...set.values()].sort((a, b) => a.localeCompare(b, "nl"));
 }
-// Doorkomsten aan één halte: per rit het passeeruur berekenen. Terminus (laatste halte) slaan we over:
-// een haltebord toont vertrekken, niet de eindaankomst.
 function doorkomsten(proj, halteNaam) {
   const hn = _norm(halteNaam), out = [];
   for (const [label, rits] of Object.entries(proj.omlopen || {})) {
@@ -91,7 +87,6 @@ function doorkomsten(proj, halteNaam) {
   }
   return out;
 }
-// Live posities van het net ophalen (voor de aangepaste aftelling aan de halte).
 async function haalLive() {
   try {
     const r = await (await fetch("/api/eigenpos", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actie: "lees", net: NETID }) })).json();
@@ -99,7 +94,6 @@ async function haalLive() {
   } catch { return []; }
 }
 function liveUrl() {
-  // Schone absolute URL (zonder eventuele tk/overige parameters) zodat de QR enkel de live-link bevat.
   return location.origin + location.pathname + "?net=" + encodeURIComponent(NETID) + "&h=" + encodeURIComponent(halteKanoniek()) + "&live=1";
 }
 let _halteKan = null;
@@ -110,7 +104,6 @@ function render() {
   const proj = NET.projectie || {};
   if (!proj.omlopen || !proj.routes) { $("root").innerHTML = `<h1>${esc(NET.naam || "Haltebord")}</h1><p class="muted">Dit net heeft nog geen routes. Open het in de net-bouwer en klik Bewaren.</p>`; return; }
   if (!HALTE) return renderIndex(proj);
-  // kanonieke naam bepalen (zoals in de data)
   const hs = alleHaltes(proj); _halteKan = hs.find(n => _norm(n) === _norm(HALTE)) || HALTE;
   return LIVE ? renderLive(proj) : renderBord(proj);
 }
@@ -118,14 +111,13 @@ function render() {
 function renderIndex(proj) {
   const hs = alleHaltes(proj);
   document.title = `Halteborden · ${NET.naam || ""}`.trim();
-  $("root").innerHTML = `<h1>Halteborden — ${esc(NET.naam || "")}</h1>` +
+  $("root").innerHTML = `<h1>Halteborden - ${esc(NET.naam || "")}</h1>` +
     `<p class="muted">Kies een halte. Je krijgt een printbaar bord met de uren en een QR-code naar de live doorkomsten.</p>` +
-    (NET.publiek === false ? `<p class="muted">⚠ "Publiek haltebord" staat nog uit voor dit net — de QR werkt dan enkel voor ingelogde gebruikers. Zet het aan in de net-bouwer.</p>` : "") +
+    (NET.publiek === false ? `<p class="muted">⚠ "Publiek haltebord" staat nog uit voor dit net - de QR werkt dan enkel voor ingelogde gebruikers. Zet het aan in de net-bouwer.</p>` : "") +
     `<div class="haltelijst">${hs.map(n => `<a href="?net=${encodeURIComponent(NETID)}&h=${encodeURIComponent(n)}">${esc(n)}</a>`).join("")}</div>`;
 }
 
 function groepeer(dk) {
-  // per (lijn → bestemming) en daarbinnen per dagengroep de gesorteerde uren
   const map = new Map();
   for (const d of dk) {
     const k = d.lijn + "||" + d.bestemming;
@@ -173,8 +165,6 @@ let _liveTimer = null;
 function renderLive(proj) {
   document.title = `Live · ${halteKanoniek()}`;
   const teken = async () => {
-    // Live bussen: koppel een rijdende bus (zelfde omloop + rit) aan de geplande doorkomst, en pas
-    // de verwachte tijd aan met de gemelde vertraging.
     const buses = await haalLive();
     const liveMap = new Map();
     for (const b of buses) {

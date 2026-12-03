@@ -8,8 +8,6 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
 <link rel="manifest" href="manifest.json">
 <script>
-// Link naar één route (?route=…): het manifest laat die route openen als je de pagina op het beginscherm
-// zet. Zo opent het icoon meteen die route, als app zonder adresbalk.
 try { const r = new URLSearchParams(location.search).get("route"); if (r) document.querySelector('link[rel="manifest"]').href = "manifest.json?route=" + encodeURIComponent(r); } catch {}
 </script>
 <meta name="theme-color" content="#2e7d32">
@@ -29,7 +27,6 @@ try { const r = new URLSearchParams(location.search).get("route"); if (r) docume
 html,body{margin:0;height:100%;background:#fff;color:#15181d;
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 body{display:flex;flex-direction:column;overflow:hidden}
-/* iPhone (Safari 26): pagina zelf niet laten scrollen, anders schuift de kop onder de wazige statusbalk */
 html,body{height:100dvh;overflow:hidden;overscroll-behavior:none}
 button{font-family:inherit}
 .knop{background:#f2f4f7; color:#15181d; border:1px solid #d0d5dd; border-radius:8px;
@@ -39,7 +36,6 @@ button{font-family:inherit}
 .scherm{flex:1; min-height:0; display:none; flex-direction:column}
 .scherm.aan{display:flex}
 
-/* ---------- Opstart ---------- */
 #setup{padding:calc(18px + var(--sat)) 18px 18px; gap:14px; overflow:auto}
 #setup h1{font-size:20px; margin:4px 0 2px}
 #setup .sub{color:#5a626e; font-size:14px; margin:0 0 6px}
@@ -59,31 +55,21 @@ select,input[type=search]{background:#fff; color:#15181d; border:1px solid #d0d5
 .goed{color:#1b7a34; font-size:14px; font-weight:600}
 body.donker .goed{color:#b6f0bd}
 
-/* ---------- Rijscherm ---------- */
 #rij{display:none}
 #rij.aan{display:flex}
 #kop{color:#fff; padding:calc(8px + var(--sat)) 10px 10px; transition:background .3s}
-/* iPhone (Safari 26): Safari kleurt de statusbalk met de achtergrond van een vaste (fixed/sticky) balk die
-   bovenaan het midden van het scherm raakt; anders neemt hij de pagina-achtergrond en legt hij er een wazige rand over.
-   Daarom is de kop zelf sticky: zo neemt de statusbalk altijd de kleur van de kop over (groen/oranje/blauw/wit). */
 #kop{position:sticky; top:0; z-index:1000; transition:none}
 #kop.groen{background:var(--groen)} #kop.oranje{background:var(--oranje)} #kop.blauw{background:var(--blauw)}
-/* Op tijd = wit (geen groen). Donkere tekst + aangepaste balk zodat alles leesbaar blijft. */
 #kop.wit{background:#fff; color:#111}
 #kop.wit .balk{background:rgba(0,0,0,.14)}
 #kop.wit .balk .vul{background:rgba(0,0,0,.32)}
 #kop.wit .balk .knop-pos{background:#111; box-shadow:0 1px 3px rgba(0,0,0,.3)}
 #kop.wit .balk .eind{background:rgba(0,0,0,.45)}
 #kop.wit .box{border-color:rgba(0,0,0,.55)}
-/* Kop: links de afwijking, in het MIDDEN de klok, rechts de badges. De twee zijkolommen krijgen
-   gelijke breedte (flex:1 1 0) zodat de klok exact in het midden van het scherm staat, ongeacht hoe
-   breed de afwijking of de badges zijn. */
 .kopboven{display:flex; align-items:center; gap:8px; font-weight:700}
 .afw{font-size:34px; line-height:1; min-width:84px; flex:1 1 0}
 .afw small{display:block; font-size:11px; font-weight:600; opacity:.85; letter-spacing:.03em}
-/* Enkel het uur (klok) extra groot — de rest blijft rustig zoals ervoor. */
 .klokgroot{font-size:40px; display:flex; align-items:center; justify-content:center; gap:8px; flex:0 0 auto}
-/* Wachten aan een halte: aftelklok in een kader met een geel pauze-icoon, zodat meteen duidelijk is dat je moet wachten. */
 .klokgroot.wacht{border:3px solid currentColor; border-radius:12px; padding:0 12px 0 6px; line-height:1.15; background:rgba(0,0,0,.18)}
 #kop.wit .klokgroot.wacht{background:rgba(0,0,0,.06)}
 #klokhand{display:inline-flex; align-items:center}
@@ -101,10 +87,6 @@ body.donker .goed{color:#b6f0bd}
 .balk .knop-pos{position:absolute; top:50%; width:18px; height:18px; border-radius:50%; background:#fff; transition:left 1s linear;
   transform:translate(-50%,-50%); box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .balk .eind{position:absolute; top:50%; width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.7); transform:translate(-50%,-50%)}
-/* De huidige halte: enige weergave, bovenaan, groot (23 px) — zichtbaar bij Halten én Kaart. */
-/* De balk met de huidige halte krijgt exact dezelfde timeline-opmaak als een rij in de lijst eronder:
-   het streepje (border-left) en het bolletje (::before) vóór het uur, en een even brede uur-kolom. */
-/* Statusmeldingen bovenaan het rijscherm: offline (grijs, informatief) en GPS-probleem (rood, met oplossing). */
 #meldingen{display:flex; flex-direction:column}
 .smeld{display:none; align-items:flex-start; gap:12px; padding:10px 14px; border-bottom:1px solid #d0d5dd; font-size:15px; line-height:1.35}
 .smeld.aan{display:flex}
@@ -119,14 +101,12 @@ body.donker .goed{color:#b6f0bd}
 #rij.donker .smeld.rood{background:#3a1717; color:var(--tekst); border-color:#6b2a2a}
 #rij.donker .smeld.rood b,#rij.donker .smeld.rood > .ic{color:#ff8a80}
 #rij.donker .smeld .knop{background:transparent; color:#6ab0e0; border-color:#6ab0e0}
-/* Flitspalen (OpenStreetMap): melding bij het naderen + icoontjes op de kaart. */
 .smeld.flits{background:#fff3cd; color:#15181d; border-color:#f0c36d; align-items:center}
 .smeld.flits > .ic{color:#b45309}
 .smeld.flits .fmax{margin-left:auto; flex:none; width:46px; height:46px; border-radius:50%; border:5px solid #d32f2f; background:#fff; color:#111;
   display:flex; align-items:center; justify-content:center; font:800 17px/1 system-ui}
 .smeld.flits .fmax:empty{display:none}
 .smeld.flits .fwrap{flex:1; min-width:0}
-/* Trajectcontrole: verticale balk rechts op het scherm, loopt van onder (begin) naar boven (einde). */
 .tcbalk{display:none; position:absolute; right:8px; top:14px; bottom:14px; width:18px; z-index:650; border-radius:9px;
   background:rgba(255,255,255,.85); border:2px solid #1d4ed8; box-shadow:0 1px 5px rgba(0,0,0,.35); overflow:hidden}
 .tcbalk i{position:absolute; left:0; right:0; bottom:0; height:0; background:#1d4ed8; transition:height .5s}
@@ -145,11 +125,9 @@ body.donker .goed{color:#b6f0bd}
   display:flex; align-items:center; justify-content:center; color:#fff}
 .fpmk div.r{background:#b91c1c}
 .fpmk div.tc{background:#1d4ed8; font:800 10px/1 system-ui}
-/* De flitspaal waar je naartoe rijdt: groter en rood knipperend op de kaart, zolang de melding staat. */
 .fpmk div.knip{animation:fpknip .7s ease-in-out infinite; transform:scale(1.35)}
 @keyframes fpknip{0%,100%{background:#dc2626; box-shadow:0 0 0 0 rgba(220,38,38,.7)} 50%{background:#7f1d1d; box-shadow:0 0 0 10px rgba(220,38,38,0)}}
 .leaflet-marker-icon.fpmk.knipt{z-index:900 !important}
-/* Ook het icoon in de melding knippert rood. */
 .smeld.flits.aan > .ic{animation:fmicoon .7s ease-in-out infinite}
 @keyframes fmicoon{0%,100%{color:#dc2626} 50%{color:#fca5a5}}
 .fpmk svg{width:16px; height:16px; fill:currentColor}
@@ -160,12 +138,9 @@ body.donker .goed{color:#b6f0bd}
 #body{flex:1; min-height:0; position:relative}
 #lijstwrap{position:absolute; inset:0; overflow:auto; background:#fff; color:#15181d}
 #kaart{position:absolute; inset:0; display:none; overflow:hidden}
-/* De kaart zelf zit in #kaartvlak; de knoppen staan erbuiten, zodat die niet mee kantelen.
-   Gekanteld (volgmodus): het vlak is groter dan het scherm en kantelt naar achter, zoals Waze. */
 #kaartvlak{position:absolute; inset:0}
 #kaartvlak.kantel{top:-150%; left:-60%; right:-60%; transform-origin:50% 100%}
 
-/* Ruime ondermarge zodat ook de laatste halte helemaal naar boven kan scrollen (zie schuifLijst). */
 .tl{list-style:none; margin:0; padding:6px 0 60vh}
 .tl li{display:flex; align-items:center; gap:12px; padding:9px 14px; border-left:4px solid #d0d5dd; margin-left:18px; position:relative}
 .tl li::before{content:""; position:absolute; left:-9px; width:12px; height:12px; border-radius:50%;
@@ -183,13 +158,11 @@ body.donker .goed{color:#b6f0bd}
   display:flex; flex-direction:column; align-items:center; gap:3px}
 #balkbtns .knop .ic{width:26px; height:26px}
 #balkbtns .knop.klein{flex:0 0 64px; font-weight:500; opacity:.85}
-/* Pictogrammen (lijnstijl, zoals de BusPilot-legende); geel vlak voor start/pauze/stop, gele driehoek voor meldingen */
 .ic{width:1.15em; height:1.15em; vertical-align:-0.2em; display:inline-block; flex:none}
 .ic.geel{color:#facc15}
 .icvak{display:inline-flex; align-items:center; justify-content:center; background:#facc15; color:#111; border-radius:6px; width:1.6em; height:1.4em; vertical-align:-0.35em; margin-right:4px}
 .icvak .ic{width:1em; height:1em}
 .menuknoppen .knop{display:flex; align-items:center; gap:12px; text-align:left}
-/* Onderaan: aankomst van deze rit + vertrek/pauze van de volgende rit. Wit, net als de haltelijst. */
 #volgstrip{background:#fff; color:#15181d; border-top:1px solid #d0d5dd; padding:7px 14px; display:flex; flex-direction:column; gap:3px}
 #volgstrip:empty{display:none}
 #volgstrip .vs-rij{display:flex; align-items:center; gap:10px; font-size:20px}
@@ -202,13 +175,10 @@ body.donker .goed{color:#b6f0bd}
 #volgstrip .vs-buf{flex:none; align-self:stretch; display:flex; align-items:center; padding-left:16px; border-left:1px solid #d0d5dd; color:#1565c0; font-weight:700; font-size:20px; white-space:nowrap}
 #volgstrip .vs-lijnbadge{display:inline-block; padding:0 9px; border-radius:7px; font-weight:800; line-height:1.4; vertical-align:middle}
 #volgstrip .vs-leegbadge{display:inline-block; padding:0 9px; border-radius:7px; font-weight:800; line-height:1.4; vertical-align:middle; background:#667; color:#fff}
-/* Korte melding onderaan (bv. einde rit / eindhalte niet bereikt). */
 #toast{position:fixed; left:50%; bottom:78px; transform:translateX(-50%); z-index:1100;
   background:rgba(14,17,22,.94); color:#fff; padding:11px 18px; border-radius:12px; font-size:16px;
   font-weight:700; box-shadow:0 2px 14px rgba(0,0,0,.5); display:none; max-width:92%; text-align:center}
 #toast.aan{display:block}
-/* Routewaarschuwing: verschijnt op elk scherm als de geladen route niet strookt met de online
-   omleidingsdata (afgeschafte halte nog bediend, of vervanghalte ontbreekt). Wegklikbaar. */
 #routewaar{position:fixed; top:0; left:0; right:0; z-index:1150; display:none;
   background:#b42318; color:#fff; padding:11px 46px 11px 15px; font-size:14px; line-height:1.4;
   box-shadow:0 2px 12px rgba(0,0,0,.35)}
@@ -217,16 +187,10 @@ body.donker .goed{color:#b6f0bd}
 #routewaar .rw-sluit{position:absolute; top:7px; right:9px; width:32px; height:32px; border:0;
   background:rgba(255,255,255,.2); color:#fff; border-radius:9px; font-size:17px; line-height:1; cursor:pointer}
 body.donker #routewaar{background:#8b1d14}
-/* Permanente haltenaam-labels op de kaart (togglebaar via de 🏷️-knop). */
 .halte-label{background:rgba(255,255,255,.92); border:1px solid #cfd4dc; color:#15181d; font-weight:700;
   font-size:15px; padding:2px 7px; border-radius:5px; box-shadow:0 1px 3px rgba(0,0,0,.25); white-space:nowrap}
 .halte-label::before{display:none !important}
-/* Voortgangsbalk gearceerd wanneer je van de route afwijkt (positie onzeker). */
 .balk.offroute{background-image:repeating-linear-gradient(45deg, rgba(0,0,0,.28) 0 5px, rgba(255,255,255,.3) 5px 10px)}
-/* ---------- Donkere modus (nachtrijden) ---------- */
-/* Extra verdonkering in donkere modus: een zwarte laag over alles, kliks gaan er gewoon door. */
-/* Flitspaal in aantocht: oranje rand rond het hele scherm die een paar keer pulseert; rijd je te snel,
-   dan blijft een rode rand knipperen tot je onder de limiet zit of voorbij bent. */
 #flitsrand{position:fixed; inset:0; pointer-events:none; z-index:4900; border:14px solid #f59e0b; border-radius:6px; opacity:0;
   box-shadow:inset 0 0 40px rgba(245,158,11,.55)}
 #flitsrand.nieuw{animation:frpuls .6s ease-in-out 5}
@@ -239,7 +203,6 @@ body.donker #routewaar{background:#8b1d14}
 .dimrij input{flex:1; accent-color:var(--blauw); height:28px}
 .dimrij i{font-style:normal; font-size:20px; width:20px; text-align:center; opacity:.75}
 .dimrij b{min-width:42px; text-align:right; font-variant-numeric:tabular-nums}
-/* Standaard zijn de panelen licht (goed bij daglicht); in donkere modus draaien ze terug naar donker. */
 #rij.donker #lijstwrap{background:var(--bg); color:var(--tekst)}
 #rij.donker .tl li{border-left-color:var(--lijn)}
 #rij.donker .tl li::before{background:var(--bg); border-color:var(--muted)}
@@ -259,7 +222,7 @@ body.donker #routewaar{background:#8b1d14}
 #infoov h3{margin:0 0 10px; font-size:20px}
 #infoov .t{white-space:pre-wrap; overflow-wrap:anywhere; font-size:18px; line-height:1.4; font-weight:600; max-height:60vh; overflow:auto}
 #infoov button{margin-top:16px; width:100%; padding:14px; font:700 18px system-ui; border:0; border-radius:8px; background:#1f2937; color:#fff}
-#rij.geenhaltes #tp{display:none} /* vrije rit zonder haltes: geen haltebalk, de kaart loopt door */
+#rij.geenhaltes #tp{display:none}
 #rij.donker #tp{background:#161b22; color:#f2f4f7; border-left-color:var(--lijn)}
 #rij.donker #tp::before{background:var(--bg); border-color:var(--muted)}
 #rij.donker #volgstrip{background:var(--paneel); color:var(--tekst); border-top-color:var(--lijn)}
@@ -267,7 +230,6 @@ body.donker #routewaar{background:#8b1d14}
 #rij.donker #volgstrip .vs-volg .vs-n{color:var(--tekst)}
 #rij.donker #volgstrip .vs-pauze,#rij.donker #volgstrip .vs-buf{color:#4da3ff}
 #rij.donker #volgstrip .vs-buf{border-left-color:var(--lijn)}
-/* 'Op tijd' (wit) wordt in donkere modus een donkere neutrale balk i.p.v. een felwitte flits. */
 #rij.donker #kop.wit{background:#1b2027; color:#f2f4f7}
 #rij.donker #kop.wit .balk{background:rgba(255,255,255,.3)}
 #rij.donker #kop.wit .balk .vul{background:rgba(255,255,255,.6)}
@@ -276,16 +238,12 @@ body.donker #routewaar{background:#8b1d14}
 #rij.donker #kop.wit .box{border-color:rgba(255,255,255,.85)}
 #rij.donker #balkbtns{background:var(--paneel); border-top-color:var(--lijn)}
 #rij.donker #balkbtns .knop{background:#223; color:var(--tekst); border-color:var(--lijn)}
-/* Donkere kaart: we inverteren enkel de tegellaag (dezelfde gecachte tegels, dus geen extra data).
-   De route, haltebollen en live-bol zitten in aparte Leaflet-lagen en behouden hun echte kleuren. */
 #rij .leaflet-tile-pane{filter:brightness(var(--kaartlicht, 1))}
 .tegels-rustig{filter:saturate(.2) contrast(.8) brightness(1.06)}
 .tegels-grijs{filter:grayscale(1) contrast(.7) brightness(1.12)}
 .glkaart{position:absolute !important; left:0; top:0; width:100%; height:100%; z-index:0}
 .leaflet-container.metgl{background:#f2f2f0}
 #rij.donker .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(var(--kaartlicht, 1.2)) contrast(.95)}
-/* De basis is overdag wit; in donkere modus (nachtrijden) gaan ook de opstart-, pauze- en
-   menuschermen terug naar donker, zodat er 's nachts niets fel wit oplicht. */
 body.donker{background:var(--bg);color:var(--tekst)}
 html.donker{background:var(--bg); color-scheme:dark}
 body.donker .kaartje{background:var(--paneel);border-color:var(--lijn)}
@@ -304,7 +262,6 @@ body.donker .omlkaart b{color:#ffd9a8}
 body.donker .omlstatus.ok{color:#b6f0bd;background:rgba(46,125,50,.18)}
 body.donker .omlstatus.waar{color:#ffd9a8;background:rgba(232,130,12,.16)}
 
-/* ---------- Opstartscherm (logo + disclaimer/privacy) ---------- */
 #intro{position:fixed;inset:0;z-index:1200;display:none;flex-direction:column;align-items:center;justify-content:center;
   background:radial-gradient(130% 90% at 50% 28%,#151c38 0%,#0a0d16 72%);color:#eef1f8;padding:28px;text-align:center}
 #intro.aan{display:flex}
@@ -319,7 +276,6 @@ body.donker .omlstatus.waar{color:#ffd9a8;background:rgba(232,130,12,.16)}
   padding:14px 36px;font-size:17px;font-weight:700;cursor:pointer}
 #intro .start:active{transform:translateY(1px)}
 
-/* ---------- Pauze ---------- */
 #pauze{align-items:center; justify-content:center; text-align:center; padding:calc(64px + var(--sat)) 16px 20px; overflow-y:auto}
 #pauze{position:relative}
 #pauze .pnu{position:absolute; top:calc(12px + var(--sat)); left:0; right:0; display:flex; align-items:center; justify-content:center; gap:8px; font-size:30px; font-weight:800; font-variant-numeric:tabular-nums}
@@ -337,12 +293,10 @@ body.donker .omlstatus.waar{color:#ffd9a8;background:rgba(232,130,12,.16)}
 #pauze .pknoppen .icvak{background:transparent; color:inherit; margin:0; width:auto}
 #pauze .waarsch{color:#5a626e; max-width:460px; line-height:1.4; font-size:14px; margin:12px 4px 0}
 
-/* ---------- Ritmenu overlay ---------- */
 .overlay{position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:flex-end; z-index:900}
 .overlay.aan{display:flex}
 .blad{background:#fff; width:100%; max-height:80vh; border-radius:16px 16px 0 0; padding:14px; overflow:auto}
 .blad h3{margin:2px 0 10px; font-size:16px}
-/* Aansluitingen bij een halte */
 .aansl-knoppen{display:flex; gap:6px; margin:0 0 10px}
 .aansl-knoppen .knop{flex:1 1 0; min-width:0; font-size:15px; padding:12px 6px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .aansl-knoppen .knop[hidden]{display:none}
@@ -395,31 +349,23 @@ body.donker .score-groot .getal small, body.donker .score-detail{color:#9aa3af}
 .ritkeuze button.huidig{border-color:var(--blauw); background:#eaf2fd}
 .ritkeuze .rn{color:#5a626e; font-variant-numeric:tabular-nums}
 .sluit{float:right}
-/* Grote, goed aantikbare knoppen in het sleutel-menu. */
 .menuknoppen{display:flex; flex-direction:column; gap:10px; margin-top:16px}
 .menuknoppen .knop{width:100%; font-size:18px; padding:17px 14px; font-weight:600}
 .meldveld{display:block; width:100%; box-sizing:border-box; margin:8px 0; padding:12px; border:1px solid var(--lijn); border-radius:8px; background:#fff; color:#111; font:inherit}
 #meldTekst{min-height:120px; resize:vertical}
 body.donker .meldveld{background:#0b0e13; color:var(--tekst); border-color:var(--lijn)}
 
-/* ---------- Gate ---------- */
 #gate{position:fixed; inset:0; background:#fff; display:none; align-items:center; justify-content:center; z-index:1000; padding:24px; text-align:center}
 #gate.aan{display:flex}
 .leaflet-container{background:#1a1f27}
-/* Live-positiemarker: een moderne navigatiepijl in Waze-stijl — één strakke richtingspijl die je
-   rijrichting toont, met witte rand en een zachte slagschaduw zodat ze van de kaart loskomt. Geen
-   pulserende ring. Eigen kleur via --volgkleur (contrasteert met de blauwe bussen en de paarse route). */
 .boordmarker{background:none;border:none}
 .bm{position:absolute;left:0;top:0;width:60px;height:60px;--volgkleur:#ff6d00}
-/* Richtingslaag: draait met je rijrichting (var --h, gezet op .bm → erft hierheen). */
 .bm .richt{position:absolute;left:0;top:0;width:60px;height:60px;display:flex;align-items:center;justify-content:center;transform-origin:50% 50%;transform:rotate(var(--h,0deg));filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
 .bm .richt svg{width:48px;height:48px;display:block}
 .bm .richt path{fill:var(--volgkleur);stroke:#fff;stroke-width:1.7;stroke-linejoin:round}
-/* Kaartknoppen (onder de zoomknoppen): volgmodus-switch en navigatie. */
 .leaflet-bar a.mapknop{font-size:18px;font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center}
 .leaflet-bar a.mapknop .ic{width:18px;height:18px}
 .leaflet-bar a.mapknop.aan{background:var(--blauw);color:#fff}
-/* Navigatie-instructiebalk boven de kaart. */
 .navbaan{position:absolute;top:8px;right:8px;left:auto;z-index:600;width:min(420px,calc(100% - 80px));
   background:#fff;color:#15181d;border:1px solid #d0d5dd;border-radius:14px;overflow:hidden;display:none;
   box-shadow:0 3px 14px rgba(0,0,0,.28);cursor:pointer;-webkit-tap-highlight-color:transparent;position:absolute}
@@ -437,11 +383,9 @@ body.donker .meldveld{background:#0b0e13; color:var(--tekst); border-color:var(-
 .navbaan .navvoort{position:absolute;left:78px;right:0;bottom:0;height:4px;background:transparent}
 .navbaan .navvoort i{display:block;height:100%;width:0;background:var(--oranje);transition:width .6s linear}
 .navbaan .navvolg{display:none}
-/* Rechts staat tijdens een trajectcontrole de voortgangsbalk: dan wat ruimte laten. */
 #rij.tcaan .navbaan{right:34px;width:min(420px,calc(100% - 106px))}
 #rij.donker .navbaan{background:var(--paneel);color:var(--tekst);border-color:var(--lijn)}
 #rij.donker .navtekst b{color:#6ab0e0}
-/* Lijst met de afslagen van de rit (tik op de navigatiekaart): paneel dat onderaan openschuift. */
 .navlijst{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.45);display:none;flex-direction:column;justify-content:flex-end}
 .navlijst.aan{display:flex}
 .navlijst .navvel{background:#fff;color:#15181d;border-radius:18px 18px 0 0;max-height:78%;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
@@ -463,10 +407,8 @@ body.donker .meldveld{background:#0b0e13; color:var(--tekst); border-color:var(-
 #rij.donker .navlijst li.eerst{background:#1a2433}
 #rij.donker .navlijst li b{color:#6ab0e0}
 #rij.donker .navlijst li small{color:var(--muted)}
-/* Snelheidsmeter links onderaan de kaart: huidige snelheid + de maximaal toegelaten snelheid. */
 #snelmeter{position:absolute;left:10px;bottom:8px;z-index:600;display:none;align-items:flex-end;gap:10px}
 #snelmeter.aan{display:flex}
-/* Huidige straat onderaan, zoals in navigatie-apps (enkel als de route straatnamen heeft). */
 #straatnu{position:absolute;left:10px;right:10px;bottom:8px;z-index:600;display:none;justify-content:center;pointer-events:none}
 #straatnu.aan{display:flex}
 #straatnu span{background:rgba(14,17,22,.85);color:#fff;font-weight:700;font-size:14px;padding:5px 11px;border-radius:9px;
@@ -479,14 +421,12 @@ body.donker .meldveld{background:#0b0e13; color:var(--tekst); border-color:var(-
   display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,.45)}
 #snelmeter .max b{color:#111;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 #snelmeter .max.leeg{border-color:#888}
-/* Vanaf 1 km/u boven de limiet: het snelheidsvak wordt rood en knippert. */
 #snelmeter.te .nu{background:#dc2626; border-color:#fecaca; animation:snelknip .7s ease-in-out infinite}
 #snelmeter.te .nu small{color:#fee2e2}
 #snelmeter.te .max{animation:maxknip .7s ease-in-out infinite}
 @keyframes maxknip{0%,100%{background:#fff; transform:scale(1)} 50%{background:#fecaca; transform:scale(1.12)}}
 @keyframes snelknip{0%,100%{background:#dc2626; box-shadow:0 0 0 0 rgba(220,38,38,.75)} 50%{background:#7f1d1d; box-shadow:0 0 0 12px rgba(220,38,38,0)}}
 #snelmeter .max.leeg b{color:#888;font-size:22px}
-/* Omleiding-overlay statusregels. */
 .omlstatus{border-radius:10px;padding:12px 14px;font-size:16px;font-weight:600;margin-bottom:12px}
 .omlstatus.ok{background:rgba(46,125,50,.12);border:1px solid var(--groen);color:#1b5e20}
 .omlstatus.waar{background:rgba(232,130,12,.12);border:1px solid var(--oranje);color:#8a4b00}
@@ -511,7 +451,6 @@ body.donker .omlhaltes.vervang .hl-lab{color:#9fc0ff}
 body.donker .omlhaltes.vervang .hl-h{background:rgba(21,94,239,.2);border-color:rgba(21,94,239,.45);color:#9fc0ff}
 body.donker .omlhaltes.betrokken .hl-lab{color:#ffd9a8}
 body.donker .omlhaltes.betrokken .hl-h{background:rgba(232,130,12,.2);border-color:rgba(232,130,12,.42);color:#ffd9a8}
-/* ---------- Omloop-overzicht (bij start) ---------- */
 #overzicht{padding:calc(14px + var(--sat)) 14px 14px; gap:10px; overflow:hidden}
 #ovzkop{background:#eef2f7; border:1px solid #e4e7ec; border-radius:12px; padding:10px 14px}
 #ovzkop .ovz-dag{font-weight:800; font-size:18px}
@@ -531,8 +470,6 @@ body.donker .ovz-rit.best{background:#1b2430; border-color:var(--lijn)}
 body.donker .ovz-rit.leegrit .rl{color:var(--muted)}
 </style>
 <style>
-/* Geopend via een link naar een route (?route=… of ?vrij=1): meteen het opstartscherm, zonder het
-   beginscherm van de boordcomputer eronder te laten zien. */
 html.linkstart #setup{visibility:hidden}
 html.linkstart #intro{display:flex}
 html.linktip #linktip{display:block !important}
@@ -545,7 +482,6 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
 </head>
 <body>
 
-<!-- Opstart -->
 <section id="setup" class="scherm aan">
   <div>
     <h1>Boordcomputer</h1>
@@ -593,7 +529,6 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
   </p>
 </section>
 
-<!-- Pauze tussen ritten -->
 <section id="pauze" class="scherm">
   <div class="pnu"><i data-ic="klok"></i><span id="pauzeNu">--:--</span></div>
   <div class="pkaart">
@@ -609,7 +544,6 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
   </div>
 </section>
 
-<!-- Omloop-overzicht (bij het starten van een omloop) -->
 <section id="overzicht" class="scherm">
   <div id="ovzkop"></div>
   <div id="ovzlijst"></div>
@@ -619,7 +553,6 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
   </div>
 </section>
 
-<!-- Rijscherm -->
 <section id="rij" class="scherm">
   <div id="kop" class="groen">
     <div class="kopboven">
@@ -652,21 +585,18 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
   <div id="balkbtns">
     <button class="knop" id="btnLijst" aria-pressed="true" title="Haltes" aria-label="Haltes"><i data-ic="haltes"></i>Haltes</button>
     <button class="knop" id="btnKaart" title="Kaart" aria-label="Kaart"><i data-ic="kaart"></i>Kaart</button>
-    <button class="knop" id="btnOml" title="Melding — omleiding of info bij deze rit" aria-label="Melding"><i data-ic="melding"></i>Melding</button>
+    <button class="knop" id="btnOml" title="Melding - omleiding of info bij deze rit" aria-label="Melding"><i data-ic="melding"></i>Melding</button>
     <button class="knop klein" id="btnMenu" title="Meer" aria-label="Meer"><i data-ic="meer"></i>Meer</button>
   </div>
 </section>
 
-<!-- Korte melding (op body-niveau, zodat ze op elk scherm zichtbaar is) -->
 <div id="toast"></div>
 
-<!-- Routewaarschuwing (op body-niveau, zichtbaar op elk scherm; wegklikbaar) -->
 <div id="routewaar" role="alert">
   <button class="rw-sluit" id="rwSluit" aria-label="Melding sluiten">✕</button>
   <div id="rwTekst"></div>
 </div>
 
-<!-- Ritkeuze-overlay (via slotje) -->
 <div class="overlay" id="menu">
   <div class="blad">
     <button class="knop sluit" id="menuSluit">Sluiten</button>
@@ -690,7 +620,6 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
 
 <div id="flitsrand"></div>
 <div id="dimlaag"></div>
-<!-- Probleem/suggestie melden -->
 <div class="overlay" id="meldov">
   <div class="blad">
     <button class="knop sluit" id="meldSluit">Sluiten</button>
@@ -704,7 +633,6 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
   </div>
 </div>
 
-<!-- Omleiding-overlay -->
 <div class="overlay" id="omlov">
   <div class="blad">
     <button class="knop sluit" id="omlSluit">Sluiten</button>
@@ -713,7 +641,6 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
   </div>
 </div>
 
-<!-- Aansluitingen bij een halte -->
 <div class="overlay" id="aanslov">
   <div class="blad">
     <h3 id="aanslTitel">Aansluitingen</h3>
@@ -722,7 +649,6 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
   </div>
 </div>
 
-<!-- Ritscore (einde van elke rit) -->
 <div class="overlay" id="scoreov">
   <div class="blad">
     <button class="knop sluit" id="scoreSluit">Sluiten</button>
@@ -731,7 +657,6 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
   </div>
 </div>
 
-<!-- Installatiehulp (op startscherm zetten) -->
 <div class="overlay" id="instalhulp">
   <div class="blad">
     <button class="knop sluit" id="instalSluit">Sluiten</button>
@@ -740,10 +665,7 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
   </div>
 </div>
 
-<!-- Opstartscherm: logo + disclaimer/privacy/bronvermelding (wegklikken om te starten) -->
-<!-- Live bericht van de beheerder: bovenaan als melding, blijft staan tot de chauffeur ✕ tikt -->
 <div id="livebalk" role="alert"><i data-ic="bericht" style="font-size:22px"></i><div class="t"><small id="livetijd"></small><span id="livetxt"></span></div><button id="liveSluit" aria-label="Bericht sluiten">✕</button></div>
-<!-- Infobanner van een opgeslagen route: één keer bij het openen, wegklikken met OK -->
 <div id="infoov" role="dialog" aria-label="Info"><div class="blok"><h3 id="infoovKop"><i data-ic="info"></i> Info</h3><div class="t" id="infoovtxt"></div><button id="infoovOk">OK</button></div></div>
 <div id="intro">
   <div class="merk">
@@ -769,13 +691,12 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
     <b>Privacy.</b> <span id="privtekst">Je locatie wordt enkel op dit toestel gebruikt om je positie op de route te tonen. Ze wordt nergens bewaard of doorgestuurd.</span> Je toestel vraagt daarvoor één keer toestemming.
     <br><br>
     <b>Bron.</b> <span id="brontekst">Dienstregeling: De Lijn open data (Modellicentie Gratis Hergebruik).</span> Kaart: © OpenStreetMap.
-    <div class="onaf" id="onaftekst">Onafhankelijk project — niet verbonden aan, noch goedgekeurd door De Lijn, TEC of MIVB.</div>
+    <div class="onaf" id="onaftekst">Onafhankelijk project - niet verbonden aan, noch goedgekeurd door De Lijn, TEC of MIVB.</div>
     <div class="onaf" id="linktip" style="display:none;color:#c4b5fd">Tip: zonder adresbalk rijden? Tik op <b>Deel</b> en kies <b>Zet op beginscherm</b>. Het icoon opent dan meteen deze route, op volledig scherm.</div>
   </div>
-  <button class="start" id="introOk">Begrepen — start</button>
+  <button class="start" id="introOk">Begrepen - start</button>
 </div>
 
-<!-- Gate -->
 <div id="gate">
   <div>
     <h2>Even inloggen</h2>
@@ -786,11 +707,8 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"></script>
 <script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js"></script>
-<!-- modus.js zet window.BOORD_MODUS: "delijn" (Lijnkijker) of "eigen" (Eigennet-site). Dit bestand is per site
-     verschillend; index.html zelf is op beide sites identiek (wordt automatisch gesynchroniseerd). -->
 <script src="modus.js"></script>
 <script>
-/* Pictogrammen in lijnstijl (zoals de BusPilot-legende): inline SVG, kleur volgt de tekst. */
 const _sv = (d, extra = "") => `<svg class="ic${extra}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
   haltes: _sv('<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>'),
@@ -823,23 +741,16 @@ const EIGEN_MODUS = window.BOORD_MODUS === "eigen";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-/* ===== data ===== */
 let INDEX = null, DIENSTEN = null, LIJNEN = null, LIJNBESTANDEN = null, OMLINDEX = null;
 const STELPCACHE = {}, LIJNFILE = {};
 async function haal(p) { const r = await fetch(p, { cache: "default" }); if (!r.ok) throw new Error(p + " " + r.status); return r.json(); }
 async function basis() {
   if (INDEX) return;
-  // omloop-index.json (~86 KB) laden we NIET bij elke start: het is enkel nodig om via nummer te
-  // zoeken. Wie via stelplaats kiest, downloadt het nooit. Zo blijft een koude start licht op mobiel.
   [INDEX, DIENSTEN, LIJNEN, LIJNBESTANDEN] = await Promise.all([
     haal("/gtfs/gepland/index.json"), haal("/gtfs/gepland/diensten.json"),
     haal("/gtfs/lijnen.json"), haal("/gtfs/lijn-bestanden.json"),
   ]);
 }
-// Eén stelplaatsbestand laden en cachen. Grote stelplaatsen worden in delen (<afk>.p0.json, …)
-// geschreven omdat de app een JSON-antwoord afkapt rond 879873 tekens; <afk>.json is dan een manifest
-// {afk, naam, parts}. Deze helper voegt de delen samen, zodat ook omlopen uit een opgesplitste
-// stelplaats (bv. Gentbrugge/GBR) vindbaar zijn. Kleine stelplaatsen blijven één bestand met omlopen.
 async function stelpData(afk) {
   if (!STELPCACHE[afk]) STELPCACHE[afk] = (async () => {
     const m = await haal(`/gtfs/gepland/${afk}.json`);
@@ -859,11 +770,7 @@ async function lijnFile(idx) {
 const lijnNr = d0 => (LIJNEN && LIJNEN[d0] && LIJNEN[d0][0]) || d0;
 const lijnKleur = d0 => (LIJNEN && LIJNEN[d0] && LIJNEN[d0][1]) ? "#" + LIJNEN[d0][1] : "#444";
 const lijnTekst = d0 => (LIJNEN && LIJNEN[d0] && LIJNEN[d0][2]) ? "#" + LIJNEN[d0][2] : "#fff";
-// Vaste, sterk-paarse kleur voor de te volgen route op de kaart. Paars komt niet voor in de
-// OpenStreetMap-achtergrond, dus de lijn springt er altijd goed uit (ongeacht de lijnkleur).
 const ROUTEKLEUR = "#7e22ce";
-// Op de donkere kaart valt paars weg; daar tekenen we de route in fel geel (het BusPilot-geel), dat het
-// meeste contrast geeft op een donkere ondergrond. De lichte modus blijft paars.
 const routeKleur = () => (typeof donker !== "undefined" && donker) ? "#facc15" : ROUTEKLEUR;
 let _halteMk = [];
 function kleurRoute() {
@@ -872,7 +779,6 @@ function kleurRoute() {
   _halteMk.forEach((m) => m.setStyle({ color: k }));
 }
 
-/* ===== tijd & meetkunde ===== */
 const _toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || "")); return m ? (+m[1]) * 60 + (+m[2]) : null; };
 const _fmtMin = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 const _norm = s => String(s || "").replace(/\s*perron.*$/i, "").trim().toLowerCase();
@@ -882,7 +788,6 @@ function meter(a, b) {
   const x = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(x));
 }
-// Projecteer punt p op segment a-b (in lokale vlakke benadering). Geeft {t in [0,1], d meter}.
 function projSeg(p, a, b) {
   const latm = 111320, lonm = 111320 * Math.cos(p[0] * Math.PI / 180);
   const ax = a[1] * lonm, ay = a[0] * latm, bx = b[1] * lonm, by = b[0] * latm, px = p[1] * lonm, py = p[0] * latm;
@@ -892,9 +797,6 @@ function projSeg(p, a, b) {
   return { t, d: Math.hypot(px - cx, py - cy) };
 }
 
-/* ===== rit opbouwen (zelfde logica als de website) ===== */
-// Kiest de juiste variant louter op basis van de ritgegevens (vertrekuur, begin- en eindhalte).
-// We trekken ons niets aan van gemelde omleidingen: de boordcomputer toont de geplande variant.
 function zoekVariant(files, van, naar, vert) {
   let best = null, bestScore = 0;
   for (const lf of files) {
@@ -914,11 +816,6 @@ function zoekVariant(files, van, naar, vert) {
   }
   return bestScore >= 3 ? best : null;
 }
-// Koppelt de rit aan EXACT de juiste variant: de variant die vanaf deze beginhalte (`van`) op dit
-// vertrekuur (`vert`) rijdt op een dienst die op de gekozen dag (`dag`, bv. "20261018") actief is.
-// Een variant bewaart per vertrek [uur, dienst-index-in-svcs]; we matchen op de dienst-ID die die dag
-// rijdt. Zo krijgen we de dag-correcte route (dezelfde rit kan per dagtype een andere variant hebben).
-// Geeft null als er geen dag-/dienstgegevens zijn of niets exact past, zodat we kunnen terugvallen.
 function koppelVariant(files, van, naar, vert, dag) {
   const idx = DIENSTEN && DIENSTEN.dagen && DIENSTEN.dagen[dag];
   if (!idx || !DIENSTEN.svc) return null;
@@ -941,13 +838,6 @@ function koppelVariant(files, van, naar, vert, dag) {
   }
   return best;
 }
-// Aansluitingsherstel: eindigt deze rit op exact hetzelfde uur als een aansluitende rit (zelfde omloop
-// én gedeelde dienst) vertrekt, maar op een ándere halte, dan is de getoonde eindhalte verouderd (de
-// terminus is tijdelijk verplaatst en De Lijn paste wel de volgende rit aan, maar deze niet). We nemen
-// dan de beginhalte van die aansluitende rit, net als de website.
-// Haltenaam normaliseren + "is dit dezelfde plaats?" (accenten/leestekens/perron weg; de ene naam is
-// de andere plus extra woorden, bv. "Volvo" en "Volvo Cars"). Voorkomt valse lege ritten tussen twee
-// ritten die in werkelijkheid op dezelfde halte eindigen en beginnen.
 const _plaats = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().replace(/\s*perron\s*\d+\s*/gi, " ").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 function zelfdePlaats(a, b) {
@@ -963,17 +853,10 @@ function naarCorrectie(row) {
   const kand = OMLOOP.ritten.filter(o => o !== row && o[4] === aankomst && o[2] && !zelfdePlaats(o[2], naar) && (o[6] || []).some(s => (row[6] || []).includes(s)));
   return kand.length === 1 ? kand[0][2] : naar;
 }
-// Lege (materiaal)rit tussen twee opeenvolgende ritten: eindigt de vorige rit op een andere plaats dan
-// waar de volgende vertrekt (een ander perron op dezelfde halte telt niet mee), dan rijdt de bus daar
-// leeg tussen. Geeft {van, naar, vert, aank} of null.
 function legeRitTussen(vorige, volgende) {
-  if (OMLOOP && OMLOOP.vrij) return null; // vrije rit / pendel: geen lege ritten
+  if (OMLOOP && OMLOOP.vrij) return null;
   if (!vorige || !volgende || !vorige[3] || !volgende[2]) return null;
   if (zelfdePlaats(vorige[3], volgende[2])) return null;
-  // Zelfde plek op de kaart? Vergelijk de échte laatste halte (laatste doorkomst) van de vorige rit met
-  // de eerste halte (eerste doorkomst) van de volgende rit. Zo sluiten heen- en terugritten aan — ook als
-  // het keerpunt in beide routes een andere naam draagt — en vermijden we onnodige lege ritten (~300 m,
-  // net als de omloopgenerator in de net-bouwer).
   if (keerpuntDichtbij(vorige, volgende)) return null;
   return { van: vorige[3], naar: volgende[2], vert: vorige[5], aank: volgende[4] };
 }
@@ -981,21 +864,17 @@ const AANSLUIT_M = 300;
 function keerpuntDichtbij(vorige, volgende) {
   const rp = OMLOOP && OMLOOP.routes && OMLOOP.routes[vorige[8] || ""];
   const rv = OMLOOP && OMLOOP.routes && OMLOOP.routes[volgende[8] || ""];
-  const ha = rp && Array.isArray(rp.haltes) && rp.haltes[rp.haltes.length - 1]; // laatste halte vorige rit
-  const hb = rv && Array.isArray(rv.haltes) && rv.haltes[0];                     // eerste halte volgende rit
+  const ha = rp && Array.isArray(rp.haltes) && rp.haltes[rp.haltes.length - 1];
+  const hb = rv && Array.isArray(rv.haltes) && rv.haltes[0];
   if (!ha || !hb || ha[1] == null || hb[1] == null) return false;
   return meter([ha[1], ha[2]], [hb[1], hb[2]]) <= AANSLUIT_M;
 }
-// Een punt `meters` vóór (before=true) of ná (before=false) halte p0, in de richting van vormpunt p1.
 function _approach(p0, p1, meters, before) {
   const latm = 111320, lonm = 111320 * Math.cos(p0[0] * Math.PI / 180);
   let dx = (p1[1] - p0[1]) * lonm, dy = (p1[0] - p0[0]) * latm; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
   const s = before ? -1 : 1;
   return [p0[0] + s * dy * meters / latm, p0[1] + s * dx * meters / lonm];
 }
-// Bouwt een lege (materiaal)rit als recht segment tussen twee punten, zodat ze meerijdt op de kaart met
-// de gewone rijschermlogica (positie, voortgangsbalk, overgang op 20 m). De stelplaats zelf zit niet in
-// de data: voor een stelplaatsrit synthetiseren we een punt ~400 m vóór/ná de bekende halte als beginpunt.
 async function bouwLegeRit(desc) {
   let A = null, B = null, aPts = null, bPts = null;
   if (desc.volgende != null) { const rv = await bouwRit(OMLOOP.ritten[desc.volgende]); if (rv && rv.halten.length) { B = rv.halten[0]; bPts = rv.pts; } }
@@ -1005,16 +884,16 @@ async function bouwLegeRit(desc) {
   const startM = vorigeRow ? _toMin(vorigeRow[5]) : (volgRow ? _toMin(volgRow[4]) - 5 : null);
   const eindM = volgRow ? _toMin(volgRow[4]) : (vorigeRow ? _toMin(vorigeRow[5]) + 5 : null);
   let halten, pts, vanNaam, naarNaam;
-  if (A && B) {                              // tussen twee ritten: beide haltes bekend
+  if (A && B) {
     vanNaam = A.naam; naarNaam = B.naam;
     pts = [[A.lat, A.lon], [B.lat, B.lon]];
     halten = [{ naam: A.naam, lat: A.lat, lon: A.lon, min: startM, tijd: _fmtMin(startM) },
               { naam: B.naam, lat: B.lat, lon: B.lon, min: eindM, tijd: _fmtMin(eindM) }];
-  } else if (B) {                            // vanaf stelplaats → eerste halte: enkel het doel, geen nep-route
+  } else if (B) {
     return { rit: "leeg", d0: "", van: "Stelplaats", naar: B.naam, vert: _fmtMin(startM), aankomst: _fmtMin(eindM),
              enkelDoel: true, doel: [B.lat, B.lon], pts: [], geo: null,
              halten: [{ naam: B.naam, lat: B.lat, lon: B.lon, min: eindM, tijd: _fmtMin(eindM) }] };
-  } else if (A) {                            // laatste halte → stelplaats: enkel de halte, geen nep-route
+  } else if (A) {
     return { rit: "leeg", d0: "", van: A.naam, naar: "Stelplaats", vert: _fmtMin(startM), aankomst: _fmtMin(eindM),
              enkelDoel: true, doel: [A.lat, A.lon], pts: [], geo: null,
              halten: [{ naam: A.naam, lat: A.lat, lon: A.lon, min: startM, tijd: _fmtMin(startM) }] };
@@ -1027,21 +906,18 @@ async function startLegeRit(desc) {
   const rit = await bouwLegeRit(desc);
   if (!rit || !rit.pts || rit.pts.length < 2) { toast("Geen routegegevens voor deze lege rit."); return false; }
   RIT = rit;
-  _rwVerberg();   // lege (materiaal)rit: geen reizigersroute om te controleren
-  RITI = (desc.volgende != null) ? desc.volgende : desc.vorige; // geldige index voor de header-referenties
+  _rwVerberg();
+  RITI = (desc.volgende != null) ? desc.volgende : desc.vorige;
   _legeModus = true; _legeVolg = (desc.volgende != null) ? desc.volgende : null; _legeBezig = false; _enkelRef = null;
   _omloopKlaar = false; _eindBezig = false;
   startRijden();
   return true;
 }
-// Bouwt {halten:[{tijd,naam,lat,lon,min}], pts, route-meetkunde} voor één geplande rit-rij.
-// Eigen net: de rit opbouwen uit de meegestuurde route (haltes + reistijden + vormlijn), zonder GTFS.
-// Zelfde vorm als bouwRit ({halten, pts, geo}) zodat het rij-/kaartscherm en het gps-volgen gewoon werken.
 function bouwRitEigen(row) {
   const [rit, d0, van, naar, vert, aankomst] = row;
   const route = (OMLOOP && OMLOOP.routes && OMLOOP.routes[row[8] || ""]) || null;
   if (!route || !Array.isArray(route.haltes) || !route.haltes.length) return null;
-  const hs = route.haltes; // [naam, lat, lon, reistijd]
+  const hs = route.haltes;
   const dm = _toMin(vert); let t = (dm != null ? dm : 0);
   const halten = hs.map((h, i) => {
     const tm = (i === 0 && dm != null) ? dm : t;
@@ -1049,7 +925,6 @@ function bouwRitEigen(row) {
     t = tm + (h[3] || 0);
     return o;
   });
-  // Eindhalte op het opgeslagen aankomstuur zetten (consistent met het overzicht en de lijst).
   const am = _toMin(aankomst);
   if (am != null && halten.length) { const L = halten[halten.length - 1]; L.tijd = OMLOOP.vrij ? "" : aankomst; L.min = am; }
   const pts = (route.pts || []).filter(p => Array.isArray(p) && p[0] != null).map(p => [p[0], p[1]]);
@@ -1059,7 +934,7 @@ function bouwRitEigen(row) {
 async function bouwRit(row) {
   if (OMLOOP && OMLOOP.eigen) return bouwRitEigen(row);
   const [rit, d0, van, , vert, aankomst] = row;
-  const naar = naarCorrectie(row); // eindhalte zoals de website (aansluitingsherstel)
+  const naar = naarCorrectie(row);
   const idxs = (LIJNBESTANDEN[d0] || []);
   if (!idxs.length) return null;
   const files = await Promise.all(idxs.map(lijnFile));
@@ -1069,8 +944,6 @@ async function bouwRit(row) {
   let vi = stops.findIndex(s => _norm(s[0]) === _norm(van)); if (vi < 0) vi = 0;
   let ni = -1; for (let i = stops.length - 1; i >= vi; i--) if (_norm(stops[i][0]) === _norm(naar)) { ni = i; break; } if (ni < 0) ni = stops.length - 1;
   const seg = stops.slice(vi, ni + 1);
-  // Exact tijdsprofiel van deze rit (cumulatieve minuten vanaf de beginhalte) indien beschikbaar,
-  // anders de offset-methode (één variantschema verschoven naar het vertrekuur).
   const prof = m.prof, dm = _toMin(vert);
   const profBasis = (prof && prof[vi] != null) ? prof[vi] : null;
   const base = _toMin(stops[vi][3]), off = (base != null && dm != null) ? dm - base : 0;
@@ -1082,17 +955,14 @@ async function bouwRit(row) {
     const mm = _toMin(s[3]); return mm != null ? _fmtMin(mm + off) : String(s[3] || "").slice(0, 5);
   };
   const halten = seg.map((s, i) => { const t = tijdVoor(s, i); return { tijd: t, naam: s[0], lat: s[1], lon: s[2], min: _toMin(t), id: s[4] != null ? String(s[4]) : null }; });
-  // "pm" = de vormlijn op het echte wegennet gelegd (scripts/kaartmatch.py), met straatnamen in "pn".
   const opWeg = Array.isArray(m.v.pm) && m.v.pm.length > 1;
   const pts = ((opWeg ? m.v.pm : m.v.pts) || []).filter(p => p && p[0] != null).map(p => [p[0], p[1]]);
   const geo = bouwGeo(halten, pts);
   const namen = opWeg && Array.isArray(m.v.pn) ? m.v.pn.filter(x => geo.cum[x[0]] != null).map(x => [geo.cum[x[0]], x[1]]) : null;
   return { rit, d0, van, naar, vert, aankomst, halten, pts, geo, namen, opWeg, limieten: m.v.lim || null };
 }
-// Cumulatieve afstanden langs de vormlijn + de positie (meter langs route) van elke halte.
 function bouwGeo(halten, pts) {
   if (pts.length < 2) {
-    // Geen vormlijn: val terug op de halten zelf als "route".
     const hp = halten.map(h => [h.lat, h.lon]).filter(p => p[0] != null);
     const cum = [0]; for (let i = 1; i < hp.length; i++) cum.push(cum[i - 1] + meter(hp[i - 1], hp[i]));
     return { pts: hp, cum, halteS: cum.slice(), totaal: cum[cum.length - 1] || 1 };
@@ -1108,18 +978,13 @@ function bouwGeo(halten, pts) {
     }
     return bestS;
   });
-  // Zorg dat de halte-afstanden monotoon stijgen (anders klopt de interpolatie niet).
   for (let i = 1; i < halteS.length; i++) if (halteS[i] == null || halteS[i] < halteS[i - 1]) halteS[i] = Math.max(halteS[i - 1], halteS[i] ?? halteS[i - 1]);
   return { pts, cum, halteS, totaal };
 }
-// Kompaskoers (graden, 0=noord, met de klok mee) van punt a naar b, beide [lat,lon].
-// Met lengtegraad-correctie (× cos breedtegraad): op de kaart is een graad lengte smaller dan
-// een graad breedte, dus zonder die factor lijken schuine wegen scheef i.p.v. recht naar boven.
 function koers(a, b) {
   const dLat = b[0] - a[0], dLon = (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180);
   return Math.atan2(dLon, dLat) * 180 / Math.PI;
 }
-// Snap een gps-punt op de route: geeft {s meter, lat, lon, hoek graden}.
 function snap(pos, geo) {
   const pts = geo.pts; let bestD = Infinity, bestS = 0, bi = 0, bt = 0;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -1131,7 +996,6 @@ function snap(pos, geo) {
   const hoek = koers(a, b);
   return { s: bestS, lat, lon, hoek, afstand: bestD };
 }
-// Geplande tijd (minuten) op positie s langs de route, geïnterpoleerd tussen de halten.
 function schemaOp(s, halten, halteS) {
   const n = halten.length;
   if (s <= halteS[0]) return halten[0].min;
@@ -1144,7 +1008,6 @@ function schemaOp(s, halten, halteS) {
   }
   return halten[n - 1].min;
 }
-// Omgekeerd: positie s waar de geplande tijd = doelMin (voor de simulatie).
 function posOpTijd(doelMin, halten, halteS) {
   const n = halten.length;
   if (doelMin <= halten[0].min) return halteS[0];
@@ -1158,39 +1021,29 @@ function posOpTijd(doelMin, halten, halteS) {
   return halteS[n - 1];
 }
 
-/* ===== toestand ===== */
-let OMLOOP = null;     // {afk, key, ritten:[rows], dag}
-let RITI = -1;         // index in OMLOOP.ritten
-let RIT = null;        // bouwRit-resultaat
-let _ritStat = null;   // meting voor de ritscore: {devs:[afwijking per halte], lastFi, off, tot}
+let OMLOOP = null;
+let RITI = -1;
+let RIT = null;
+let _ritStat = null;
 let watchId = null, simAan = false, simLead = 0, simTimer = null;
 let laatsteSnap = null;
-let _gpsGeweigerd = false; // de chauffeur weigerde de locatietoestemming
-let laatstePos = null;  // laatst bekende ruwe GPS-positie [lat,lon], om bij een ritwissel opnieuw te snappen
-let _bewHoek = null;    // laatst bekende rijrichting (graden, 0=noord) — voor het draaien van de kaart
-let _devMin = 0;        // huidige afwijking in minuten (>0 te laat), voor de verwachte aankomst bij aansluitingen
-let _snelheid = null;   // huidige snelheid in km/u (null = nog onbekend), licht afgevlakt
-let _vorigeKmu = null;  // ruwe snelheid van de vorige fix (km/u), om versnelling/remmen te meten
-let _vorigeT = 0;       // tijdstip van de vorige GPS-fix, om snelheid uit verplaatsing te schatten
-let volgModus = true;  // standaard volgmodus (kaart volgt de bus); tik 🎯 om vrij te bewegen
-let _volgNu = null, _volgDoel = null, _volgAnim = null; // vloeiende volgmodus (geanimeerde positie/richting)
-const VOORUITKIJK = 45; // max. meter dat we vooruitkijken langs de route om de kaart te richten. De
-                        // vooruitblik stopt bij de eerstvolgende scherpe bocht (zie richtHoek), zodat de
-                        // lijn recht blijft in flauwe bochten maar de kaart niet al vóór een afslag draait.
-let navAan = false;     // eenvoudige navigatie-instructies tonen
-// Debug-toegang (voor tests en nazicht); heeft geen effect op de werking.
+let _gpsGeweigerd = false;
+let laatstePos = null;
+let _bewHoek = null;
+let _devMin = 0;
+let _snelheid = null;
+let _vorigeKmu = null;
+let _vorigeT = 0;
+let volgModus = true;
+let _volgNu = null, _volgDoel = null, _volgAnim = null;
+const VOORUITKIJK = 45;
+let navAan = false;
 window.__b = { get RIT() { return RIT; }, get snap() { return laatsteSnap; }, get simLead() { return simLead; }, get OMLOOP() { return OMLOOP; } };
 
 function nu() { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
-// Tot dit uur 's ochtends blijft de dienstdag van 'gisteren' nog actief: De Lijn codeert ritten na
-// middernacht als 24:00–30:00 binnen de dienstdag van de dag ervoor, dus die omloop rijdt nog door.
 const NACHT_UREN = 6;
 function gisterenYmd() { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; }
-// Effectieve 'nu' in de dienstdag-frame van de actieve omloop: rijden we 's nachts (voor NACHT_UREN) nog
-// verder op een omloop van een vorige dag, dan ligt de echte tijd 24 u verder in die frame (00:18 = 1458 min).
 function nuRit() { const n = nu(); return (OMLOOP && OMLOOP.dag && OMLOOP.dag < vandaagYmd() && n < NACHT_UREN * 60) ? n + 1440 : n; }
-// Live klok exact zoals de telefoon: het lopende minuut-getal (afkappen, NIET afronden). _fmtMin rondt
-// af en liep daardoor tot ~30 s vóór de telefoonklok uit; dit toont hetzelfde uur als de telefoon.
 function klokStr() { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
 function klokHHMMSS(secLeft) {
   secLeft = Math.max(0, Math.round(secLeft));
@@ -1198,10 +1051,6 @@ function klokHHMMSS(secLeft) {
   return (h ? String(h).padStart(2, "0") + ":" : "") + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
 }
 
-/* ===== schermen wisselen ===== */
-// Scherm wakker houden zolang de boordcomputer actief is (niet op het setup-scherm). De Wake Lock
-// wordt vrijgegeven zodra het tabblad verborgen raakt (telefoon vergrendeld / app op de achtergrond),
-// dus we vragen ze opnieuw aan zodra het scherm weer zichtbaar is.
 let _wakeLock = null, _wakeGewenst = false;
 async function schermWakker() {
   if (!_wakeGewenst || !("wakeLock" in navigator) || document.visibilityState !== "visible" || _wakeLock) return;
@@ -1209,8 +1058,6 @@ async function schermWakker() {
 }
 function schermLosLaten() { _wakeGewenst = false; try { _wakeLock && _wakeLock.release(); } catch {} _wakeLock = null; }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") schermWakker(); });
-// Statusbalk van de telefoon (Android theme-color) laten meelopen met wat bovenaan staat:
-// tijdens het rijden de kopkleur, op de andere schermen de achtergrond. In donkere modus donker.
 let _kopKlasse = "groen";
 function zetStatusKleur() {
   const dk = typeof donker !== "undefined" && donker;
@@ -1218,7 +1065,6 @@ function zetStatusKleur() {
   const tc = !rij ? (dk ? "#0e1116" : "#ffffff")
     : ({ groen: "#2e7d32", oranje: "#e8820c", blauw: "#1565c0", wit: dk ? "#1b2027" : "#ffffff" }[_kopKlasse] || "#2e7d32");
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.content = tc;
-  // iPhone: Safari 26 negeert theme-color en kleurt de statusbalk volgens een vaste balk bovenaan en de pagina-achtergrond.
   document.documentElement.style.backgroundColor = tc;
 }
 function toon(id) {
@@ -1227,28 +1073,23 @@ function toon(id) {
   if (id === "setup") schermLosLaten(); else { _wakeGewenst = true; schermWakker(); }
 }
 
-/* ===== opstart: dagen + stelplaatsen ===== */
-// Enkel vandaag, morgen en overmorgen (met dag + datum), en enkel als die dag in de data zit.
 const WD = ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"];
 function vandaagYmd() { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; }
 function vulDagen() {
   const dagen = Object.keys(DIENSTEN.dagen || {}).sort();
   const vdg = vandaagYmd(), opts = [];
-  // 's Nachts (voor NACHT_UREN) blijft 'gisteren' kiesbaar: die dienstdag rijdt nog (nachtritten 24:00+).
   if (nu() < NACHT_UREN * 60) {
     const gy = gisterenYmd();
     const g = new Date(+gy.slice(0, 4), +gy.slice(4, 6) - 1, +gy.slice(6, 8));
     if (dagen.includes(gy)) opts.push(`<option value="${gy}">Gisteren · ${WD[g.getDay()]} ${gy.slice(6, 8)}/${gy.slice(4, 6)}</option>`);
   }
-  // Alle gekende dienstdagen vanaf vandaag tot het einde van de dienstregeling tonen (zo ver als gekend).
   const tag = ymd => ymd === vdg ? "Vandaag · " : ymd === isoPlus(1) ? "Morgen · " : ymd === isoPlus(2) ? "Overmorgen · " : "";
   for (const ymd of dagen) {
-    if (ymd < vdg) continue; // verleden overslaan ('gisteren' staat 's nachts al apart bovenaan)
+    if (ymd < vdg) continue;
     const d = new Date(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8));
     opts.push(`<option value="${ymd}">${tag(ymd)}${WD[d.getDay()]} ${ymd.slice(6, 8)}/${ymd.slice(4, 6)}/${ymd.slice(0, 4)}</option>`);
   }
   $("omldag").innerHTML = opts.join("") || `<option value="">(geen dienstregeling)</option>`;
-  // Standaard 'vandaag' selecteren (ook al staat 'gisteren' er 's nachts boven).
   if (dagen.includes(vdg)) $("omldag").value = vdg;
 }
 function dagLabel(ymd) {
@@ -1258,13 +1099,8 @@ function dagLabel(ymd) {
   return `${tag}${WD[d.getDay()]} ${ymd.slice(6, 8)}/${ymd.slice(4, 6)}/${ymd.slice(0, 4)}`;
 }
 function isoPlus(n) { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; }
-/* ===== dataversie: weten of je écht de nieuwste dienstregeling hebt =====
-   Bron van waarheid is /gtfs/feed_version.txt ("start_eind_tijd"). We vergelijken de versie die we
-   volledig gedownload hebben (bewaard in localStorage) met de nieuwste op de server — die halen we
-   langs de service-worker om op via een cache-buster. Zo wéét de app of ze de laatste versie heeft,
-   i.p.v. te gokken op de bouwdag. */
-let LOADED_FEED = null;   // versie die we volledig binnen hebben
-let SERVER_FEED = null;   // nieuwste versie op de server (null = niet kunnen nakijken)
+let LOADED_FEED = null;
+let SERVER_FEED = null;
 try { LOADED_FEED = localStorage.getItem("bp_feed") || null; } catch {}
 function parseFeed(v) { const m = /^(\d{8})_(\d{8})/.exec(v || ""); return m ? { start: m[1], eind: m[2] } : null; }
 async function serverFeed() {
@@ -1277,14 +1113,12 @@ function toonVersie() {
   const fv = parseFeed(LOADED_FEED || SERVER_FEED);
   const dm = y => `${y.slice(6, 8)}/${y.slice(4, 6)}/${y.slice(0, 4)}`;
   const vandaag = vandaagYmd();
-  if (SERVER_FEED === null && !LOADED_FEED) { el.innerHTML = `<span class="fout">Niet nagekeken — geen verbinding</span>`; return; }
-  if (SERVER_FEED && LOADED_FEED && SERVER_FEED !== LOADED_FEED) { el.innerHTML = `<span class="fout">⚠ Nieuwe dienstregeling — tik Vernieuwen</span>`; return; }
-  if (fv && vandaag > fv.eind) { el.innerHTML = `<span class="fout">⚠ Dienstregeling verlopen op ${dm(fv.eind)} — vernieuw</span>`; return; }
+  if (SERVER_FEED === null && !LOADED_FEED) { el.innerHTML = `<span class="fout">Niet nagekeken - geen verbinding</span>`; return; }
+  if (SERVER_FEED && LOADED_FEED && SERVER_FEED !== LOADED_FEED) { el.innerHTML = `<span class="fout">⚠ Nieuwe dienstregeling - tik Vernieuwen</span>`; return; }
+  if (fv && vandaag > fv.eind) { el.innerHTML = `<span class="fout">⚠ Dienstregeling verlopen op ${dm(fv.eind)} - vernieuw</span>`; return; }
   if (SERVER_FEED === null) { el.innerHTML = `Dienstregeling <span class="hint">(kon niet nakijken)</span>`; return; }
   el.innerHTML = `<span class="goed">✓ Nieuwste dienstregeling</span>`;
 }
-// Haalt de kern-dienstregeling vers op (om de cache/service-worker heen via een cache-buster), zodat de
-// omlopen juist staan vóór je eerste rit. Draait ook stil bij het opstarten als er een nieuwere versie is.
 async function refreshData(stil) {
   const bust = "?v=" + Date.now();
   try {
@@ -1299,20 +1133,17 @@ async function refreshData(stil) {
     for (const k in STELPCACHE) delete STELPCACHE[k];
     for (const k in LIJNFILE) delete LIJNFILE[k];
     OMLINDEX = null;
-    if (fv && fv.trim()) { SERVER_FEED = fv.trim(); onthoudFeed(fv.trim()); }  // we hebben nu zeker de nieuwste binnen
+    if (fv && fv.trim()) { SERVER_FEED = fv.trim(); onthoudFeed(fv.trim()); }
     vulDagen(); toonVersie();
     if (!stil) toast("Dienstregeling vernieuwd");
     return true;
-  } catch { if (!stil) toast("Vernieuwen mislukt — geen verbinding?"); return false; }
+  } catch { if (!stil) toast("Vernieuwen mislukt - geen verbinding?"); return false; }
 }
 function actieveSvc() { return new Set((DIENSTEN.dagen || {})[$("omldag").value] || []); }
 function rittenVan(data, key) {
   const svc = actieveSvc();
   return (data.omlopen[key] || []).filter(r => (r[6] || []).some(s => svc.has(s))).sort((a, b) => (a[4] || "").localeCompare(b[4] || ""));
 }
-// Dienstdagen (vandaag + toekomst) waarop een omloop volgens de kandidaat-stelplaatsen wél rijdt. Dient
-// voor een nette melding wanneer de omloop wél bestaat maar niet op de gekozen dag rijdt (veel omlopen
-// rijden enkel bepaalde dagen, bv. een schooldag of een woensdag — of niet op zon- en feestdagen).
 async function omloopRijdagen(bron) {
   const dagen = DIENSTEN.dagen || {};
   const vandaag = vandaagYmd();
@@ -1327,9 +1158,6 @@ async function omloopRijdagen(bron) {
   return [...uit].sort();
 }
 
-/* De aparte stelplaatskeuze is verwijderd; je kiest nu enkel via het omloopnummer of de stelplaatscode. */
-
-/* ===== omloop kiezen via nummer ===== */
 async function zoekOpNummer() {
   const ruw = $("omlnr").value.trim().replace(/\s/g, "");
   $("zoekfout").textContent = "";
@@ -1339,13 +1167,10 @@ async function zoekOpNummer() {
   let bron = [];
   const mKey = /^(\d+)-(\d+)$/.exec(ruw);
   if (mKey) {
-    // Vorm "214-6300" = stelplaatsnummer-omloop: enkel exact die sleutel. Het stelplaatsnummer moet
-    // juist zijn — een verkeerd nummer zoals "000-6300" mag NIET terugvallen op een andere stelplaats.
     const snr = mKey[1], oml = mKey[2].padStart(4, "0"), key = `${snr}-${oml}`;
     for (const pair of (byNr[oml] || [])) if (pair[1] === key) bron.push(pair);
     if (!bron.length) for (const arr of Object.values(byNr)) for (const pair of arr) if (pair[1] === key) bron.push(pair);
   } else {
-    // Ritorder (entiteit+omloop), kaal nummer, en als het met een entiteitcijfer begint ook zonder dat cijfer.
     bron = byRit[ruw] || [];
     if (!bron.length) bron = byNr[ruw] || [];
     if (!bron.length && /^[1-5]\d{3,}$/.test(ruw)) bron = byNr[ruw.slice(1)] || [];
@@ -1357,9 +1182,6 @@ async function zoekOpNummer() {
     if (rit.length) treffers.push({ afk, key, rit });
   }
   if (!treffers.length) {
-    // Bestaat de omloop wél, maar rijdt ze niet op de gekozen dag? Toon dan op welke dagen ze wél rijdt,
-    // als tikbare links die meteen die dag kiezen en opnieuw zoeken. Zo weet de chauffeur dat hij niets
-    // fout deed — de omloop rijdt gewoon niet vandaag (bv. zon-/feestdag of een dag-specifieke omloop).
     const rijdagen = await omloopRijdagen(bron);
     if (rijdagen.length) {
       const links = rijdagen.slice(0, 8).map(d => `<a href="#" data-dag="${d}" class="rijdaglink" style="color:var(--blauw);font-weight:700;text-decoration:underline">${esc(dagLabel(d))}</a>`).join(", ");
@@ -1370,23 +1192,18 @@ async function zoekOpNummer() {
     }
     return;
   }
-  // Diepe link met een vooraf gekozen stelplaats (?afk=): meteen die starten, geen keuzemenu.
   if (_autoAfk) { const m = treffers.find(t => t.afk === _autoAfk); _autoAfk = null; if (m) { startOmloop(m); return; } }
   if (treffers.length === 1) { startOmloop(treffers[0]); return; }
-  // Meerdere stelplaatsen met dit nummer: laat kiezen.
   const stelpNaam = afk => (INDEX.find(e => e.afk === afk) || {}).naam || afk;
-  $("menuTitel").textContent = `Omloop ${ruw} — kies je stelplaats`;
+  $("menuTitel").textContent = `Omloop ${ruw} - kies je stelplaats`;
   $("menuLijst").innerHTML = treffers.map((t, i) =>
     `<button class="knop" data-tref="${i}"><b>${esc(stelpNaam(t.afk))}</b><br><small class="rn">${esc(t.rit.length)} ritten · lijn ${esc([...new Set(t.rit.map(r => lijnNr(r[1])))].join(", "))} · vanaf ${esc(t.rit[0][4])}</small></button>`
   ).join("");
   _treffers = treffers; menuOpen("tref");
 }
 let _treffers = null;
-let _autoAfk = null;          // vooraf gekozen stelplaats bij een diepe link (?afk=), voor auto-start
+let _autoAfk = null;
 
-/* ===== omloop starten ===== */
-// Meld het gebruik van een omloop aan de server (voor het beheerders-overzicht). Eén keer per omloop
-// per sessie, zodat het aantal schrijfbeurten laag blijft. Mislukt stil — het mag het starten nooit hinderen.
 function meldGebruik(code, afk) {
   try {
     const vlag = "bp-gebruik-" + code;
@@ -1400,17 +1217,11 @@ function meldGebruik(code, afk) {
 function startOmloop(t) {
   menuSluit();
   OMLOOP = { afk: t.afk, key: t.key, ritten: t.rit, dag: $("omldag").value };
-  meldGebruik(t.key, t.afk); // tel het gebruik (één keer per omloop per sessie)
-  // Bij het opstarten van de boordcomputer tonen we het opstartscherm (logo + disclaimer),
-  // één keer per sessie. Wegklikken met 'Begrepen'. Via het Rit-menu of de voettekst opnieuw te zien.
+  meldGebruik(t.key, t.afk);
   let eerste = true; try { eerste = sessionStorage.getItem("bp-intro") !== "1"; } catch {}
   if (eerste) toonIntro();
-  // Eerst een overzicht van de omloop tonen (met de best passende rit in het grijs).
   toonOverzicht();
 }
-// Eigen (zelf gepland) net: laad de projectie via het afgeschermde endpoint en toon de omloop in het
-// overzicht (uren). Rijgeometrie ontbreekt nog, dus live gps-volgen per rit is hier (nog) uitgeschakeld.
-// Busnummer + (optioneel) type van de chauffeur, onthouden per eigen net in localStorage.
 function eigenBusLees(id) { try { return JSON.parse(localStorage.getItem("eigenbus/" + id) || "{}") || {}; } catch { return {}; } }
 function eigenBusBewaar(id, busnr, type) { try { localStorage.setItem("eigenbus/" + id, JSON.stringify({ busnr: busnr || "", type: type || "" })); } catch {} }
 async function startEigenOmloop(id, omloopKey, dag) {
@@ -1432,13 +1243,11 @@ async function startEigenOmloop(id, omloopKey, dag) {
   } catch { $("zoekfout").textContent = "Kon het eigen net niet laden."; }
 }
 let _ovzBest = 0;
-let _legeRitten = [];          // beschrijvingen van de lege ritten in het huidige overzicht
-let _legeModus = false;        // rijden we momenteel een lege rit?
-let _legeVolg = null;          // index van de dienstrit waar de lege rit naartoe leidt (of null)
-let _legeBezig = false;        // voorkomt dubbele overgang bij het einde van een lege rit
-let _enkelRef = null;          // referentie-afstand voor de voortgangsbalk bij een lege rit zonder route
-// Omloop-overzicht bij het starten: kop met dag/datum/stelplaats/omloop, en de ritten met de best
-// passende rit in het grijs. Alle ritten blijven staan, ook die uit het verleden.
+let _legeRitten = [];
+let _legeModus = false;
+let _legeVolg = null;
+let _legeBezig = false;
+let _enkelRef = null;
 function toonOverzicht() {
   stopGps(); clearInterval(window._rt); clearInterval(window._pt);
   _ovzBest = OMLOOP.vrij ? 0 : kiesHuidigeRit();
@@ -1459,16 +1268,15 @@ function toonOverzicht() {
     if (bn) bn.oninput = bewaar;
     if (bt) bt.oninput = bewaar;
   }
-  const kept = OMLOOP.ritten.map((r, i) => ({ r, i })); // alle ritten tonen, ook die uit het verleden
+  const kept = OMLOOP.ritten.map((r, i) => ({ r, i }));
   _legeRitten = [];
   let h = "";
   kept.forEach(({ r, i }, k) => {
-    // Vóór de allereerste rit van de omloop: lege rit vanaf de stelplaats (aankomst = vertrek eerste rit).
     if (k === 0 && i === 0 && !OMLOOP.vrij) {
       const li = _legeRitten.push({ soort: "start", volgende: i }) - 1;
       h += `<button class="knop ovz-rit leegrit" data-leeg="${li}"><span class="rn">${r[4] ? "–" + esc(r[4]) : ""}</span><span class="rl">ledig</span><span class="rp">stelplaats → ${esc(r[2])}</span></button>`;
     }
-    const leeg = legeRitTussen(k > 0 ? kept[k - 1].r : null, r); // lege rit vóór deze rit?
+    const leeg = legeRitTussen(k > 0 ? kept[k - 1].r : null, r);
     if (leeg) {
       const li = _legeRitten.push({ soort: "tussen", vorige: kept[k - 1].i, volgende: i }) - 1;
       h += `<button class="knop ovz-rit leegrit" data-leeg="${li}"><span class="rn">${(leeg.vert && leeg.aank) ? esc(leeg.vert) + "–" + esc(leeg.aank) : ""}</span><span class="rl">ledig</span><span class="rp">${esc(leeg.van)} → ${esc(leeg.naar)}</span></button>`;
@@ -1476,7 +1284,6 @@ function toonOverzicht() {
     h += `<button class="knop ovz-rit${i === _ovzBest ? " best" : ""}" data-riti="${i}">` +
       `<span class="rn">${OMLOOP.vrij ? (r[8] === "terug" ? "Terugrit" : r[8] === "heen" ? "Heenrit" : "Route") : esc(r[4]) + "–" + esc(r[5])}</span><span class="rl">${esc(r[1])}</span>` +
       `<span class="rp">${esc(r[2])} → ${esc(r[3])}${r[7] ? " · " + esc(r[7].toFixed(1).replace(".", ",")) + " km" : ""}</span></button>`;
-    // Na de allerlaatste rit van de omloop: lege rit terug naar de stelplaats (vertrek = aankomst laatste rit).
     if (k === kept.length - 1 && i === OMLOOP.ritten.length - 1 && !OMLOOP.vrij) {
       const li = _legeRitten.push({ soort: "eind", vorige: i }) - 1;
       h += `<button class="knop ovz-rit leegrit" data-leeg="${li}"><span class="rn">${r[5] ? esc(r[5]) + "–" : ""}</span><span class="rl">ledig</span><span class="rp">${esc(r[3])} → stelplaats</span></button>`;
@@ -1489,20 +1296,17 @@ function toonOverzicht() {
   toon("overzicht");
   setTimeout(() => { const b = $("ovzlijst").querySelector(".best"); if (b) b.scrollIntoView({ block: "center" }); }, 30);
 }
-// Welke rit is nu bezig of eerstvolgend?
 function kiesHuidigeRit() {
   const rt = OMLOOP.ritten;
-  if (OMLOOP.dag > vandaagYmd()) return 0; // toekomstige dag: begin bij de eerste rit
-  const n = nuRit(); // houdt rekening met de nacht-frame van 'gisteren'
+  if (OMLOOP.dag > vandaagYmd()) return 0;
+  const n = nuRit();
   for (let i = 0; i < rt.length; i++) {
     const v = _toMin(rt[i][4]), a = _toMin(rt[i][5]);
-    if (v != null && a != null && n >= v - 2 && n <= a + 2) return i; // nu bezig
+    if (v != null && a != null && n >= v - 2 && n <= a + 2) return i;
   }
-  for (let i = 0; i < rt.length; i++) { const v = _toMin(rt[i][4]); if (v != null && v >= n) return i; } // eerstvolgend
+  for (let i = 0; i < rt.length; i++) { const v = _toMin(rt[i][4]); if (v != null && v >= n) return i; }
   return rt.length - 1;
 }
-// Infobanner van een opgeslagen route (in te vullen op /extra): één keer per keer dat de link geopend
-// wordt, vóór de ritkeuze; de chauffeur klikt hem weg met OK. Ligt onder het opstartscherm (dat eerst komt).
 let _infoGetoond = false;
 function toonInfoEenmalig() {
   const t = (OMLOOP && OMLOOP.vrij && OMLOOP.info) || "";
@@ -1510,8 +1314,6 @@ function toonInfoEenmalig() {
   _infoGetoond = true;
   $("infoovKop").innerHTML = IC.info + " Info"; $("infoovtxt").textContent = t; $("infoov").classList.add("aan");
 }
-// Live bericht: de beheerder stuurt op /extra een bericht naar een route; elke boordcomputer op die
-// route kijkt om de 30 s (enkel als het scherm aan staat) en toont een nieuw bericht één keer, met piep.
 let _liveTimer = null, _liveLaatste = null;
 function startLiveBericht() {
   clearInterval(_liveTimer); _liveTimer = null; _liveLaatste = null;
@@ -1535,17 +1337,16 @@ function startLiveBericht() {
     } catch {}
   };
   kijk(); _liveTimer = setInterval(kijk, 30000);
-  // Telefoons vertragen timers op de achtergrond: bij terugkeren naar de app meteen kijken.
   window._liveKijk = kijk;
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && window._liveKijk) window._liveKijk(); });
 $("liveSluit").onclick = () => $("livebalk").classList.remove("aan");
 $("infoovOk").onclick = () => $("infoov").classList.remove("aan");
 async function gaNaarRit(i, viaPauze) {
-  _legeModus = false; _legeBezig = false; // we stappen in een echte dienstrit, geen lege rit meer
+  _legeModus = false; _legeBezig = false;
   RITI = Math.max(0, Math.min(OMLOOP.ritten.length - 1, i));
-  _omloopKlaar = false; _eindBezig = false; // einde-melding resetten voor de nieuwe rit
-  _rwVerberg();                               // oude routewaarschuwing wegnemen tot de nieuwe rit gecontroleerd is
+  _omloopKlaar = false; _eindBezig = false;
+  _rwVerberg();
   const row = OMLOOP.ritten[RITI];
   RIT = await bouwRit(row);
   if (!RIT) {
@@ -1554,17 +1355,12 @@ async function gaNaarRit(i, viaPauze) {
       : "Deze rit kon niet opgebouwd worden (geen routegegevens gevonden).");
     return;
   }
-  controleerRoute(row);                       // op de achtergrond: strookt de route met de online omleidingsdata?
-  if (OMLOOP.eigen && !RIT.limieten) osmLimietenVoor(RIT); // max-snelheden uit OpenStreetMap (op de achtergrond)
+  controleerRoute(row);
+  if (OMLOOP.eigen && !RIT.limieten) osmLimietenVoor(RIT);
   const v = _toMin(row[4]), n = nuRit();
-  // Meer dan 1,5 min voor vertrek: pauzescherm. Binnen 1,5 min starten we meteen (zie ook tikPauze).
   if (viaPauze && !OMLOOP.vrij && v != null && (v - n) > 1.5) { toonPauze(); return; }
   startRijden();
 }
-// Sequentiële overgang naar de volgende beladen rit (automatisch op het einde van een rit, of handmatig
-// door op de eindhalte te tikken). Zit er een lege (materiaal)rit tussen de huidige en de volgende rit,
-// dan rijden we die eerst actief; lukt het opbouwen niet (geen routegegevens), dan meteen de volgende rit.
-// Index van de rit hierna: bij een pendel na de terugrit weer de heenrit (eindeloos), anders gewoon +1.
 function volgendeRitIdx() { return OMLOOP && OMLOOP.pendel ? (RITI + 1) % OMLOOP.ritten.length : RITI + 1; }
 async function naVolgendeRit(vanIndex, naarIndex) {
   const leeg = legeRitTussen(OMLOOP.ritten[vanIndex], OMLOOP.ritten[naarIndex]);
@@ -1572,18 +1368,12 @@ async function naVolgendeRit(vanIndex, naarIndex) {
   gaNaarRit(naarIndex, true);
 }
 
-/* ===== pauzescherm ===== */
 function toonPauze() {
   stopGps();
   const row = OMLOOP.ritten[RITI];
-  // Lege rit vóór deze rit: vanaf de stelplaats bij de eerste rit, anders tussen twee ritten.
   let leegTxt = "";
   if (RITI === 0) leegTxt = `<div style="font-style:italic;opacity:.85;margin-bottom:6px">↳ eerst lege rit vanaf stelplaats naar ${esc(row[2])}</div>`;
-  // Een lege rit tussen twee beladen ritten wordt nu actief gereden vóór deze pauze, dus die melden we
-  // hier niet meer (enkel de lege rit vanaf de stelplaats bij de allereerste rit blijft staan).
   $("pauzeVolg").innerHTML = leegTxt + `Tot volgende rit: <b>${row[0] ? "Rit " + esc(row[0]) : "Lijn " + esc(row[1])} – ${esc(row[3])}</b><div class="pvert">vertrek ${esc(row[4])} · ${esc(row[2])}</div>`;
-  // Begin van de pauze onthouden per omloop + rit, zodat de voortgangsbalk niet opnieuw begint na een
-  // schermwissel, een herstart van de app of het herladen van de pagina.
   _pauzeSleutel = "pauzeBegin:" + (OMLOOP.key || OMLOOP.routeId || "") + ":" + RITI + ":" + row[4];
   try { _pauzeBegin = Number(localStorage.getItem(_pauzeSleutel)) || 0; } catch { _pauzeBegin = 0; }
   if (!_pauzeBegin || Date.now() - _pauzeBegin > 12 * 3600e3) {
@@ -1595,14 +1385,10 @@ function toonPauze() {
 }
 let _pauzeBegin = 0, _pauzeSleutel = "";
 const _hhmmss = sec => { sec = Math.max(0, Math.round(sec)); return [Math.floor(sec / 3600), Math.floor(sec % 3600 / 60), sec % 60].map(x => String(x).padStart(2, "0")).join(":"); };
-// De aftelling rekent telkens opnieuw vanaf de klok (niet door af te tellen per tik), dus ze blijft juist
-// ook als de telefoon het scherm of de app een tijd in slaap legde. Bij terugkeer meteen bijwerken.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && $("pauze").classList.contains("aan")) tikPauze(); });
 function tikPauze() {
   if (!$("pauze").classList.contains("aan")) { clearInterval(window._pt); return; }
   const row = OMLOOP.ritten[RITI]; const v = _toMin(row[4]);
-  // We tellen 1,5 min (90 s) vroeger af: de rit start automatisch 1,5 min vóór het vertrekuur, dus de
-  // pauzeklok loopt op dat moment naar 0 (niet pas op het vertrekuur zelf).
   const secLeft = (v - nu()) * 60 - 90;
   $("pauzeKlok").textContent = _hhmmss(secLeft);
   $("pauzeNu").textContent = klokStr();
@@ -1611,13 +1397,10 @@ function tikPauze() {
   if (secLeft <= 0) { clearInterval(window._pt); try { localStorage.removeItem(_pauzeSleutel); } catch {} startRijden(); }
 }
 
-/* ===== rijscherm ===== */
-const RIJZOOM = 17;    // vaste straatniveau-zoom waarop de kaart opent (hoger = dichterbij)
+const RIJZOOM = 17;
 let kaart = null, laag = null, marker = null, gedaanLaag = null, randLaag = null, pijlLaag = null;
-// Beginpositie van een pas geselecteerde rit: s op de eerste halte (rit start daar). De bol staat op je
-// echte GPS-locatie als die al bekend is, anders op de eerste halte tot er een fix is.
 function startSnap() {
-  if (RIT.enkelDoel) { // lege rit zonder route: alleen een doelhalte
+  if (RIT.enkelDoel) {
     const d = RIT.doel, sn = { enkelDoel: true, s: 0, lat: d[0], lon: d[1], hoek: 0, afstand: 0, afstandTot: null };
     if (laatstePos) { sn.mLat = laatstePos[0]; sn.mLon = laatstePos[1]; sn.afstandTot = meter(laatstePos, d); }
     return sn;
@@ -1635,23 +1418,19 @@ function startRijden() {
   clearInterval(window._pt);
   if (_pauzeSleutel) { try { localStorage.removeItem(_pauzeSleutel); } catch {} _pauzeSleutel = ""; }
   _ritStat = { devs: [], lastFi: -1, off: 0, tot: 0, snelTot: 0, snelTe: 0, snelVeel: 0, snelMax: 0,
-               rijSec: 0, rijMeter: 0, accN: 0, accRustig: 0, rem: 0, trek: 0, _remAan: false, _trekAan: false };   // meting voor de ritscore resetten
+               rijSec: 0, rijMeter: 0, accN: 0, accRustig: 0, rem: 0, trek: 0, _remAan: false, _trekAan: false };
   toon("rij"); updMeldingen();
   tekenLijst();
   vulVolgStrip();
   _scrollPauzeTot = 0;
-  // De oude kaart + lagen (marker, route, gereden deel) horen bij de vorige rit. Alles opnieuw opbouwen,
-  // anders blijft de live-bol aan de weggegooide kaart hangen en zie je hem niet meer na een ritwissel.
   const kaartOpen = $("kaart").style.display === "block";
   if (kaart) { try { kaart.remove(); } catch {} }
   kaart = laag = marker = gedaanLaag = randLaag = pijlLaag = null; _flitsLaag = null; _flitsMid = null;
-  // Een pas geselecteerde rit start bij de eerste halte. De bol toont je echte GPS-locatie zodra er
-  // een fix is; sta je nog ver van de route, dan blijft de schema-positie op halte 1 staan.
   laatsteSnap = startSnap();
   startGps();
   startPosDelen();
   render();
-  $("volgstrip").style.display = kaartOpen ? "none" : ""; // strip enkel in de haltelijst, niet op de kaart
+  $("volgstrip").style.display = kaartOpen ? "none" : "";
   if (kaartOpen) { maakKaart(); setTimeout(() => kaart && kaart.invalidateSize(), 60); if (laatsteSnap) zetMarker(); }
   clearInterval(window._rt); window._rt = setInterval(render, 1000);
 }
@@ -1661,12 +1440,10 @@ function tekenLijst() {
     `<li data-i="${i}"><span class="t">${esc(h.tijd || (OMLOOP && OMLOOP.vrij ? "" : "–"))}</span><span class="naam">${esc(h.naam)}</span></li>`
   ).join("");
 }
-// Onderaan: aankomst van déze rit (begin van je pauze) + vertrek/lijn/pauze van de volgende rit.
 function vulVolgStrip() {
   const strip = $("volgstrip"); if (!strip) return;
   if (!OMLOOP || !RIT) { strip.innerHTML = ""; return; }
   if (_legeModus) {
-    // Tijdens de lege rit: 'ledig → bestemming', en eronder de volgende beladen rit die erop volgt.
     let hl = `<div class="vs-rij"><span class="vs-n"><span class="vs-leegbadge">ledig</span> → ${esc(RIT.naar || "")}</span></div>`;
     const vlg = (_legeVolg != null) ? OMLOOP.ritten[_legeVolg] : null;
     if (vlg) {
@@ -1683,19 +1460,14 @@ function vulVolgStrip() {
     return;
   }
   const row = OMLOOP.ritten[RITI], vol = OMLOOP.ritten[RITI + 1];
-  // Regel 1: aankomsttijd + eindhalte van deze rit (zonder het woord 'aankomst').
   let buf = "";
   let h = `<div class="vs-rij"><span class="vs-t">${esc(RIT.aankomst || row[5] || "--:--")}</span><span class="vs-n">${esc(RIT.naar || row[3] || "")}</span></div>`;
   if (vol) {
     const leeg = legeRitTussen(row, vol);
     if (leeg) {
-      // De eerstvolgende is de lege rit (ledig → bestemming). De volgende beladen rit tonen we pas zodra
-      // je effectief op de lege rit rijdt (zie de _legeModus-tak hierboven).
       h += `<div class="vs-rij vs-volg"><span class="vs-t">${esc(leeg.vert || row[5] || "--:--")}</span><span class="vs-n"><span class="vs-leegbadge">ledig</span> → ${esc(leeg.naar || "")}</span></div>`;
     } else {
       const p = _toMin(vol[4]) - _toMin(row[5]);
-      // Buffer tussen deze en de volgende rit; vaste tekst (flex:none) zodat ze zichtbaar blijft.
-      // Rechts naast beide regels, verticaal gecentreerd en gescheiden door een dun lijntje.
       buf = (p != null && p >= 0 && p < 600) ? `<div class="vs-buf">${p} min buffer</div>` : "";
       const badge = `<span class="vs-lijnbadge" style="background:${lijnKleur(vol[1])};color:${lijnTekst(vol[1])}">${esc(vol[1])}</span>`;
       h += `<div class="vs-rij vs-volg"><span class="vs-t">${esc(vol[4] || "--:--")}</span><span class="vs-n">${badge} ${esc(vol[2] || "")}</span></div>`;
@@ -1705,48 +1477,33 @@ function vulVolgStrip() {
   }
   strip.innerHTML = buf ? `<div class="vs-wrap"><div class="vs-links">${h}</div>${buf}</div>` : h;
 }
-// Laat de haltelijst meeschuiven: de net-gepasseerde/huidige halte bovenaan, de komende haltes eronder.
-// Scrolt de chauffeur zelf, dan houden we 8 s op met automatisch schuiven (_scrollPauzeTot).
 let _scrollPauzeTot = 0;
 function schuifLijst(idx) {
   if (Date.now() < _scrollPauzeTot) return;
   const wrap = $("lijstwrap"), ul = $("tl");
   const li = ul.children[Math.max(0, idx)];
   if (!li) return;
-  // Flush bovenaan: zo staat de vorige (huidige) halte volledig boven de rand en zie je ze niet meer
-  // in de lijst (ze staat al in de #tp-balk).
   const doel = Math.max(0, li.offsetTop);
   if (Math.abs(wrap.scrollTop - doel) > 4) wrap.scrollTo({ top: doel, behavior: "smooth" });
 }
 ["touchstart", "wheel", "pointerdown"].forEach(ev =>
   $("lijstwrap").addEventListener(ev, () => { _scrollPauzeTot = Date.now() + 8000; }, { passive: true }));
-// Handmatig vertrekpunt: tik een halte om je positie daar te zetten (inpikken midden in een rit).
-// Zodra er een echte GPS-fix binnenkomt, neemt die het weer over.
 function kiesVertrekHalte(i) {
   if (!RIT) return;
   const h = RIT.halten[i]; if (!h || h.lat == null) return;
   const sn = snap([h.lat, h.lon], RIT.geo);
-  sn.mLat = h.lat; sn.mLon = h.lon; // bol op de gekozen halte
+  sn.mLat = h.lat; sn.mLon = h.lon;
   laatsteSnap = sn;
   render();
   if ($("kaart").style.display !== "block") $("btnKaart").click();
   else if (kaart && laatsteSnap) zetMarker();
 }
 function zetKop(klasse, afwTekst, afwSub) {
-  // Vrije rit: geen schema, dus geen kleur en geen afwijking (een echte melding blijft wel staan).
   if (OMLOOP && OMLOOP.vrij && !_legeModus) { klasse = "wit"; if (!afwSub) afwTekst = ""; }
   const k = $("kop"); k.className = klasse;
-  // Android: laat de statusbalk meelopen met de kopkleur (iOS doet dit via black-translucent).
   _kopKlasse = klasse; zetStatusKleur();
-  // Geen vaste bijschriften meer (op tijd/afwijking/te vroeg/te laat); de kleur toont de toestand.
-  // afwSub enkel nog voor een échte melding zoals 'wacht op positie'.
   $("afw").innerHTML = esc(afwTekst) + (afwSub ? `<small>${esc(afwSub)}</small>` : "");
 }
-// Max-snelheden voor eigen netten en vrije ritten: die zitten niet in de De Lijn-gegevens, dus halen we
-// ze bij het starten van de rit uit OpenStreetMap (Overpass, de wegen met een 'maxspeed'-tag rond de
-// route). Elke ~20 m langs de route zoeken we de dichtste weg die dezelfde richting uitgaat, en we
-// bouwen dezelfde [meter-langs-route, limiet]-paren als de De Lijn-data. Resultaat 30 dagen bewaard per
-// route, zodat het daarna ook zonder netwerk werkt. Lukt het niet, dan blijft het bord gewoon weg.
 const OSM_OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
 function osmMaxspeed(v) {
   v = String(v || "").trim().toLowerCase();
@@ -1770,7 +1527,7 @@ async function osmLimietenVoor(rit) {
   } catch {}
   let s = 90, w = 180, n = -90, e = -180;
   for (const [la, lo] of g.pts) { s = Math.min(s, la); n = Math.max(n, la); w = Math.min(w, lo); e = Math.max(e, lo); }
-  if ((n - s) * (e - w) > 0.25) return; // te groot gebied voor één opvraging
+  if ((n - s) * (e - w) > 0.25) return;
   const q = `[out:json][timeout:25];way[highway][maxspeed](${(s - 0.0015).toFixed(5)},${(w - 0.0025).toFixed(5)},${(n + 0.0015).toFixed(5)},${(e + 0.0025).toFixed(5)});out tags geom;`;
   let data = null;
   for (const url of OSM_OVERPASS) {
@@ -1780,7 +1537,6 @@ async function osmLimietenVoor(rit) {
     } catch {}
   }
   if (!data || !Array.isArray(data.elements)) return;
-  // Alle wegstukken met hun limiet en koers.
   const seg = [];
   for (const el of data.elements) {
     const lim = osmMaxspeed(el.tags && (el.tags["maxspeed:bus"] || el.tags["maxspeed:hgv"] || el.tags.maxspeed));
@@ -1794,7 +1550,7 @@ async function osmLimietenVoor(rit) {
     const L = g.cum[i + 1] - g.cum[i] || 1, t = Math.min(1, Math.max(0, (afst - g.cum[i]) / L));
     return { p: [g.pts[i][0] + t * (g.pts[i + 1][0] - g.pts[i][0]), g.pts[i][1] + t * (g.pts[i + 1][1] - g.pts[i][1])], k: koers(g.pts[i], g.pts[i + 1]) };
   };
-  const hoekVerschil = (x, y) => { const d = Math.abs(x - y) % 180; return Math.min(d, 180 - d); }; // wegen gaan in twee richtingen
+  const hoekVerschil = (x, y) => { const d = Math.abs(x - y) % 180; return Math.min(d, 180 - d); };
   const lim = [];
   for (let afst = 0; afst <= g.totaal; afst += 20) {
     const { p, k } = puntOp(afst);
@@ -1810,18 +1566,12 @@ async function osmLimietenVoor(rit) {
   rit.limieten = lim;
   try { localStorage.setItem(sleutel, JSON.stringify({ t: Date.now(), lim })); } catch {}
 }
-// Snelheidsmeter links onderaan de kaart bijwerken: huidige snelheid + de max toegelaten snelheid.
 function maxLimietVoor() {
-  // De max-snelheid komt uit de vooraf (dagelijks) berekende limieten langs de route (RIT.limieten:
-  // oplopende [meter-langs-route, limiet]-paren). Zolang die data er niet is, tonen we geen limiet.
   if (!RIT || !RIT.limieten || !RIT.limieten.length || !laatsteSnap) return null;
   const s = laatsteSnap.s; let lim = null;
   for (const paar of RIT.limieten) { if (paar[0] <= s) lim = paar[1]; else break; }
   return lim;
 }
-// Voortgangsbalk tot de volgende halte. De positie komt ±1×/s binnen; met een lineaire overgang van
-// ±1 s schuiven vulling en bolletje continu mee i.p.v. per GPS-prik te verspringen. Springt de balk
-// terug (nieuwe halte, of je staat stil vóór de halte), dan zonder animatie, anders loopt hij achteruit.
 let _balkVorig = null;
 function zetBalk(bf) {
   const vul = $("balkvul"), pos = $("balkpos");
@@ -1836,8 +1586,6 @@ function werkSnelmeterBij() {
   nu.textContent = (_snelheid != null) ? String(Math.round(_snelheid)) : "–";
   const mx = $("snelMax"), b = mx && mx.querySelector("b"); if (!b) return;
   const lim = maxLimietVoor();
-  // Waar de limiet onbekend is: het bord gewoon weglaten (niet tonen) i.p.v. een lege "–".
-  // Bekende limiet: gewoon verkeersbord (rode rand), niet meer het grijze 'onbekend'-bord.
   if (lim != null) { mx.style.display = ""; mx.classList.remove("leeg"); b.textContent = String(lim); }
   else { mx.style.display = "none"; }
   $("snelmeter").classList.toggle("te", lim != null && _snelheid != null && Math.round(_snelheid) > lim);
@@ -1852,37 +1600,27 @@ function render() {
   else { $("blijn").textContent = row[1]; $("blijn").style.background = lijnKleur(row[1]); $("blijn").style.color = lijnTekst(row[1]); $("bintern").style.display = "none"; }
   $("blijn").style.display = (!_legeModus && !row[1]) ? "none" : "";
   $("brit").textContent = (!_legeModus && row && row[0]) ? row[0] : "";
-  if (RIT.enkelDoel) { renderEnkelDoel(); return; } // lege rit zonder route: enkel afstand tot de doelhalte
-  // positie bepalen
+  if (RIT.enkelDoel) { renderEnkelDoel(); return; }
   let s = null;
   if (simAan) {
-    s = posOpTijd(nu() + simLead, RIT.halten, RIT.geo.halteS); // lead>0 => te vroeg
+    s = posOpTijd(nu() + simLead, RIT.halten, RIT.geo.halteS);
     laatsteSnap = { s, lat: null, lon: null, hoek: 0 };
   } else if (laatsteSnap) s = laatsteSnap.s;
   const halten = RIT.halten, halteS = RIT.geo.halteS, totaal = RIT.geo.totaal;
-  // Focus-halte (fi): de halte waar je bent of naartoe rijdt. Ze blijft de huidige halte tot je er
-  // 20 m voorbij bent (GPS), zodat de weergave niet te snel naar de volgende springt. (halteS[i] > s−20
-  // = de halte ligt niet meer dan 20 m achter je.)
   let fi = 0;
   if (s != null) { fi = halten.length - 1; for (let i = 0; i < halten.length; i++) if (halteS[i] != null && halteS[i] > s - 20) { fi = i; break; } }
   const focus = halten[fi];
-  // Ben je echt bij de focus-halte (±20 m voor of na)? Dan is ze 'nu' (groen) en telt de klok af.
   const bijFocus = s != null && focus && halteS[fi] != null && Math.abs(halteS[fi] - s) <= 20;
   $("tptijd").textContent = OMLOOP.vrij ? "" : focus ? (focus.tijd || "--:--") : "--:--";
   $("tpnaam").textContent = focus ? focus.naam : "–";
-  // afwijking
   if (s == null) { zetKop("wit", "– gps –", _gpsGeweigerd ? "locatie geweigerd: sta locatie toe voor deze site in je instellingen" : "wacht op positie"); $("klokt").textContent = klokStr(); $("klokhand").style.display = "none"; $("klok").classList.remove("wacht"); }
   else {
     const schema = OMLOOP.vrij ? nu() : schemaOp(s, halten, halteS);
-    const dev = nu() - schema; // >0 te laat, <0 te vroeg (vrije rit: altijd 0, dus wit en geen getal)
+    const dev = nu() - schema;
     _devMin = dev;
-    // Meting voor de ritscore: elke tik route-trouw tellen, en bij elke nieuw bereikte halte de afwijking
-    // vastleggen (stiptheid per halte).
     if (_ritStat && !_legeModus) {
       _ritStat.tot++;
       if (laatsteSnap && laatsteSnap.offRoute) _ritStat.off++;
-      // Snelheid: elke tik (±1 s) waarin de limiet en je snelheid gekend zijn. Meer dan 3 km/u erboven
-      // telt als te snel, meer dan 10 km/u erboven als veel te snel (weegt dubbel).
       const _lim = maxLimietVoor();
       if (_lim != null && _snelheid != null && _snelheid > 5) {
         _ritStat.snelTot++;
@@ -1892,58 +1630,37 @@ function render() {
       }
       if (fi > _ritStat.lastFi) { _ritStat.lastFi = fi; _ritStat.devs.push(dev); }
     }
-    // Wit = binnen de aanvaardbare marge: minder dan 1 min te vroeg tot minder dan 5 min te laat.
-    // Meer dan 1 min te vroeg = oranje (rij trager), 5 min of meer te laat = blauw.
     let klasse, tekst;
-    // Enkel vanaf een VOLLEDIGE minuut afwijking tonen we een getal (−1/−2/+1/+2…); daaronder niets.
-    // Geen bijschrift (op tijd/te vroeg/te laat) meer — de kleur van de kop toont de toestand.
     const am = Math.floor(Math.abs(dev));
     if (dev <= -1) klasse = "oranje"; else if (dev >= 5) klasse = "blauw"; else klasse = "wit";
     if (am < 1) tekst = "";
     else tekst = dev < 0 ? `−${am}` : `+${am}`;
     zetKop(klasse, tekst);
-    // Aftelklok: telt af tot het vertrek van de focus-halte zolang je binnen 20 m ervan bent (voor én
-    // ná). Verder van de halte tonen we gewoon de klok (huidige tijd).
     const secTot = (!OMLOOP.vrij && bijFocus && focus.min != null) ? (focus.min - nu()) * 60 : -1;
     if (secTot > 0) { $("klokhand").style.display = ""; $("klok").classList.add("wacht"); $("klokt").textContent = klokHHMMSS(secTot); }
     else { $("klokhand").style.display = "none"; $("klok").classList.remove("wacht"); $("klokt").textContent = klokStr(); }
-    // Voortgangsbalk vult (grijs) het stuk van de vorige halte tot de focus-halte — indicatie hoe ver
-    // tot de volgende halte, niet over de hele rit.
     const sPrev = (fi > 0 && halteS[fi - 1] != null) ? halteS[fi - 1] : (halteS[0] != null ? halteS[0] : 0);
     const sNext = halteS[fi] != null ? halteS[fi] : totaal;
     const bf = Math.max(0, Math.min(1, (s - sPrev) / ((sNext - sPrev) || 1)));
     zetBalk(bf);
-    $("balk").classList.toggle("offroute", !!(laatsteSnap && laatsteSnap.offRoute)); // gearceerd bij afwijking van de route
-    // Haltelijst: de focus-halte staat bovenaan en is 'nu' (groen) zodra je er echt bij bent, anders
-    // 'volgend' (de halte waar je naartoe rijdt). Halten die je 20 m voorbij bent, zijn 'gehad'.
+    $("balk").classList.toggle("offroute", !!(laatsteSnap && laatsteSnap.offRoute));
     [...$("tl").children].forEach((li, i) => {
       li.classList.toggle("gehad", i < fi);
       li.classList.toggle("nu", i === fi && bijFocus);
       li.classList.toggle("volgend", i === fi && !bijFocus);
     });
-    // De huidige halte staat al bovenaan in de #tp-balk, dus de lijst begint net eronder bij de
-    // VOLGENDE halte (anders staat de huidige halte dubbel). Scrolt de chauffeur zelf, dan pauzeren
-    // we dat even (zie _scrollPauzeTot) zodat hij rustig kan terugkijken naar gepasseerde halten.
     schuifLijst(Math.min(fi + 1, halten.length - 1));
-    // Einde rit → volgende rit. Je mag al 20 m vóór de eindhalte overspringen. Haal je de eindhalte
-    // niet (zwakke GPS of je stopt er net voor), dan springen we toch over zodra de geplande eindtijd
-    // ruim voorbij is (±2 min) en je in de buurt van het einde bent, en melden we dat ze niet bereikt werd.
     const eindMin = halten[halten.length - 1].min;
     const bijEind = s >= totaal - 20;
     if (_legeModus) {
-      // Lege rit: zodra je binnen 20 m van de (eind)halte bent, over naar de volgende rit (of terug naar het overzicht).
       if (bijEind && !_legeBezig) { _legeBezig = true; const v = _legeVolg; _legeModus = false; setTimeout(() => { if (v != null) gaNaarRit(v, true); else toonOverzicht(); }, 300); }
     }
     else if (bijEind && eindMin != null && nu() >= eindMin - 0.5) eindeRit(true);
     else if (eindMin != null && nu() >= eindMin + 2 && s >= totaal - 400) eindeRit(false);
-    // kaart
     if (kaart && laatsteSnap) zetMarker();
-    // navigatie-instructie
     if (navAan) updateNavBanner(s);
   }
 }
-// Lege rit zonder route (vanaf/naar de stelplaats): we kennen enkel de doelhalte. Toon de afstand ertoe,
-// laat de balk vullen naarmate je ze nadert, en schakel op 20 m over naar de volgende rit.
 function renderEnkelDoel() {
   const d = (laatsteSnap && laatsteSnap.enkelDoel) ? laatsteSnap.afstandTot : null;
   const doelH = RIT.halten[0];
@@ -1952,15 +1669,14 @@ function renderEnkelDoel() {
   $("klokt").textContent = klokStr(); $("klokhand").style.display = "none"; $("klok").classList.remove("wacht");
   $("balk").classList.remove("offroute");
   if (d == null) { zetKop("wit", "– gps –"); zetBalk(0); if (kaart && laatsteSnap) zetMarker(); return; }
-  if (_enkelRef == null || d > _enkelRef) _enkelRef = Math.max(d, 100); // referentie = verste afstand gezien
+  if (_enkelRef == null || d > _enkelRef) _enkelRef = Math.max(d, 100);
   const bf = Math.max(0, Math.min(1, 1 - d / _enkelRef));
   zetBalk(bf);
-  zetKop("wit", d >= 1000 ? (d / 1000).toFixed(1) + " km" : Math.round(d) + " m"); // afstand i.p.v. afwijking
+  zetKop("wit", d >= 1000 ? (d / 1000).toFixed(1) + " km" : Math.round(d) + " m");
   [...$("tl").children].forEach((li, i) => { li.classList.toggle("nu", d <= 20); li.classList.toggle("volgend", d > 20); li.classList.remove("gehad"); });
   if (kaart && laatsteSnap) zetMarker();
   if (d <= 20 && !_legeBezig) { _legeBezig = true; const v = _legeVolg; _legeModus = false; setTimeout(() => { if (v != null) gaNaarRit(v, true); else toonOverzicht(); }, 300); }
 }
-// Korte melding onderaan het scherm (verdwijnt vanzelf).
 let _toastT = null;
 function toast(txt, ms = 4000) {
   const t = $("toast"); if (!t) return;
@@ -1968,58 +1684,43 @@ function toast(txt, ms = 4000) {
   clearTimeout(_toastT); _toastT = setTimeout(() => t.classList.remove("aan"), ms);
 }
 let _eindBezig = false, _omloopKlaar = false;
-// Einde van een rit: ga naar de volgende rit (na 3 s), of meld bij de laatste rit dat de omloop klaar is.
-// `bereikt` = of de eindhalte effectief gehaald werd; zo niet, tonen we dat kort.
-// --- Ritscore ---------------------------------------------------------------
-// Op het einde van een rit: één score (0–100) uit de stiptheid per halte, de route-trouw en (waar de
-// limiet gekend is) het respecteren van de maximumsnelheid.
-// Volledig in de boordcomputer; niets wordt weggeschreven.
-// Rijgedrag per GPS-fix (±1 s): versnelling a in m/s² (+ optrekken, − remmen), snelheid v in km/u.
-// Bussen: vanaf ±1,5 m/s² optrekken of ±2 m/s² remmen voelen passagiers het duidelijk (staanplaatsen).
-// Eén ruk telt één keer, ook al duurt ze enkele seconden.
 const ACC_RUSTIG = 0.8, TREK_RUK = 1.5, REM_RUK = -2.0;
 function noteerRijgedrag(a, v, dts, m) {
   const st = _ritStat; if (!st || _legeModus || (OMLOOP && OMLOOP.vrij)) return;
-  if (Math.abs(a) > 6) return;           // GPS-sprong, geen echte beweging
-  if (v < 3 && Math.abs(a) < 0.3) return; // stilstand telt niet mee
+  if (Math.abs(a) > 6) return;
+  if (v < 3 && Math.abs(a) < 0.3) return;
   st.rijSec += dts; st.rijMeter += m || 0;
   st.accN++; if (Math.abs(a) <= ACC_RUSTIG) st.accRustig++;
   if (a <= REM_RUK) { if (!st._remAan) { st.rem++; st._remAan = true; } } else if (a > REM_RUK / 2) st._remAan = false;
   if (a >= TREK_RUK) { if (!st._trekAan) { st.trek++; st._trekAan = true; } } else if (a < TREK_RUK / 2) st._trekAan = false;
 }
 function berekenScore(st) {
-  if (!st || st.devs.length < 2 || st.tot < 5) return null;   // te weinig data voor een eerlijke score
-  // 1) Op tijd: punten per halte op basis van de afwijking (minuten; <0 te vroeg, >0 te laat).
+  if (!st || st.devs.length < 2 || st.tot < 5) return null;
   const puntVoor = (d) => {
-    if (d < -1) return Math.max(0, 100 - (-d - 1) * 35);      // te vroeg rijden weegt zwaar
-    if (d <= 3) return 100 - Math.max(0, d) * 3;              // op tijd tot licht te laat: bijna vol
-    return Math.max(0, 100 - 9 - (d - 3) * 12);               // vanaf +3 min sneller zakken
+    if (d < -1) return Math.max(0, 100 - (-d - 1) * 35);
+    if (d <= 3) return 100 - Math.max(0, d) * 3;
+    return Math.max(0, 100 - 9 - (d - 3) * 12);
   };
   const optijd = st.devs.reduce((a, d) => a + puntVoor(d), 0) / st.devs.length;
   const route = st.tot > 0 ? (100 * (st.tot - st.off) / st.tot) : 100;
-  // 2) Snelheid: aandeel van de rijtijd binnen de limiet (+3 km/u marge); veel te snel (> +10) telt dubbel.
   const snel = (st.snelTot || 0) >= 30 ? Math.max(0, 100 * (1 - 3 * (st.snelTe + 2 * st.snelVeel) / st.snelTot)) : null;
-  // 3) Vlotheid: hoe gelijkmatig je rijdt — aandeel van de rijtijd met een rustige snelheidsverandering.
   const vlot = (st.accN || 0) >= 60 ? Math.min(100, Math.max(0, (st.accRustig / st.accN - 0.6) / 0.35 * 100)) : null;
-  // 4) Remmen en optrekken: aantal bruuske momenten per 10 rijminuten (0 = 100, elk moment kost 15).
   const ruk = (st.rijSec || 0) >= 120 ? Math.max(0, 100 - 15 * (st.rem + st.trek) * 600 / st.rijSec) : null;
-  // Totaal: op tijd weegt het zwaarst; ontbrekende categorieën (geen limieten / te kort) vallen weg.
   const delen = [[optijd, 40], [snel, 20], [vlot, 20], [ruk, 20]].filter(([w]) => w != null);
   let totaal = delen.reduce((a, [w, g]) => a + w * g, 0) / delen.reduce((a, [, g]) => a + g, 0);
-  if (route < 80) totaal *= 0.85 + 0.15 * route / 100;        // vaak van de route: lichte aftrek
+  if (route < 80) totaal *= 0.85 + 0.15 * route / 100;
   totaal = Math.round(totaal);
   const sterren = Math.max(1, Math.min(5, Math.round(totaal / 20)));
   const teVroeg = st.devs.filter(d => d < -1).length;
   const teLaat = st.devs.filter(d => d >= 5).length;
-  // Feedback: de zwakste categorie eerst.
   let fb;
   const zwakst = [["snel", snel], ["ruk", ruk], ["vlot", vlot]].filter(([, w]) => w != null && w < 75).sort((a, b) => a[1] - b[1])[0];
   if (route < 80) fb = "Je week vaak van de route af.";
-  else if (teVroeg > st.devs.length / 3) fb = "Vaak te vroeg — iets trager rijden.";
+  else if (teVroeg > st.devs.length / 3) fb = "Vaak te vroeg - iets trager rijden.";
   else if (zwakst && zwakst[0] === "snel") fb = "Je reed regelmatig te snel" + (st.snelMax > 3 ? ` (tot ${st.snelMax} km/u boven de limiet).` : ".");
-  else if (zwakst && zwakst[0] === "ruk") fb = `${st.rem} keer bruusk geremd en ${st.trek} keer bruusk opgetrokken — rustiger voor je passagiers.`;
+  else if (zwakst && zwakst[0] === "ruk") fb = `${st.rem} keer bruusk geremd en ${st.trek} keer bruusk opgetrokken - rustiger voor je passagiers.`;
   else if (zwakst && zwakst[0] === "vlot") fb = "Probeer gelijkmatiger te rijden: minder versnellen en vertragen.";
-  else if (teLaat > st.devs.length / 3) fb = "Vaak te laat — probeer bij te blijven.";
+  else if (teLaat > st.devs.length / 3) fb = "Vaak te laat - probeer bij te blijven.";
   else if (totaal >= 90) fb = "Mooi en vlot gereden!";
   else if (totaal >= 75) fb = "Nette rit.";
   else fb = "Kan strakker op het schema.";
@@ -2030,7 +1731,7 @@ function berekenScore(st) {
 }
 function toonRitscore(res, laatste) {
   if (!res) return;
-  _rwVerberg();   // een eventuele routewaarschuwing van deze rit wegnemen
+  _rwVerberg();
   const kl = res.totaal >= 85 ? "goed" : res.totaal >= 70 ? "matig" : "zwak";
   $("scoreTitel").textContent = laatste ? "Einde van de omloop" : "Rit voltooid";
   $("scoreInhoud").innerHTML =
@@ -2052,18 +1753,16 @@ function eindeRit(bereikt) {
   if (laatste) {
     _omloopKlaar = true;
     if (res) toonRitscore(res, true);
-    else toast((bereikt ? "" : "Eindhalte niet bereikt — ") + (OMLOOP.vrij ? "Einde van de route" : "Einde van de omloop"), 8000);
+    else toast((bereikt ? "" : "Eindhalte niet bereikt - ") + (OMLOOP.vrij ? "Einde van de route" : "Einde van de omloop"), 8000);
     return;
   }
   _eindBezig = true;
   if (res) toonRitscore(res, false);
-  else if (OMLOOP.pendel) { const v = OMLOOP.ritten[volgendeRitIdx()]; toast(`Keren — ${v[8] === "terug" ? "terugrit" : "heenrit"} naar ${v[3]}`, 4000); }
-  else if (!bereikt) toast("Eindhalte niet bereikt — volgende rit", 4000);
-  // Na 3 s naar de volgende rit — via de eventuele lege rit ertussen (zie naVolgendeRit).
+  else if (OMLOOP.pendel) { const v = OMLOOP.ritten[volgendeRitIdx()]; toast(`Keren - ${v[8] === "terug" ? "terugrit" : "heenrit"} naar ${v[3]}`, 4000); }
+  else if (!bereikt) toast("Eindhalte niet bereikt - volgende rit", 4000);
   setTimeout(() => { _eindBezig = false; naVolgendeRit(RITI, volgendeRitIdx()); }, 3000);
 }
 
-/* ===== gps ===== */
 function startGps() {
   if (simAan) return;
   if (!navigator.geolocation) { return; }
@@ -2073,8 +1772,6 @@ function startGps() {
     const vorige = laatstePos;
     laatstePos = [pos.coords.latitude, pos.coords.longitude];
     if (_gpsGeweigerd || _gpsWeg) { _gpsGeweigerd = false; _gpsWeg = false; updMeldingen(); }
-    // Snelheid: liefst rechtstreeks van de GPS (m/s), anders geschat uit de verplaatsing sinds de vorige fix.
-    // Licht afgevlakt zodat het cijfer niet springt.
     let _kmu = null;
     if (pos.coords.speed != null && !isNaN(pos.coords.speed) && pos.coords.speed >= 0) _kmu = pos.coords.speed * 3.6;
     else if (vorige && _vorigeT) { const dt = (pos.timestamp - _vorigeT) / 1000; if (dt > 0.3 && dt < 30) _kmu = meter(vorige, laatstePos) / dt * 3.6; }
@@ -2085,35 +1782,28 @@ function startGps() {
     _vorigeKmu = _kmu;
     _vorigeT = pos.timestamp;
     if (_kmu != null && _kmu < 160) _snelheid = (_snelheid == null) ? _kmu : _snelheid * 0.6 + _kmu * 0.4;
-    // Rijrichting bepalen (om de kaart te draaien, óók als je van de route afwijkt): uit de echte
-    // verplaatsing, en anders uit de kompasrichting van het toestel. Conventie: 0=noord, met de klok mee.
     if (vorige && meter(vorige, laatstePos) > 5) { _bewHoek = koers(vorige, laatstePos); }
     else if (pos.coords.heading != null && !isNaN(pos.coords.heading)) { _bewHoek = pos.coords.heading; }
-    if (RIT.enkelDoel) { // geen route: enkel de afstand tot de doelhalte, kegel wijst ernaartoe
+    if (RIT.enkelDoel) {
       const brg = koers(laatstePos, RIT.doel);
       laatsteSnap = { enkelDoel: true, afstandTot: meter(laatstePos, RIT.doel), mLat: laatstePos[0], mLon: laatstePos[1], lat: RIT.doel[0], lon: RIT.doel[1], hoek: (_bewHoek != null ? _bewHoek : brg), s: 0 };
       return;
     }
-    const sn = snap(laatstePos, RIT.geo); // s/afwijking langs de route (gesnapt)
-    sn.mLat = laatstePos[0]; sn.mLon = laatstePos[1]; // je ECHTE locatie
-    sn.nauw = pos.coords && pos.coords.accuracy; // GPS-nauwkeurigheid (m), bepaalt of de bol op de route mag
-    // Sta je ver van de route (bv. omleiding of nog op weg ernaartoe), dan laten we de schema-positie
-    // staan waar ze stond i.p.v. ze te laten verspringen, maar we draaien de kaart wél optimaal mee met
-    // je echte rijrichting (_bewHoek) en markeren de toestand als 'off-route' (zodat de balk arceert).
+    const sn = snap(laatstePos, RIT.geo);
+    sn.mLat = laatstePos[0]; sn.mLon = laatstePos[1];
+    sn.nauw = pos.coords && pos.coords.accuracy;
     if (sn.afstand > 150 && laatsteSnap) {
       sn.s = laatsteSnap.s; sn.lat = laatsteSnap.lat; sn.lon = laatsteSnap.lon;
       sn.hoek = (_bewHoek != null) ? _bewHoek : laatsteSnap.hoek;
       sn.offRoute = true;
     }
-    laatsteSnap = sn; // echte GPS heeft altijd voorrang op een handmatig gekozen halte
+    laatsteSnap = sn;
   }, err => {
-    // Geen fix: we tonen 'wacht op positie'. Weigerde de chauffeur de locatie, dan zeggen we dat.
-    // Dat tonen we met een duidelijke rode melding bovenaan, met een knop om het op te lossen.
     if (err && err.code === 1) { _gpsGeweigerd = true; updMeldingen(); render(); }
     else if (err && err.code === 2) { _gpsWeg = true; updMeldingen(); }
   }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 12000 });
 }
-let _gpsWeg = false; // toestel meldt dat er geen locatie te bepalen valt (GPS uit, binnen, …)
+let _gpsWeg = false;
 function updMeldingen() {
   $("meldOffline").classList.toggle("aan", navigator.onLine === false);
   const gps = !simAan && (_gpsGeweigerd || _gpsWeg || !navigator.geolocation);
@@ -2125,7 +1815,6 @@ function updMeldingen() {
 window.addEventListener("online", updMeldingen);
 window.addEventListener("offline", updMeldingen);
 $("meldGpsKnop").onclick = async () => {
-  // Opnieuw vragen. Weigerde de chauffeur eerder definitief, dan vraagt de browser niets meer en leggen we uit waar het moet.
   let st = "";
   try { st = (await navigator.permissions.query({ name: "geolocation" })).state; } catch {}
   if (st === "denied") toast("Locatie staat geblokkeerd. Tik op het slotje of ⓘ naast het adres (of ga naar Instellingen › Apps › je browser › Locatie) en kies Toestaan. Herlaad daarna de pagina.", 15000);
@@ -2134,9 +1823,6 @@ $("meldGpsKnop").onclick = async () => {
 };
 function stopGps() { if (watchId != null) { try { navigator.geolocation.clearWatch(watchId); } catch {} watchId = null; } _snelheid = null; _vorigeT = 0; _vorigeKmu = null; stopPosDelen(); }
 
-// Live positie delen (eigen net): tijdens het rijden sturen we de GPS-positie naar de server, zodat de
-// halteborden/kaart de bus live tonen. Zuinig: hoogstens één schrijfbeurt per 20 sec per bus, en enkel
-// als er een busnummer is ingevuld. Opslag gebeurt server-side in D1 (ruim schrijfbudget).
 let _posTimer = null, _posLaatst = 0;
 function startPosDelen() {
   stopPosDelen();
@@ -2145,8 +1831,6 @@ function startPosDelen() {
     if (!(OMLOOP && OMLOOP.eigen && OMLOOP.busnr) || !laatstePos) return;
     const now = Date.now(); if (now - _posLaatst < 10000) return; _posLaatst = now;
     const rij = RIT || {};
-    // Vertraging (min, + = te laat): geplande tijd op de huidige positie langs de route vs. de klok.
-    // Enkel als we netjes op de route zitten (niet off-route, geen lege-rit-zonder-route).
     let vertraging = null;
     try {
       if (rij.geo && rij.halten && laatsteSnap && !laatsteSnap.enkelDoel && !laatsteSnap.offRoute && laatsteSnap.s != null) {
@@ -2163,25 +1847,15 @@ function startPosDelen() {
       }),
     }).catch(() => {});
   };
-  _posTimer = setInterval(stuur, 15000); // elke 15 s een positie naar de live kaart
-  setTimeout(stuur, 3000); // snelle eerste melding
+  _posTimer = setInterval(stuur, 15000);
+  setTimeout(stuur, 3000);
 }
 function stopPosDelen() { if (_posTimer) { clearInterval(_posTimer); _posTimer = null; } }
 
-/* ===== kaart ===== */
-// Kaarttegels zijn veruit de grootste databron op mobiel. OpenStreetMap stuurt "cache-control: no-cache",
-// dus de browser bewaart de tegels niet. We bewaren ze zelf in de Cache API: elke tegel wordt per
-// telefoon max. één keer gedownload en daarna hergebruikt (ook over sessies/dagen heen). Een chauffeur
-// die dagelijks dezelfde routes rijdt, verbruikt zo na de eerste keer bijna geen data meer voor de kaart.
-// Bij een probleem (geen Cache API, offline, fout) valt elke tegel terug op gewoon rechtstreeks laden.
-// Kaartstijl (menu): gedetailleerd = gewone OpenStreetMap; rustig = dezelfde kaart met gedempte kleuren;
-// eenvoudig = dezelfde kaart in lichtgrijs, zodat route en haltes opvallen.
 const KAARTSTIJLEN = {
   osm: [{ url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19 }],
   rustig: [{ url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, klasse: "tegels-rustig" }],
-  // De lichtgrijze Esri-kaart gaat maar tot zoom 16; de boordcomputer zoomt verder in (tot 19), waardoor
-  // die tegels uitvergroot en korrelig werden. Daarom nu OpenStreetMap in lichtgrijs: scherp op elke zoom.
-  grijs: "gl",   // vectorkaart (OpenFreeMap, lichte stijl) met enkel straatnamen; zie glLaag
+  grijs: "gl",
 
 };
 let _kaartStijl = "osm";
@@ -2192,13 +1866,8 @@ function tegelLaag() {
   if (st === "gl") return glLaag();
   return L.layerGroup(st.map(eenTegelLaag));
 }
-// Eenvoudige kaart: vectortegels van OpenFreeMap (gratis, zonder sleutel), getekend met MapLibre. Uit de
-// lichte "positron"-stijl laten we van alle tekst enkel de straatnamen over (geen haltes, winkels, plaatsen).
-// De bibliotheken worden pas geladen als deze stijl gekozen is. Lukt dat niet, dan gewone kaart in grijs.
 let _glStijl = null;
 function laadScript(src) { return new Promise((ok, nok) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = nok; document.head.appendChild(e); }); }
-// MapLibre tekent in een eigen laag onder de Leaflet-panes, in hetzelfde (kantelende) kaartvlak, en volgt
-// elke beweging van de Leaflet-kaart: midden, zoom (MapLibre telt 1 lager) en draaiing.
 const GlAchtergrond = L.Layer.extend({
   onAdd(map) {
     this._map = map;
@@ -2220,11 +1889,10 @@ const GlAchtergrond = L.Layer.extend({
           glStijlAanpassen(d);
           _glStijl = d;
         }
-        if (!this._map) return; // intussen weggehaald
+        if (!this._map) return;
         this._gl = new maplibregl.Map({ container: this._div, style: _glStijl, interactive: false, attributionControl: false, fadeDuration: 0, ...this._stand() });
         this._sync();
       } catch {
-        // Geen vectorkaart mogelijk: gewone kaart in lichtgrijs als terugval.
         if (this._map) { this._terug = eenTegelLaag({ url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", max: 19, klasse: "tegels-grijs" }).addTo(this._map); }
       }
     })();
@@ -2250,8 +1918,6 @@ const GlAchtergrond = L.Layer.extend({
   _anim(e) { if (this._gl) this._gl.easeTo({ ...this._stand(e.center, e.zoom), duration: 250, easing: t => t }); },
 });
 function glLaag() { return new GlAchtergrond(); }
-// De standaard lichte stijl is erg flets: wegen iets breder en witter op een iets donkerdere ondergrond,
-// en de straatnamen groter en donkerder, zodat ze in de bus leesbaar zijn.
 function glStijlAanpassen(d) {
   const breed = (a, b) => ["interpolate", ["exponential", 1.6], ["zoom"], 13, a, 18, b];
   for (const l of d.layers) {
@@ -2265,10 +1931,7 @@ function glStijlAanpassen(d) {
     else if (l.id === "highway_major_casing") { p["line-color"] = "#c8ccd0"; p["line-width"] = breed(4, 34); }
     else if (/^highway-name-/.test(l.id)) {
       y["text-size"] = ["interpolate", ["linear"], ["zoom"], 13, 12, 16, 15, 18, 17];
-      // In Brussel en de faciliteitengemeenten is "name" tweetalig ("Stooktstraat - Rue de l'Étoile"): te lang
-      // voor korte straatjes, dan valt het label weg. Daarom eerst de Nederlandse naam.
       var nm = ["coalesce", ["get", "name:nl"], ["get", "name"], ""];
-      // Tweetalige namen ("X - Rue Y"): enkel het Nederlandse deel tonen.
       y["text-field"] = ["let", "n", nm, ["let", "i", ["index-of", " - ", ["var", "n"]],
         ["case", [">", ["var", "i"], 0], ["slice", ["var", "n"], 0, ["var", "i"]], ["var", "n"]]]];
       y["symbol-spacing"] = 180;
@@ -2303,18 +1966,12 @@ function eenTegelLaag(st) {
 function maakKaart() {
   if (kaart || !RIT || (!RIT.pts.length && !RIT.enkelDoel)) return;
   const c0 = RIT.enkelDoel ? RIT.doel : [RIT.pts[0][0], RIT.pts[0][1]];
-  // touchRotate aan: in vrije modus mag de chauffeur de kaart zelf draaien (twee vingers).
   kaart = L.map("kaartvlak", { zoomControl: true, attributionControl: false, rotate: true, rotateControl: false, touchRotate: true, shiftKeyRotate: false, bearing: 0, zoomSnap: 0, zoomDelta: 1 }).setView(c0, 15);
-  // Zoomt de chauffeur zelf (+/− of knijpen), dan onthouden we dat als verschuiving t.o.v. de automatische
-  // zoom: wie liever wat verder uitgezoomd rijdt, blijft dat ook bij het snelheidsgestuurd zoomen.
   kaart.on("zoomend", () => { if (performance.now() > _eigenZoomTot && _zoomAuto != null) _zoomExtra = Math.max(-3, Math.min(3, kaart.getZoom() - _zoomAuto)); });
-  // Knoppen uit het (kantelende) kaartvlak halen, met de leaflet-klassen (bv. leaflet-touch) erbij.
   { const cc = kaart.getContainer().querySelector(".leaflet-control-container");
     if (cc) { $("kaart").appendChild(cc); kaart.getContainer().classList.forEach(c => { if (c.startsWith("leaflet-") && c !== "leaflet-container") $("kaart").classList.add(c); }); } }
   kaart.on("zoom zoomend", zetBaanBreedte);
   _tegels = tegelLaag().addTo(kaart);
-  // Bij een enkel doel (ledige rit zonder getekende route) is er geen lijn, enkel het doelpunt.
-  // Brede baan zoals Waze: een donkere rand eronder en de route zelf zo breed als de weg (zie zetBaanBreedte).
   if (!RIT.enkelDoel) {
     randLaag = L.polyline(tekenPts(), { color: "#0b2a5b", weight: 13, opacity: .4, interactive: false, lineJoin: "round" }).addTo(kaart);
     laag = L.polyline(tekenPts(), { color: routeKleur(), weight: 9, opacity: 1, lineJoin: "round" }).addTo(kaart);
@@ -2324,8 +1981,6 @@ function maakKaart() {
   tekenPijlen();
   zetKantel();
   zetBaanBreedte();
-  // Haltebolletjes wat groter (radius 11) en zonder vaste tekst op de kaart. De namen zitten in een
-  // aparte laag die enkel verschijnt als de 🏷️-knop aanstaat.
   labelLaag = L.layerGroup(); _halteMk = [];
   RIT.halten.forEach((h, hi) => { if (h.lat == null) return;
     _halteMk.push(L.circleMarker([h.lat, h.lon], { radius: 11, color: routeKleur(), weight: 3, fillColor: "#fff", fillOpacity: 1 }).addTo(kaart)
@@ -2333,24 +1988,20 @@ function maakKaart() {
     labelLaag.addLayer(L.tooltip({ permanent: true, direction: "bottom", offset: [0, 13], className: "halte-label", opacity: 1 }).setLatLng([h.lat, h.lon]).setContent(h.naam));
   });
   if (toonLabels) labelLaag.addTo(kaart);
-  // Vaste straatniveau-zoom tijdens het rijden, gecentreerd op je huidige positie. Bewust NIET via
-  // fitBounds: dat hing af van de containergrootte (bij het openen soms nog 0), waardoor de kaart
-  // uitgezoomd bleef. Een vaste zoom staat er meteen goed op, ook vóór de container zijn maat heeft.
   const _c = (laatsteSnap && (laatsteSnap.mLat ?? laatsteSnap.lat) != null)
     ? [laatsteSnap.mLat ?? laatsteSnap.lat, laatsteSnap.mLon ?? laatsteSnap.lon]
     : c0;
   kaart.setView(_c, RIJZOOM, { animate: false });
-  // Knoppen onder de zoomknoppen (+/-): volgmodus-switch en navigatie aan/uit.
   volgKnop = mapKnop("topleft", IC.halte, "Volgmodus aan/uit", el => {
     volgModus = !volgModus;
-    el.classList.toggle("aan", !volgModus);   // blauw = vrij bewegen, grijs = volgen
-    el.title = volgModus ? "Volgmodus aan — tik om de kaart vrij te bewegen" : "Vrij bewegen — tik om weer te volgen";
-    if (!volgModus) { if (_volgAnim != null) cancelAnimationFrame(_volgAnim); _volgAnim = null; _volgNu = null; } // bij uitzetten: lus stoppen, bij heraanzetten vers beginnen
+    el.classList.toggle("aan", !volgModus);
+    el.title = volgModus ? "Volgmodus aan - tik om de kaart vrij te bewegen" : "Vrij bewegen - tik om weer te volgen";
+    if (!volgModus) { if (_volgAnim != null) cancelAnimationFrame(_volgAnim); _volgAnim = null; _volgNu = null; }
     zetKantel();
     if (volgModus && laatsteSnap) zetMarker();
   });
-  volgKnop.classList.toggle("aan", !volgModus);   // blauw = vrij bewegen, grijs = volgen
-  volgKnop.title = volgModus ? "Volgmodus aan — tik om de kaart vrij te bewegen" : "Vrij bewegen — tik om weer te volgen";
+  volgKnop.classList.toggle("aan", !volgModus);
+  volgKnop.title = volgModus ? "Volgmodus aan - tik om de kaart vrij te bewegen" : "Vrij bewegen - tik om weer te volgen";
   navKnop = mapKnop("topleft", IC.nav, "Navigatie aan/uit", el => {
     navAan = !navAan;
     el.classList.toggle("aan", navAan);
@@ -2359,7 +2010,6 @@ function maakKaart() {
   });
   navKnop.classList.toggle("aan", navAan);
   if (!navAan) $("navbaan").classList.remove("aan");
-  // Haltenamen tonen/verbergen (het 'vakje' onder de zoomknoppen).
   labelKnop = mapKnop("topleft", IC.label, "Haltenamen tonen/verbergen", el => {
     toonLabels = !toonLabels; el.classList.toggle("aan", toonLabels);
     if (toonLabels) labelLaag.addTo(kaart); else if (labelLaag) kaart.removeLayer(labelLaag);
@@ -2368,7 +2018,6 @@ function maakKaart() {
   window.__kaart = kaart;
 }
 let volgKnop = null, navKnop = null, labelKnop = null, labelLaag = null, toonLabels = false;
-// Maakt een Leaflet-knop in dezelfde stijl als de zoomknoppen en geeft het klikbare element terug.
 function mapKnop(positie, html, titel, onklik) {
   const c = L.control({ position: positie });
   let anker = null;
@@ -2382,19 +2031,8 @@ function mapKnop(positie, html, titel, onklik) {
   c.addTo(kaart);
   return anker;
 }
-// Hoekinterpolatie langs de kortste weg (−180..180), zodat de kaart nooit "de lange kant om" draait.
 function _hoekNaar(van, naar, t) { const d = ((naar - van + 540) % 360) - 180; return van + d * t; }
-// Vloeiende volgmodus. De GPS geeft ±1 positie per seconde. Vroeger schoof de kaart na elke prik snel
-// naar de nieuwe plek en stond dan stil tot de volgende prik: stop-en-go, de kaart "haperde".
-// Nu rijdt de bol met constante snelheid van de getoonde plek naar de nieuwe GPS-plek, gespreid over
-// de tijd tussen twee prikken (dus continu, ±1 s achter de echte positie). Komt de volgende prik wat
-// laat, dan rijdt hij nog even door in dezelfde richting (max. 15 % extra; sta je stil, dan glijdt hij terug) i.p.v. stil te vallen.
-// De draaiing volgt tijdsgebaseerd en zacht, onafhankelijk van de framerate.
 let _volgSeg = null, _volgLaatsteFix = 0, _volgFrameT = 0;
-// Zoomen op snelheid: traag rijden = dichtbij (straatniveau), snel = verder uitgezoomd zodat je meer
-// van de weg vooruit ziet. Rustig gehouden voor de chauffeur: de snelheid wordt over ±4 s uitgemiddeld,
-// de zoom past zich pas aan bij een duidelijk verschil (dode zone) en verloopt traag (±2,5 s).
-// Onder 30 km/u (kruispunten, rotondes, stelplaats) flink dichter, onder 10 km/u het dichtst.
 const ZOOM_TABEL = [[0, 18.6], [10, 18.6], [20, 18], [30, 17.5], [50, 16.4], [70, 15.9], [90, 15.4], [120, 15]];
 let _zoomModus = "auto";
 try { _zoomModus = localStorage.getItem("lk-boord-zoom") || "auto"; } catch {}
@@ -2404,8 +2042,6 @@ function zoomVoorSnelheid(v) {
     const [v0, z0] = ZOOM_TABEL[i - 1], [v1, z1] = ZOOM_TABEL[i]; return z0 + (z1 - z0) * (v - v0) / (v1 - v0); }
   return ZOOM_TABEL[ZOOM_TABEL.length - 1][1];
 }
-// Gekanteld zie je verder maar kleiner: wat dichter inzoomen. En vlak voor een afslag of rotonde nog wat
-// dichter, zodat je de afslag goed ziet (± 150 m ervoor geleidelijk tot +0,45).
 let _afslagCache = { t: 0, v: 0 };
 function zoomBijKantelEnAfslag() {
   const v = $("kaartvlak");
@@ -2422,7 +2058,6 @@ function zoomBijKantelEnAfslag() {
   }
   return extra + _afslagCache.v;
 }
-// Geeft de zoom voor dit frame (en of hij nog beweegt).
 function volgZoom(dt) {
   if (_zoomModus !== "auto") { _zoomAuto = null; return kaart.getZoom(); }
   const v = _snelheid != null ? _snelheid : 0;
@@ -2430,17 +2065,14 @@ function volgZoom(dt) {
   const doel = zoomVoorSnelheid(_zoomSnel) + zoomBijKantelEnAfslag();
   if (_zoomAuto == null) _zoomAuto = kaart.getZoom() - _zoomExtra;
   const verschil = doel - _zoomAuto;
-  if (!_zoomBeweegt && Math.abs(verschil) > 0.25) _zoomBeweegt = true;   // dode zone: kleine schommelingen negeren
+  if (!_zoomBeweegt && Math.abs(verschil) > 0.25) _zoomBeweegt = true;
   if (_zoomBeweegt) {
     _zoomAuto += verschil * (1 - Math.exp(-dt / 2500));
     if (Math.abs(doel - _zoomAuto) < 0.03) _zoomBeweegt = false;
   }
   return Math.max(12, Math.min(19, _zoomAuto + _zoomExtra));
 }
-// s = afstand langs de route (of null buiten de route). Met s glijdt de bol LANGS de routelijn (ook door
-// bochten), zonder s in een rechte lijn tussen twee GPS-posities.
 function volgSegment(lat1, lon1, s1, t0, dur) {
-  // Kwam de bol net van buiten de route (s onbekend), zoek dan zijn plek langs de route op.
   if (s1 != null && _volgNu.s == null && RIT && RIT.geo) {
     const sn = snap([_volgNu.lat, _volgNu.lon], RIT.geo);
     if (sn.afstand < 3) _volgNu.s = sn.s;
@@ -2456,27 +2088,21 @@ function nieuwVolgDoel(lat, lon, hoek, s) {
   _volgDoel = { lat, lon, hoek, s };
   if (!_volgNu) { _volgNu = { lat, lon, hoek, s }; _volgSeg = null; _volgLaatsteFix = nu; return; }
   if (!veranderd) {
-    // Zelfde positie (je staat stil): stond de bol door het doorrijden net vóór je, glijd dan terug.
     if (!_volgSeg && meter([_volgNu.lat, _volgNu.lon], [lat, lon]) > 0.5)
       _volgSeg = volgSegment(lat, lon, s, nu, 600);
     return;
   }
   const dur = Math.max(400, Math.min(2000, _volgLaatsteFix ? nu - _volgLaatsteFix : 1000));
   _volgLaatsteFix = nu;
-  // Grote sprong (GPS-sprong, ritwissel, eerste fix na lang wachten): niet over de kaart laten glijden.
   if (meter([_volgNu.lat, _volgNu.lon], [lat, lon]) > 250) { _volgNu.lat = lat; _volgNu.lon = lon; _volgNu.s = s; _volgSeg = null; return; }
   _volgSeg = volgSegment(lat, lon, s, nu, dur);
 }
-// Kaart verplaatsen: gewoon meeschuiven op de huidige zoom (zoals vóór het meezoomen; setView op dezelfde
-// zoom schuift de kaart enkel op, zonder herladen). Moet de zoom veranderen, dan doen we dat in kleine
-// stapjes met Leaflet's eigen zoom-animatie (±0,25 s) en schuiven we tijdens die animatie niet.
 let _eigenZoomTot = 0;
 function volgVerplaats(centrum, zDoel, bol) {
   if (kaart._animatingZoom) return;
   const zNu = kaart.getZoom();
   if (_zoomModus === "auto" && Math.abs(zDoel - zNu) >= 0.15) {
-    _eigenZoomTot = performance.now() + 1000; // de zoomend hierna is van ons, niet van de chauffeur
-    // Zoomen rond de bol: die blijft op zijn plek op het scherm, enkel de kaart rondom zoomt.
+    _eigenZoomTot = performance.now() + 1000;
     kaart.setZoomAround(L.latLng(bol), Math.round(zDoel * 20) / 20, { animate: true });
     return;
   }
@@ -2494,13 +2120,11 @@ function startVolgAnim() {
     if (_volgSeg) {
       const sg = _volgSeg;
       if (sg.s0 != null) {
-        // Langs de route: tot 15% doorrijden (geen stilstand tussen twee GPS-posities), maar altijd óp de lijn.
         const f = Math.min(1.15, (tnu - sg.t0) / sg.dur);
         const s = Math.max(0, sg.s0 + (sg.s1 - sg.s0) * f), p = puntOpS(s);
         _volgNu.lat = p[0]; _volgNu.lon = p[1]; _volgNu.s = s;
         if (f >= 1.15) _volgSeg = null; else rijdt = true;
       } else {
-        // Buiten de route: niet voorbij de echte positie schieten (zou naast de weg belanden).
         const f = Math.min(1, (tnu - sg.t0) / sg.dur);
         _volgNu.lat = sg.lat0 + (sg.lat1 - sg.lat0) * f;
         _volgNu.lon = sg.lon0 + (sg.lon1 - sg.lon0) * f;
@@ -2508,56 +2132,41 @@ function startVolgAnim() {
         if (f >= 1) { _volgNu.s = _volgDoel ? _volgDoel.s : null; _volgSeg = null; } else rijdt = true;
       }
     }
-    const ah = 1 - Math.exp(-dt / 350); // draaien: ±350 ms tijdconstante
+    const ah = 1 - Math.exp(-dt / 350);
     _volgNu.hoek = _hoekNaar(_volgNu.hoek, _volgDoel.hoek, ah);
     const z = volgZoom(dt);
     const kantelt = kantelStap(dt);
     const mpp = 156543.03392 * Math.cos(_volgNu.lat * Math.PI / 180) / Math.pow(2, kaart.getZoom());
-    const vooruit = mpp * vooruitPx(); // bus onderaan, net boven de straatnaam
+    const vooruit = mpp * vooruitPx();
     if (marker) marker.setLatLng([_volgNu.lat, _volgNu.lon]);
     volgVerplaats(puntVanuit(_volgNu.lat, _volgNu.lon, _volgNu.hoek, vooruit), z, [_volgNu.lat, _volgNu.lon]);
     if (kaart.setBearing) { try { kaart.setBearing(-_volgNu.hoek); } catch {} }
     const dh = Math.abs(((_volgDoel.hoek - _volgNu.hoek + 540) % 360) - 180);
-    if (!rijdt && !kantelt && dh < 0.3 && !_zoomBeweegt && !kaart._animatingZoom) { _volgNu.hoek = _volgDoel.hoek; return; } // stilstand en richting bereikt: lus stoppen
+    if (!rijdt && !kantelt && dh < 0.3 && !_zoomBeweegt && !kaart._animatingZoom) { _volgNu.hoek = _volgDoel.hoek; return; }
     _volgAnim = requestAnimationFrame(stap);
   };
   _volgAnim = requestAnimationFrame(stap);
 }
-// Richting om de kaart te draaien: kijk vooruit langs de route tot aan de eerstvolgende scherpe
-// bocht (max VOORUITKIJK m). Op rechte stukken en flauwe bochten reikt de vooruitblik ver, zodat de
-// lijn vóór je recht (loodrecht) op het scherm blijft; bij een echte afslag (bv. rotonde, haakse
-// bocht) stopt de vooruitblik, zodat de kaart pas meedraait wanneer de bus de bocht effectief ingaat.
 function richtHoek(s0) {
   const pA = puntOpS(s0);
   if (!pA) return null;
-  // Vroeger vergeleken we elk stapje enkel met het vorige (> 18° = bocht). Een ronde bocht bestaat uit
-  // veel kleine stapjes, dus die werd niet gezien: de vooruitblik liep de bocht in en de kaart draaide al
-  // tot 70 m vóór de bocht. Nu meten we de afwijking t.o.v. de richting waarin je nu rijdt (eerste
-  // stapje): zodra die meer dan DREMPEL graden afwijkt, stopt de vooruitblik. De kaart draait dus pas
-  // wanneer je de bocht zelf inrijdt.
   const STAP = 5, DREMPEL = 10;
   let vorig = pA, eersteSeg = null, eind = pA;
   for (let d = STAP; d <= VOORUITKIJK; d += STAP) {
     const p = puntOpS(s0 + d);
-    if (!p || (p[0] === vorig[0] && p[1] === vorig[1])) break;  // einde route bereikt
+    if (!p || (p[0] === vorig[0] && p[1] === vorig[1])) break;
     const seg = koers(vorig, p);
     if (eersteSeg == null) eersteSeg = seg;
-    else if (Math.abs(((seg - eersteSeg + 540) % 360) - 180) > DREMPEL) break; // bocht begint: hier stoppen
+    else if (Math.abs(((seg - eersteSeg + 540) % 360) - 180) > DREMPEL) break;
     eind = p; vorig = p;
   }
   if (eind[0] === pA[0] && eind[1] === pA[1]) return null;
   return koers(pA, eind);
 }
-// Binnen deze afstand van de routelijn staat de bol óp de route. Minstens 50 m, en ruimer als de GPS zelf
-// onnauwkeurig is (stilstaand tussen gebouwen of bomen meldt een telefoon vaak 50-100 m), max 140 m
-// (daarboven geldt je als 'off-route' en toont de bol je echte locatie).
 function bolOpRouteMarge(sn) { return Math.min(140, Math.max(50, 1.5 * (sn.nauw || 0))); }
 function zetMarker() {
   if (!laatsteSnap) return;
   zetStraatNu();
-  // Rij je op de route (GPS binnen bolOpRouteMarge m van de lijn), dan staat de bol óp de routelijn, op je
-  // positie langs de route: GPS schommelt een paar meter en anders zweeft de bol naast de weg. Wijk je
-  // echt af (omleiding, nog op weg naar de start), dan staat hij op je echte locatie (mLat/mLon).
   let lat = laatsteSnap.mLat, lon = laatsteSnap.mLon, sBol = null;
   const opRoute = !RIT.enkelDoel && !laatsteSnap.offRoute && RIT.pts && RIT.pts.length > 1 && laatsteSnap.s != null
     && (laatsteSnap.afstand == null || laatsteSnap.afstand <= bolOpRouteMarge(laatsteSnap));
@@ -2566,38 +2175,26 @@ function zetMarker() {
   if (lat == null) { const pt = puntOpS(laatsteSnap.s); lat = pt[0]; lon = pt[1]; }
   if (!marker) {
     marker = L.marker([lat, lon], { zIndexOffset: 1000, icon: L.divIcon({ className: "boordmarker", iconSize: [60, 60], iconAnchor: [30, 30], html: `<div class="bm"><div class="richt"><svg viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg></div></div>` }) }).addTo(kaart);
-  } else if (!volgModus) marker.setLatLng([lat, lon]); // in volgmodus stuurt de animatielus de bol
-  // Richting om de kaart te draaien: vooruit langs de route tot de eerstvolgende scherpe bocht (richtHoek).
-  // Buiten de route of bij een enkel doel vallen we terug op de gewone (gesnapte of beweging-)richting.
+  } else if (!volgModus) marker.setLatLng([lat, lon]);
   let hoek = laatsteSnap.hoek || 0;
   if (!RIT.enkelDoel && !laatsteSnap.offRoute && RIT.pts && RIT.pts.length > 1) {
     const h = richtHoek(laatsteSnap.s || 0);
     if (h != null) hoek = h;
   }
-  // Navigatie-weergave: de kaart draait zodat de te rijden richting naar boven wijst, en de bus
-  // staat lager op het scherm (meer zicht op wat komt) — handig op een smartphone.
-  // De kaart draait mee, dus de kegel wijst op het scherm altijd recht naar boven.
-  // In volgmodus draait de kaart mee (rijrichting naar boven) en staat de bus lager op het scherm.
-  // In vrije modus laten we de kaart met rust zodat de chauffeur zelf kan schuiven en zoomen.
   if (volgModus) {
     const el = marker.getElement && marker.getElement();
-    if (el) { const w = el.querySelector(".bm"); if (w) w.style.setProperty("--h", "0deg"); } // kaart draait, kegel recht omhoog
-    // Doel voor de vloeiende volg-animatie: de echte positie + rijrichting. De animatielus schuift en
-    // draait de kaart daar geleidelijk naartoe (zie startVolgAnim), i.p.v. in één sprong per GPS-prik.
+    if (el) { const w = el.querySelector(".bm"); if (w) w.style.setProperty("--h", "0deg"); }
     nieuwVolgDoel(lat, lon, hoek, sBol);
     startVolgAnim();
   } else {
-    // Vrije modus: de kaart draait niet automatisch mee, dus laat de kegel zelf de echte rijrichting wijzen.
     const el = marker.getElement && marker.getElement();
     if (el) { const w = el.querySelector(".bm"); if (w) w.style.setProperty("--h", (hoek || 0) + "deg"); }
   }
-  if (RIT.enkelDoel) { if (gedaanLaag) gedaanLaag.setLatLngs([]); return; } // geen route om het gereden deel op te tekenen
-  // gereden deel grijs: volgt de route tot aan de gesnapte positie (niet je echte, mogelijk off-route, punt)
+  if (RIT.enkelDoel) { if (gedaanLaag) gedaanLaag.setLatLngs([]); return; }
   const sLat = laatsteSnap.lat != null ? laatsteSnap.lat : lat, sLon = laatsteSnap.lon != null ? laatsteSnap.lon : lon;
   const done = []; for (let i = 0; i < RIT.pts.length; i++) { if (RIT.geo.cum[i] <= laatsteSnap.s) done.push(RIT.pts[i]); else break; }
   done.push([sLat, sLon]); gedaanLaag.setLatLngs(done);
 }
-// Punt op `dist` meter vanuit (lat,lon) in kompasrichting `brg` (0=noord, 90=oost).
 function puntVanuit(lat, lon, brg, dist) {
   const R = 6371000, br = brg * Math.PI / 180, dr = dist / R, la = lat * Math.PI / 180, lo = lon * Math.PI / 180;
   const la2 = Math.asin(Math.sin(la) * Math.cos(dr) + Math.cos(la) * Math.sin(dr) * Math.cos(br));
@@ -2610,29 +2207,13 @@ function puntOpS(s) {
   return pts[pts.length - 1];
 }
 
-/* ===== eenvoudige navigatie (uit de routelijn zelf + rotondes uit OpenStreetMap) =====
-   Zoekt vanaf de huidige positie de eerstvolgende afslag langs het buspad en meldt de afstand en de
-   richting. Of een afslag een rotonde is, halen we uit echte kaartdata (/gtfs/rotondes.json, OSM):
-   enkel waar de route effectief door een rotonde rijdt, melden we "rotonde", met het afslagnummer.
-   Een scherpe bocht zonder rotonde blijft gewoon een bocht. */
 let ROT = null, _rotBezig = false, _rotVoor = null, _rotRit = [];
-// Te tekenen route: de ruwe vormlijn van De Lijn legt rotondes vaak scheef of als lus ernaast. Voor de
-// kaart vervangen we dan elke doorgang van een kleine, ronde rotonde door een boog erover, tegen de klok in.
-// Niet doen als de vormlijn al op het wegennet ligt (opWeg): die volgt de rotonde dan al exact, en een
-// cirkel zou er enkel van afwijken. Ook niet bij grote rotondes (straal > ROT_CIRKEL_MAX m): die zijn
-// vaak ovaal of hoekig (bv. Sint-Annaplein in Gent), en een cirkel met de grootste straal loopt dan
-// dwars over gebouwen naast de weg.
 const ROT_CIRKEL_MAX = 30;
-// Wijkt de lijn bij deze rotondedoorgang echt af? Ja als ze er als lus naast loopt (verder dan de ring
-// + 8 m van het middelpunt) of dwars over het middeneiland snijdt (dichter dan de halve ring). Een lijn
-// die al over de ring zelf ligt (bv. een eigen route via "Volg de weg") laten we ongemoeid.
-// sIn..sUit omvat ook de aanloop (tot ~30 m buiten de ring); we kijken enkel naar het stuk tussen het
-// eerste en het laatste punt dat op de ring ligt (binnen ring + 5 m).
 function rotScheef(p) {
   const ds = [];
   for (let s = p.sIn; s <= p.sUit; s += 2) ds.push(meter(p.c, puntOpS(s)));
   const a = ds.findIndex(d => d <= p.ring + 5);
-  if (a < 0) return true;               // komt nooit echt op de ring: lus ernaast
+  if (a < 0) return true;
   let b = ds.length - 1; while (ds[b] > p.ring + 5) b--;
   let dMin = Infinity, dMax = 0;
   for (let k = a; k <= b; k++) { dMin = Math.min(dMin, ds[k]); dMax = Math.max(dMax, ds[k]); }
@@ -2646,13 +2227,13 @@ function tekenPts() {
   const cum = RIT.geo.cum, uit = []; let i = 0, tot = -1;
   for (const p of pas) {
     if (p.sIn <= tot) continue;
-    if (!rotScheef(p)) continue;   // ligt de lijn al netjes over de rotonde, dan niets vervangen
+    if (!rotScheef(p)) continue;
     while (i < pts.length && cum[i] < p.sIn) uit.push(pts[i++]);
     const pIn = puntOpS(p.sIn), pUit = puntOpS(p.sUit);
     const kx = 111320 * Math.cos(p.c[0] * Math.PI / 180), ky = 111320;
     const hoek = q => Math.atan2((q[0] - p.c[0]) * ky, (q[1] - p.c[1]) * kx);
     let a1 = hoek(pIn), a2 = hoek(pUit);
-    while (a2 <= a1 + 0.2) a2 += 2 * Math.PI;   // tegen de klok in rond
+    while (a2 <= a1 + 0.2) a2 += 2 * Math.PI;
     uit.push(pIn);
     for (let a = a1; a <= a2 + 1e-9; a += Math.PI / 12)
       uit.push([p.c[0] + Math.sin(a) * p.ring / ky, p.c[1] + Math.cos(a) * p.ring / kx]);
@@ -2664,28 +2245,23 @@ function tekenPts() {
   while (i < pts.length) uit.push(pts[i++]);
   return uit;
 }
-// Hoeveel kaartpixels het kaartmidden vóór de bus ligt, zodat de bus op het scherm ± BUS_ONDER px
-// boven de onderrand staat (net boven de straatnaam). Gekanteld rekenen we de perspectief terug.
 const BUS_ONDER = 66;
 function vooruitPx() {
   const v = $("kaartvlak"), H = $("kaart").clientHeight || kaart.getSize().y;
   const t = Math.min(BUS_ONDER, H * 0.4);
   if (v && v.classList.contains("kantel")) {
     const p = H * 1.7, a = _kantelHoek * Math.PI / 180;
-    const d = t * p / (p * Math.cos(a) - t * Math.sin(a));   // afstand van de onderrand in het (gekantelde) vlak
+    const d = t * p / (p * Math.cos(a) - t * Math.sin(a));
     return kaart.getSize().y / 2 - d;
   }
   return kaart.getSize().y / 2 - t;
 }
-// Meter per schermpixel op de huidige zoom.
 function kaartMpp() {
   const c = kaart.getCenter();
   return 156543.03392 * Math.cos(c.lat * Math.PI / 180) / Math.pow(2, kaart.getZoom());
 }
-// Baan zo breed als een gewone weg (± 9 m), met minimum en maximum in pixels.
 function zetBaanBreedte() {
   if (!kaart) return;
-  // Max 22 px: van dichtbij bleef de baan anders meegroeien tot een dikke balk die de weg bedekt.
   const mpp = kaartMpp(), w = Math.max(8, Math.min(22, 7 / mpp));
   if (laag) laag.setStyle({ weight: w });
   if (randLaag) randLaag.setStyle({ weight: w + 3 });
@@ -2693,13 +2269,12 @@ function zetBaanBreedte() {
   if (pijlLaag) pijlLaag.eachLayer(l => {
     if (l._pijl === "rand") l.setStyle({ weight: w * .45 + 3 });
     else if (l._pijl === "steel") l.setStyle({ weight: w * .45 });
-    else if (l._kop) { // pijlpunt in schermpixels (± 1,1× de baanbreedte), dus van dichtbij niet reusachtig
+    else if (l._kop) {
       const { tip, hk } = l._kop, m = w * 1.1 * mpp;
       l.setLatLngs([puntVanuit(tip[0], tip[1], hk - 90, m * .8), puntVanuit(tip[0], tip[1], hk, m), puntVanuit(tip[0], tip[1], hk + 90, m * .8)]);
     }
   });
 }
-// Volgmodus: kaart gekanteld zoals Waze/Google Maps; vrij bewegen: plat (dan kloppen tikken en slepen).
 function zetKantel() {
   const v = $("kaartvlak"); if (!v || !kaart) return;
   const aan = !!volgModus;
@@ -2709,9 +2284,7 @@ function zetKantel() {
   zetKantelTransform();
   kaart.invalidateSize({ animate: false });
 }
-// Kantelhoek volgt de snelheid, zoals in Waze/Google Maps: stilstaand bijna plat (KANTEL_MIN), vanaf
-// ± 60 km/u het schuinst (KANTEL_MAX). Het kaartvlak is groot genoeg voor KANTEL_MAX.
-const KANTEL_MIN = 30, KANTEL_MAX = 38;   // hoger en de kaart reikt niet meer tot bovenaan het scherm
+const KANTEL_MIN = 30, KANTEL_MAX = 38;
 let _kantelHoek = KANTEL_MIN;
 function kantelDoel() { return KANTEL_MIN + (KANTEL_MAX - KANTEL_MIN) * Math.min(1, Math.max(0, (_snelheid || 0) / 30)); }
 function zetKantelTransform() {
@@ -2720,7 +2293,6 @@ function zetKantelTransform() {
   const aan = v.classList.contains("kantel");
   v.style.transform = aan ? `perspective(${Math.round(h * 1.7)}px) rotateX(${_kantelHoek.toFixed(1)}deg)` : "";
 }
-// Per frame (volg-animatie) de hoek rustig naar het doel brengen; geeft true zolang hij nog beweegt.
 function kantelStap(dt) {
   const v = $("kaartvlak"); if (!v || !v.classList.contains("kantel")) return false;
   const doel = kantelDoel(), oud = _kantelHoek;
@@ -2729,7 +2301,6 @@ function kantelStap(dt) {
   if (Math.abs(_kantelHoek - oud) > 0.02) zetKantelTransform();
   return _kantelHoek !== doel;
 }
-// Witte pijlen op de baan bij elke afslag en rotonde, zoals in navigatie-apps.
 function tekenPijlen() {
   if (!kaart || !RIT || RIT.enkelDoel || !RIT.geo || !RIT.pts || RIT.pts.length < 3) return;
   if (pijlLaag) kaart.removeLayer(pijlLaag);
@@ -2754,13 +2325,11 @@ function tekenPijlen() {
 async function laadRot() {
   if (ROT || _rotBezig) return; _rotBezig = true;
   try { const d = await haal("/gtfs/rotondes.json"); ROT = { r: d.r || [], m: d.m || [] }; } catch {}
-  if (ROT && laag && RIT && !RIT.enkelDoel) { const tp = tekenPts(); laag.setLatLngs(tp); if (randLaag) randLaag.setLatLngs(tp); tekenPijlen(); } // route mooi over de rotondes leggen
+  if (ROT && laag && RIT && !RIT.enkelDoel) { const tp = tekenPts(); laag.setLatLngs(tp); if (randLaag) randLaag.setLatLngs(tp); tekenPijlen(); }
   _rotBezig = false;
 }
 const rangTekst = n => n === 1 ? "1ste" : n + "de";
-// Kompaskoers 0..360 (0 = noord, met de klok mee).
 const koers360 = (a, b) => (koers(a, b) + 360) % 360;
-// Alle doorgangen van deze rit door een rotonde: {sIn, sUit, nr, kant, mini}. Eén keer per rit berekend.
 function rotPassages() {
   if (!ROT || !RIT || !RIT.pts || RIT.pts.length < 2 || !RIT.geo) return [];
   if (_rotVoor === RIT) return _rotRit;
@@ -2773,10 +2342,6 @@ function rotPassages() {
   for (const r of ROT.r) if (binnen(r[0], r[1])) kand.push({ c: [r[0], r[1]], R: r[2] + 6, ring: r[2], hoeken: r[3], mini: false });
   for (const r of ROT.m) if (binnen(r[0], r[1])) kand.push({ c: [r[0], r[1]], R: 12, hoeken: null, mini: true });
   for (const k of kand) {
-    // stukken van de route die dicht genoeg bij het middelpunt komen, in stapjes van 2 m afgetast
-    // De vormlijn van De Lijn tekent een rotonde soms als ruime lus ernaast (tot ~25 m van het midden).
-    // Daarom verzamelen we de stukken binnen een ruimere straal, maar tellen ze enkel als de lijn ook
-    // echt tot op de rotonde zelf komt (dichtste punt binnen de straal).
     const RR = k.R + (k.mini ? 12 : 25);
     const runs = [];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -2792,16 +2357,14 @@ function rotPassages() {
       }
     }
     for (const [sIn, sUit, dMin] of runs) {
-      if (dMin > k.R) continue;       // komt niet tot op de rotonde: weg die er enkel langs loopt
-      if (sUit - sIn < 5) continue; // raakt de rotonde enkel even: geen doorgang
+      if (dMin > k.R) continue;
+      if (sUit - sIn < 5) continue;
       const pIn = puntOpS(sIn), pUit = puntOpS(sUit);
       const kIn = koers360(puntOpS(Math.max(0, sIn - 15)), pIn), kUit = koers360(pUit, puntOpS(Math.min(totaal, sUit + 15)));
-      const netto = ((kUit - kIn + 540) % 360) - 180; // + = naar rechts
+      const netto = ((kUit - kIn + 540) % 360) - 180;
       const kant = Math.abs(netto) <= 35 ? "rechtdoor" : Math.abs(netto) >= 150 ? "terug" : (netto > 0 ? "rechts" : "links");
       let nr = null;
-      if (k.hoeken && k.hoeken.length >= 3) { // te weinig afritten bekend: enkel de richting tonen
-        // In België rij je tegen de klok in rond: de kompashoek vanuit het middelpunt daalt. Tel de afritten
-        // tussen waar je oprijdt en waar je afrijdt (de afrit van je eigen inrit niet meegerekend).
+      if (k.hoeken && k.hoeken.length >= 3) {
         const aIn = koers360(k.c, pIn), aUit = koers360(k.c, pUit);
         const d = ((aIn - aUit) % 360 + 360) % 360;
         nr = k.hoeken.filter(a => { const o = ((aIn - a) % 360 + 360) % 360; return o > 20 && o <= d + 25; }).length || null;
@@ -2824,22 +2387,17 @@ function navInstructieRuw(s, ver) {
   if (totaal - s < 40) return { einde: true };
   if (!ROT) laadRot();
   const pas = rotPassages();
-  // Zit je in een rotonde, of komt er een aan? (rotondes uit de kaartdata)
   let rot = null;
   for (const p of pas) { if (p.sUit < s) continue; rot = p; break; }
   if (rot && rot.sIn - 5 <= s) return { rotonde: true, dist: 0, kant: rot.kant, nr: rot.nr, mini: rot.mini, sUit: rot.sUit };
   const inRot = sx => pas.some(p => sx >= p.sIn - 30 && sx <= p.sUit + 30);
   const latm = 111320, lonm = 111320 * Math.cos(pts[0][0] * Math.PI / 180);
   const xy = p => [p[1] * lonm, p[0] * latm];
-  // huidige segmentindex (het segment waarop we rijden)
   let ci = 0; for (let i = 0; i < cum.length - 1; i++) { if (cum[i + 1] > s) { ci = i; break; } ci = i; }
   let bocht = null;
   for (let i = Math.max(1, ci + 1); i < pts.length - 1; i++) {
-    if (rot && cum[i] > rot.sIn) break;   // de rotonde komt eerst
-    if (ROT && inRot(cum[i])) continue;  // de bochten van een rotonde zelf zijn geen afslag
-    // Op het wegennet gelegde route: veel dichte punten, een bocht is over meerdere punten verdeeld.
-    // Dan meten we de richting 12 m voor en 12 m na het punt, en telt een bocht pas als afslag als
-    // de straatnaam er verandert (of de bocht echt scherp is). Anders: rechtstreeks per vormpunt.
+    if (rot && cum[i] > rot.sIn) break;
+    if (ROT && inRot(cum[i])) continue;
     const opWeg = !!(RIT.namen && RIT.namen.length);
     const a = xy(opWeg ? puntOpS(Math.max(0, cum[i] - 12)) : pts[i - 1]), b = xy(pts[i]),
           c = xy(opWeg ? puntOpS(Math.min(totaal, cum[i] + 12)) : pts[i + 1]);
@@ -2852,9 +2410,8 @@ function navInstructieRuw(s, ver) {
     const afslag = !opWeg ? ang >= 32 : (ang >= 70 || (ang >= 35 && naamOp(cum[i] - 20) !== naamOp(cum[i] + 20)));
     if (afslag) {
       const dist = Math.max(0, cum[i] - s);
-      if (dist > ver) break; // bocht te ver weg -> voorlopig rechtdoor
+      if (dist > ver) break;
       if (!ROT) {
-        // Nog geen rotondekaart (laden mislukt): vroegere schatting uit de vorm van de lijn.
         const sign0 = cross > 0 ? 1 : -1;
         const koersIn = Math.atan2(iy, ix) * 180 / Math.PI;
         let som = 0, aantal = 0, laatste = i, koersUit = Math.atan2(oy, ox) * 180 / Math.PI;
@@ -2885,27 +2442,23 @@ function navInstructieRuw(s, ver) {
   if (rot && rot.sIn - s <= ver) return { rotonde: true, dist: Math.max(0, rot.sIn - s), kant: rot.kant, nr: rot.nr, mini: rot.mini, sUit: rot.sUit };
   return { rechtdoor: true };
 }
-// Alle volgende manoeuvres vanaf positie s (voor "Daarna" en de lijst), tot het einde van de rit.
 function navLijst(s, max = 25) {
   const uit = []; let x = s;
   for (let k = 0; k < 80 && uit.length < max; k++) {
     const r = navInstructie(x, 1e9); if (!r) break;
     if (r.rechtdoor || r.einde) { uit.push({ einde: true, at: RIT.geo.totaal }); break; }
     const vorig = uit[uit.length - 1];
-    // Een bocht die in de lijnvorm over twee punten verdeeld zit, is één afslag.
     if (!(vorig && !vorig.rotonde && !r.rotonde && vorig.kant === r.kant && r.at - vorig.at < 30)) uit.push(r);
     x = r.rotonde ? (r.sUit != null ? r.sUit + 2 : r.at + 60) : r.at + 5;
   }
   return uit;
 }
-// Pijlen als SVG (wit, met grijze rotondering), naar de stijl van moderne navigatie-apps.
 function navIcoon(i) {
   const st = 'fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
   const kop = (pts) => `<polygon points="${pts}" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`;
   let g = "";
   if (!i || i.einde) g = `<path d="M14 44 V6" ${st}/><path d="M14 8 H36 L31 15 L36 22 H14 Z" fill="#fff"/>`;
   else if (i.rotonde) {
-    // Rotonde: grote ring (tegen de klok in, zoals in België), het gereden stuk wit, de rest doorschijnend.
     g = `<circle cx="24" cy="24" r="11" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="5"/><path d="M24 47 V35" ${st}/>`;
     if (i.kant === "rechts") g += `<path d="M24 35 A11 11 0 0 0 35 24 H39" ${st}/>` + kop("38,16.5 47,24 38,31.5");
     else if (i.kant === "links") g += `<path d="M24 35 A11 11 0 1 0 13 24 H9" ${st}/>` + kop("10,16.5 1,24 10,31.5");
@@ -2929,8 +2482,6 @@ function navTekst(i) {
   return (i.scherp ? "Scherp " + i.kant : i.kant[0].toUpperCase() + i.kant.slice(1)) + "af";
 }
 const navAfst = m => m < 20 ? "Nu" : m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m / 10) * 10 + " m";
-// Geen haltenaam bij de afslagen (op vraag van de chauffeurs weggelaten).
-// Straat waar de bus nu rijdt, onderaan op de kaart.
 function zetStraatNu() {
   const el = $("straatnu"); if (!el) return;
   const zicht = $("kaart").style.display === "block" && laatsteSnap && !laatsteSnap.offRoute && laatsteSnap.s != null;
@@ -2940,18 +2491,14 @@ function zetStraatNu() {
   if (!n || el.dataset.n === n) return;
   el.dataset.n = n;
   el.innerHTML = `<span>${esc(n)}</span>`;
-  // Gecentreerd onder de bus en nooit over de snelheidsmeter links: is de naam te lang, dan korten we
-  // af (straat -> str., steenweg -> stwg.) en desnoods met "…".
   const sp = el.firstElementChild, sm = $("snelmeter");
   if (!sp || !sm) return;
   const vrij = sm.getBoundingClientRect().right - el.getBoundingClientRect().left + 8;
   const maxB = Math.max(130, el.clientWidth - 2 * vrij);
   sp.style.maxWidth = maxB + "px";
-  // Stap voor stap korter: str./stwg./ln., dan voornamen als initiaal ("Georges Eeckoutstr." -> "G. Eeckoutstr.").
   let k = n;
   if (sp.scrollWidth > maxB) sp.textContent = k = k.replace(/steenweg\b/gi, "stwg.").replace(/straat\b/gi, "str.").replace(/laan\b/gi, "ln.");
   if (sp.scrollWidth > maxB) { const w = k.split(" "); if (w.length > 1) sp.textContent = w.slice(0, -1).map(x => /^[A-ZÀ-Ý]/.test(x) ? x[0] + "." : x).join(" ") + " " + w[w.length - 1]; }
-  // Past het nog niet, dan schuift hij wat naar rechts (weg van de snelheidsmeter).
   const links = el.clientWidth / 2 - sp.offsetWidth / 2;
   sp.style.transform = links < vrij ? `translateX(${Math.round(vrij - links)}px)` : "";
 }
@@ -2960,7 +2507,6 @@ function naamOp(s) {
   for (const [s0, n] of (RIT && RIT.namen) || []) { if (s0 <= s) naam = n; else break; }
   return naam;
 }
-// Straatnaam na de afslag (enkel als de route op het wegennet gelegd is).
 function navStraat(i) {
   if (!i || i.einde || !RIT || !RIT.namen || !RIT.namen.length) return "";
   const s = (i.rotonde && i.sUit != null ? i.sUit : i.at) + 15;
@@ -2969,12 +2515,11 @@ function navStraat(i) {
   return naam;
 }
 let _navBegin = null;
-const NAV_VOLGEND = 0; // zoals Waze: enkel de huidige afslag; tik voor de volledige lijst
+const NAV_VOLGEND = 0;
 function updateNavBanner(s) {
   const baan = $("navbaan");
   const kaartZichtbaar = $("kaart").style.display === "block";
   let instr = navInstructie(s);
-  // Geen afslag binnen 900 m: toon toch de eerstvolgende (met de echte afstand), zodat de kaart blijft staan.
   if (instr && instr.rechtdoor) instr = navLijst(s, 1)[0] || null;
   if (instr && instr.at != null && !instr.einde) instr.dist = Math.max(0, instr.at - s);
   if (!navAan || !kaartZichtbaar || !instr) { baan.classList.remove("aan"); _navBegin = null; return; }
@@ -2983,10 +2528,8 @@ function updateNavBanner(s) {
   $("navafst").textContent = navAfst(dist);
   $("navtxt").textContent = navTekst(instr);
   $("navbij").textContent = navStraat(instr);
-  // Voortgangsbalk: hoeveel van de aanloop naar deze afslag al afgelegd is.
   if (!_navBegin || Math.abs(_navBegin.at - instr.at) > 3) _navBegin = { at: instr.at, d0: Math.max(dist, 1) };
   $("navvoort").style.width = Math.round(Math.max(0, Math.min(1, 1 - dist / _navBegin.d0)) * 100) + "%";
-  // De volgende afslagen (afstand telkens vanaf de vorige), zoals in een navigatie-app.
   let html = "";
   if (!instr.einde) {
     let vorige = instr.at;
@@ -3010,7 +2553,6 @@ $("navlijst").onclick = (e) => { if (e.target === $("navlijst")) $("navlijst").c
 $("navbaan").onclick = () => { if (!laatsteSnap) return; vulNavLijst(laatsteSnap.s); $("navlijst").classList.add("aan"); };
 $("navlijstSluit").onclick = () => $("navlijst").classList.remove("aan");
 
-/* ===== omleiding / routecheck ===== */
 const _omlYmd = s => { const d = String(s || "").replace(/\D/g, ""); return d.length >= 8 ? d.slice(0, 8) : ""; };
 function omlActiefOp(o, dag) {
   const van = _omlYmd(o.van), tot = _omlYmd(o.tot);
@@ -3019,20 +2561,8 @@ function omlActiefOp(o, dag) {
   return true;
 }
 function fmtDat(ymd) { return ymd && ymd.length === 8 ? `${ymd.slice(6, 8)}/${ymd.slice(4, 6)}/${ymd.slice(0, 4)}` : ""; }
-/* ===== Routecontrole: strookt de geladen route met de online omleidingsdata? =====
-   De omleidingen-API deelt de betrokken haltes in "geraakt" (opRoute: staan op de normale lijn →
-   wellicht afgeschaft) en "vervang" (opRoute: false → tijdelijke extra halte). We vergelijken dat met
-   de haltes van de huidige rit:
-     - staat een geraakte (afgeschafte) halte nóg op de rit  → de route lijkt niet omgeleid;
-     - ontbreekt een vervanghalte terwijl de rit wél door de getroffen zone komt → idem.
-   Bij een mismatch tonen we een wegklikbare waarschuwing op elk scherm. Komt de rit niet door de
-   getroffen zone (geen enkele geraakte halte erop), dan controleren we de vervanghaltes niet, zodat
-   korte varianten die daar niet langskomen geen valse melding geven. */
 let _rwKey = null, _rwDicht = false;
 function _rwVerberg() { const el = $("routewaar"); if (el) el.classList.remove("aan"); }
-// Tijdsbewuste actiefcheck: houdt naast de datum ook rekening met het begin-/einduur van de omleiding
-// t.o.v. het vertrekuur van de rit. Een omleiding die vandaag om 19:00 eindigt, geldt niet meer voor een
-// rit die om 20:06 vertrekt (en een die pas later vandaag start, geldt nog niet voor een vroege rit).
 function omlActiefVoorRit(o, dag, ritMin) {
   const ontleed = (s) => {
     const t = String(s || ""); const d = t.replace(/\D/g, "").slice(0, 8);
@@ -3047,45 +2577,38 @@ function omlActiefVoorRit(o, dag, ritMin) {
 }
 async function controleerRoute(row) {
   if (!row || !RIT || !Array.isArray(RIT.halten) || !RIT.halten.length) { _rwVerberg(); return; }
-  if (OMLOOP && OMLOOP.eigen) { _rwVerberg(); return; }   // eigen netten: geen online omleidingsdata
+  if (OMLOOP && OMLOOP.eigen) { _rwVerberg(); return; }
   const d0 = String(row[1] || "");
   if (!/^\d{3,}$/.test(d0)) { _rwVerberg(); return; }
   const key = `${OMLOOP ? OMLOOP.key : ""}|${RITI}`;
-  if (key !== _rwKey) { _rwKey = key; _rwDicht = false; }   // nieuwe rit → melding mag opnieuw verschijnen
+  if (key !== _rwKey) { _rwKey = key; _rwDicht = false; }
   const ent = d0[0], intern = d0.slice(1), dag = OMLOOP ? OMLOOP.dag : "";
-  const ritMin = _toMin(row[4]);   // vertrekuur van de rit (minuten), voor de tijdsbewuste actiefcheck
+  const ritMin = _toMin(row[4]);
   let data = null;
   try {
     const r = await fetch(`/api/omleidingen?entiteit=${encodeURIComponent(ent)}&lijn=${encodeURIComponent(intern)}`, { credentials: "same-origin" });
     data = r.ok ? await r.json() : null;
-  } catch { return; }   // netwerkfout: geen melding forceren, laat een eventuele bestaande staan
-  if (key !== _rwKey) return;   // intussen van rit gewisseld
-  if (!data || !data.geclassificeerd) { _rwVerberg(); return; }   // zonder classificatie niet betrouwbaar te vergelijken
+  } catch { return; }
+  if (key !== _rwKey) return;
+  if (!data || !data.geclassificeerd) { _rwVerberg(); return; }
   const actief = (data.omleidingen || []).filter(o => omlActiefVoorRit(o, dag, ritMin));
   if (!actief.length) { _rwVerberg(); return; }
-  // Vergelijken op halte-ID, niet op naam: elke rijrichting heeft voor dezelfde halte een eigen ID
-  // (bv. "Gent Sint-Lievenspoort (Zuidpark)" = 201096 richting Oudenaarde, 200096 richting Gent).
-  // Zo houden we automatisch rekening met de rijrichting en verwarren we de twee richtingen niet.
   const ritIds = new Set(RIT.halten.map(h => h.id).filter(Boolean).map(String));
-  if (!ritIds.size) { _rwVerberg(); return; }   // geen halte-ID's beschikbaar → niet betrouwbaar te vergelijken
+  if (!ritIds.size) { _rwVerberg(); return; }
   const geraaktNog = new Set(), vervangWeg = new Set();
   for (const o of actief) {
     const haltes = o.haltes || [];
-    // De Lijns eigen indeling (soort) gaat voor; zonder die indeling: op de normale lijn = afgeschaft,
-    // niet op de lijn = vervanghalte. Een vervanghalte die op je route ligt (bv. Nieuwerkerken Dorp) is dus géén alarm.
     const isWeg = h => h.soort ? h.soort === "weg" : h.opRoute;
     const nogBediend = haltes.filter(h => isWeg(h) && h.nr != null && ritIds.has(String(h.nr)));
-    // Zonder De Lijns indeling: rijdt deze rit al om de meeste geraakte haltes heen, dan zit de omleiding al in de
-    // dienstregeling en is de overlap een vervanghalte (zoals Nieuwerkerken Dorp bij lijn 80). Geen alarm dan.
     const opLijn = haltes.filter(h => h.opRoute && h.nr != null);
     if (!haltes.some(h => h.soort) && opLijn.length >= 3 && nogBediend.length * 2 < opLijn.length) continue;
     nogBediend.forEach(h => geraaktNog.add((h.naam || String(h.nr)).trim()));
-    if (nogBediend.length) {   // rit komt door de getroffen zone → vervanghaltes zijn relevant
+    if (nogBediend.length) {
       haltes.filter(h => !isWeg(h) && h.nr != null && !ritIds.has(String(h.nr))).forEach(h => vervangWeg.add((h.naam || String(h.nr)).trim()));
     }
   }
   if (!geraaktNog.size && !vervangWeg.size) { _rwVerberg(); return; }
-  if (_rwDicht) return;   // gebruiker klikte de melding voor deze rit al weg
+  if (_rwDicht) return;
   const lijn = lijnNr(d0);
   let t = `<b>⚠️ Controleer de route van lijn ${esc(lijn)}.</b> Volgens de online omleidingsdata klopt deze rit mogelijk niet. `;
   if (geraaktNog.size) {
@@ -3102,7 +2625,6 @@ async function controleerRoute(row) {
 
 async function toonOmleiding() {
   $("omlov").classList.add("aan");
-  // Route zonder dienstregeling: geen omleidingen van De Lijn, wel de infobanner van de route.
   if (OMLOOP && OMLOOP.vrij) {
     $("omlTitel").innerHTML = IC.info + " Info bij deze route";
     const vak = (t) => `<div style="background:#fff4c2;color:#3d2e00;border-radius:10px;padding:14px;font-size:18px;line-height:1.4;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:10px">${esc(t)}</div>`;
@@ -3112,7 +2634,7 @@ async function toonOmleiding() {
   }
   const row = OMLOOP && OMLOOP.ritten[RITI];
   const lijn = row ? lijnNr(row[1]) : "–";
-  $("omlTitel").textContent = `Omleiding — lijn ${lijn}`;
+  $("omlTitel").textContent = `Omleiding - lijn ${lijn}`;
   $("omlInhoud").innerHTML = `<p class="hint">Laden…</p>`;
   const d0 = String(row ? row[1] : "");
   if (!/^\d{3,}$/.test(d0)) { $("omlInhoud").innerHTML = `<p class="hint">Geen lijninfo voor deze rit.</p>`; return; }
@@ -3126,7 +2648,6 @@ async function toonOmleiding() {
   const dag = OMLOOP ? OMLOOP.dag : "";
   const actief = oml.filter(o => omlActiefOp(o, dag));
   const geclass = data && data.geclassificeerd;
-  // Dedupe haltes op naam (dezelfde halte komt vaak als heen- én terugrichting voor).
   const haltesRij = (lijstje) => {
     const zien = new Set(), uit = [];
     for (const hh of lijstje) { const n = (hh.naam || hh.nr || "").trim(); if (!n || zien.has(n)) continue; zien.add(n); uit.push(n); }
@@ -3139,7 +2660,7 @@ async function toonOmleiding() {
       const n = haltesRij(alle);
       return n.length ? `<div class="omlhaltes betrokken"><span class="hl-lab">Betrokken haltes</span>${n.map(x => `<span class="hl-h">${esc(x)}</span>`).join("")}</div>` : "";
     }
-    const weg = h => h.soort ? h.soort === "weg" : h.opRoute;   // De Lijns eigen indeling gaat voor
+    const weg = h => h.soort ? h.soort === "weg" : h.opRoute;
     const ger = haltesRij(alle.filter(weg));
     const ver = haltesRij(alle.filter(h => !weg(h)));
     let b = "";
@@ -3149,7 +2670,7 @@ async function toonOmleiding() {
   };
   let h;
   if (!actief.length) {
-    h = `<div class="omlstatus ok">✅ Route klopt — geen omleiding gemeld voor lijn ${esc(lijn)} op deze dag.</div>`;
+    h = `<div class="omlstatus ok">✅ Route klopt - geen omleiding gemeld voor lijn ${esc(lijn)} op deze dag.</div>`;
   } else {
     h = `<div class="omlstatus waar">⚠️ Let op: ${actief.length} omleiding${actief.length > 1 ? "en" : ""} gemeld voor lijn ${esc(lijn)}. De route in de boordcomputer kan afwijken van wat je effectief rijdt.</div>`;
     h += `<div class="omllijst">` + actief.map(o => {
@@ -3161,14 +2682,11 @@ async function toonOmleiding() {
   $("omlInhoud").innerHTML = h;
 }
 
-/* ===== ritmenu (slotje) ===== */
 function menuOpen(modus) {
   if (modus === "tref") {
-    // Meerdere stelplaatsen met dit nummer: enkel de keuzelijst, geen menu-acties.
     $("menuLijst").style.display = "";
     $("menuActies").style.display = "none";
   } else {
-    // Sleutel-menu: geen rittenlijst meer, maar grote actieknoppen (overzicht, thema, info, afsluiten).
     $("menuTitel").textContent = `Omloop ${esc(OMLOOP.key.split("-")[1] || OMLOOP.key)}`;
     $("menuLijst").innerHTML = ""; $("menuLijst").style.display = "none";
     $("menuActies").style.display = "";
@@ -3177,30 +2695,25 @@ function menuOpen(modus) {
 }
 function menuSluit() { $("menu").classList.remove("aan"); }
 
-/* ===== knoppen ===== */
 $("omlzoek").onclick = zoekOpNummer;
 $("omlnr").addEventListener("keydown", e => { if (e.key === "Enter") zoekOpNummer(); });
-// Automatisch een "-" na het 3de cijfer van het stelplaatsnummer (vorm NNN-NNNN). Bij wissen blijft de
-// streep niet plakken, zodat je ook kan terugkeren naar een kaal nummer.
 let _omlPrev = "";
 $("omlnr").addEventListener("input", () => {
   const el = $("omlnr"), wissen = el.value.length < _omlPrev.length;
   const d = el.value.replace(/\D/g, "").slice(0, 7);
   let v;
   if (d.length > 3) v = d.slice(0, 3) + "-" + d.slice(3);
-  else if (d.length === 3 && !wissen) v = d + "-";   // streep komt erbij zodra het 3de cijfer is getikt
+  else if (d.length === 3 && !wissen) v = d + "-";
   else v = d;
   if (v !== el.value) { el.value = v; try { el.selectionStart = el.selectionEnd = v.length; } catch {} }
   _omlPrev = v;
 });
 $("ververs").onclick = () => refreshData(false);
-// Omloop-overzicht: tik een rit om er meteen te starten, of gebruik de Start-knop (best passende rit).
 $("ovzlijst").addEventListener("click", e => {
   const l = e.target.closest("button[data-leeg]"); if (l) { startLegeRit(_legeRitten[+l.dataset.leeg]); return; }
   const b = e.target.closest("button[data-riti]");
   if (b) ovzStartRit(+b.dataset.riti);
 });
-// Route zonder haltes: na het kiezen meteen de kaart (zoals bij het starten van een vrije rit).
 function ovzStartRit(i) { gaNaarRit(i, true).then(() => { if (OMLOOP && OMLOOP.vrij && OMLOOP.geenHaltes && RIT) $("btnKaart").click(); }); }
 $("ovzStart").onclick = () => ovzStartRit(_ovzBest);
 $("ovzTerug").onclick = () => { stopGps(); clearInterval(window._rt); clearInterval(window._pt); _rwVerberg(); toon("setup"); vrijToonLaatste(); vrijLaadLijst(); };
@@ -3213,7 +2726,6 @@ $("menuOverzicht").onclick = () => { menuSluit(); toonOverzicht(); };
 $("menuTerug").onclick = () => { menuSluit(); stopGps(); clearInterval(window._rt); clearInterval(window._pt); _rwVerberg(); toon("setup"); vrijToonLaatste(); vrijLaadLijst(); };
 $("btnLijst").onclick = () => { $("lijstwrap").style.display = ""; $("kaart").style.display = "none"; $("volgstrip").style.display = ""; $("navbaan").classList.remove("aan"); $("snelmeter").classList.remove("aan"); $("straatnu").classList.remove("aan"); $("btnLijst").setAttribute("aria-pressed", "true"); $("btnKaart").setAttribute("aria-pressed", "false"); };
 $("btnKaart").onclick = () => { $("lijstwrap").style.display = "none"; $("kaart").style.display = "block"; $("volgstrip").style.display = "none"; $("snelmeter").classList.add("aan"); $("btnLijst").setAttribute("aria-pressed", "false"); $("btnKaart").setAttribute("aria-pressed", "true"); maakKaart(); setTimeout(() => kaart && kaart.invalidateSize(), 60); if (laatsteSnap) { zetMarker(); if (navAan) updateNavBanner(laatsteSnap.s); } };
-// Laatste halte van een rit (leeg of beladen) → over naar de volgende rit.
 function naarVolgendeVanLijst() {
   if (_legeModus) { const v = _legeVolg; _legeModus = false; _legeBezig = false; if (v != null) gaNaarRit(v, true); else toonOverzicht(); return; }
   if (OMLOOP.pendel || RITI + 1 < OMLOOP.ritten.length) { naVolgendeRit(RITI, volgendeRitIdx()); return; }
@@ -3222,17 +2734,11 @@ function naarVolgendeVanLijst() {
 $("tl").addEventListener("click", e => {
   const li = e.target.closest("li[data-i]"); if (!li) return;
   const i = +li.dataset.i;
-  // Tik op een halte → live aansluitingen daar (De Lijn, TEC, MIVB, NMBS), met de knoppen voor je positie
-  // of de volgende rit. Eigen netten hebben geen live data: daar blijft de tik doen wat hij altijd deed.
   if (aanslKan()) { toonAansl(i); return; }
   if (RIT && i === RIT.halten.length - 1) { naarVolgendeVanLijst(); return; }
   kiesVertrekHalte(i);
 });
 
-/* ===== Aansluitingen bij een halte =====
-   Live vertrekken van De Lijn, TEC, MIVB en NMBS rond de halte (één oproep naar /api/aansluitingen).
-   We tonen alles vanaf je verwachte aankomst daar (geplande tijd + huidige vertraging) tot een uur later,
-   met per vertrek hoeveel minuten je na aankomst hebt. */
 const NETNAAM = { delijn: "De Lijn", tec: "TEC", mivb: "MIVB", nmbs: "NMBS" };
 let _aanslI = null, _aanslTimer = null, _aanslVolg = 0, _aanslLijst = [], _aanslDetail = false;
 const aanslKan = () => !!(RIT && OMLOOP && !OMLOOP.eigen && Array.isArray(RIT.halten));
@@ -3241,15 +2747,14 @@ function aanslAankomst(h) {
   if (!h || h.min == null || OMLOOP.vrij) return nuS;
   const d = new Date(); d.setHours(0, 0, 0, 0);
   let t = d.getTime() / 1000 + (h.min + Math.max(0, _devMin || 0)) * 60;
-  if (t < nuS - 43200) t += 86400;         // nachtrit: de halte ligt na middernacht
-  return Math.floor(Math.max(t, nuS));     // al voorbij: vanaf nu
+  if (t < nuS - 43200) t += 86400;
+  return Math.floor(Math.max(t, nuS));
 }
 function toonAansl(i) {
   const h = RIT && RIT.halten[i]; if (!h) return;
   _aanslI = i; _aanslDetail = false;
   $("aanslTitel").textContent = "Aansluitingen · " + h.naam;
   const laatste = i === RIT.halten.length - 1;
-  // Eén rij knoppen: Terug (enkel in het rit-detail), de acties voor deze halte en Sluiten.
   $("aanslKnoppen").innerHTML = `<button class="knop grijs" data-a="terug" hidden>Terug</button>` +
     (laatste ? `<button class="knop" data-a="volg">Volgende rit</button>` : "") +
     `<button class="knop${laatste ? " grijs" : ""}" data-a="pos">Positie hier</button>` +
@@ -3261,14 +2766,13 @@ function toonAansl(i) {
   clearInterval(_aanslTimer);
   _aanslTimer = setInterval(() => { if ($("aanslov").classList.contains("aan")) laadAansl(); else clearInterval(_aanslTimer); }, 30000);
 }
-// TEC: gepland bord voor de haltes in de buurt (uit /tec/l/…), met de live vertragingen erop gelegd.
 let _tecHL = null, _tecAct = null, _tecActDag = "";
 const _tecLijn = new Map();
 async function tecGroot(url) {
   const t = await fetch(url, { cache: "default" }).then(r => r.ok ? r.text() : null).catch(() => null);
   if (t == null) return null;
   let m; try { m = JSON.parse(t); } catch { return null; }
-  if (m && typeof m.split === "number" && !m.id) {   // in stukken: de tekstfragmenten exact aaneenplakken
+  if (m && typeof m.split === "number" && !m.id) {
     const b = url.slice(0, -5);
     const st = await Promise.all(Array.from({ length: m.split }, (_, i) => fetch(`${b}.s${i}.json`, { cache: "default" }).then(r => r.ok ? r.text() : "").catch(() => "")));
     try { return JSON.parse(st.join("")); } catch { return null; }
@@ -3282,7 +2786,6 @@ async function tecGepland(namen, vanS, totS) {
   if (!_tecHL) return [];
   if (!_tecAct || _tecActDag !== dag) {
     const a = await fetch("/tec/active.json", { cache: "no-cache" }).then(r => r.json()).catch(() => ({}));
-    // Is het bestand van gisteren (nog niet ververst), neem dan de diensten die vandaag als eerstvolgende dag hebben.
     _tecAct = new Set(a.date === dag ? (a.services || []) : Object.keys(a.next || {}).filter(k => a.next[k] === dag)); _tecActDag = dag;
   }
   const naamSet = new Set(namen), mid = d0.getTime() / 1000;
@@ -3293,7 +2796,7 @@ async function tecGepland(namen, vanS, totS) {
     if (!lj) continue;
     for (const dr of (lj.directions || [])) for (const v of (dr.variants || [])) {
       const ns = (v.stops || []).length; let si = -1;
-      for (let i = 0; i < ns - 1; i++) if (naamSet.has(v.stops[i][0])) { si = i; break; }   // eindhalte telt niet (geen vertrek)
+      for (let i = 0; i < ns - 1; i++) if (naamSet.has(v.stops[i][0])) { si = i; break; }
       if (si < 0) continue;
       const stopT = _toMin(v.stops[si][3]), eerste = (v.stops || []).find(x => x[3]), base = eerste ? _toMin(eerste[3]) : null;
       if (stopT == null || base == null) continue;
@@ -3317,16 +2820,12 @@ function tecSamen(gepland, live) {
     for (const l of vrij) if (!l.op && String(l.lijn) === String(g.lijn)) { const dd = Math.abs(l.gepl - g.tijd); if (dd < bd) { bd = dd; best = l; } }
     if (best) { best.op = true; g.vertraging = best.vertraging; g.tijd = best.tijd; }
   }
-  return gepland.length ? gepland : live;   // geen dienstregeling gevonden: dan toch de losse live doorkomsten
+  return gepland.length ? gepland : live;
 }
-// In het rit-detail enkel Terug en Sluiten; in de lijst de acties voor deze halte en Sluiten. Zo past alles op één rij.
 function terugKnop(aan) { $("aanslKnoppen").querySelectorAll("button[data-a]").forEach(k => { const a = k.dataset.a; if (a !== "sluit") k.hidden = a === "terug" ? !aan : aan; }); }
 function terugNaarLijst() { _aanslDetail = false; terugKnop(false); $("aanslInhoud").innerHTML = `<p class="hint">Laden…</p>`; laadAansl(); }
 function sluitAansl() { $("aanslov").classList.remove("aan"); clearInterval(_aanslTimer); _aanslDetail = false; }
 
-/* --- Rit-detail: alle haltes met uurregeling van één doorkomst ---
-   Trein: live van iRail. Bus/tram/metro: uit de dienstregeling (/gtfs, /tec, /mivb), de rit gezocht op het
-   geplande uur aan deze halte, met de huidige vertraging doorgetrokken vanaf hier. */
 const meterKort = (a, b, c, d) => Math.hypot((c - a) * 111320, (d - b) * 111320 * Math.cos(a * Math.PI / 180));
 const _lbCache = {};
 async function lijnBestanden(net) {
@@ -3336,7 +2835,6 @@ async function lijnBestanden(net) {
 }
 const _lfCache = {};
 function netLijnFile(net, n) { if (net === "delijn") return lijnFile(n); const k = net + "/" + n; if (!_lfCache[k]) _lfCache[k] = tecGroot(`/${net}/l/${n}.json`); return _lfCache[k]; }
-// Uur (minuten) aan elke halte van variant v voor de rit die om dm (min) vertrekt aan de eerste halte.
 function variantTijden(v, dep) {
   const dm = _toMin(dep[0]); if (dm == null) return null;
   const prof = v.profs && dep[2] != null ? v.profs[dep[2]] : null;
@@ -3436,7 +2934,7 @@ async function laadAansl() {
   _aanslLijst = lijst;
   let html = lijst.map((x, k) => {
     const marge = Math.round((x.tijd - aank) / 60), [bg, fg] = kl(x);
-    const gepl = x.tijd - (x.vertraging != null && Math.abs(x.vertraging) >= 60 ? x.vertraging : 0);   // borden tonen het geplande uur + vertraging
+    const gepl = x.tijd - (x.vertraging != null && Math.abs(x.vertraging) >= 60 ? x.vertraging : 0);
     const vt = x.vertraging != null && Math.abs(x.vertraging) >= 60 ? ` <span class="vt">${x.vertraging > 0 ? "+" : ""}${Math.round(x.vertraging / 60)}</span>` : "";
     const sub = [NETNAAM[x.net] || x.net, x.perron ? (x.net === "nmbs" ? "spoor " : "perron ") + x.perron : "", x.net !== "delijn" && x.halte ? x.halte : "", x.afst ? x.afst + " m" : ""].filter(Boolean).join(" · ");
     const cls = x.geschrapt ? " weg" : marge < 2 ? " krap" : "";
@@ -3450,7 +2948,7 @@ async function laadAansl() {
   const weg = Object.keys(d.fouten || {}).map(k => NETNAAM[k] || k);
   if (weg.length) html += `<p class="hint">Niet bereikbaar: ${esc(weg.join(", "))}.</p>`;
   if (lijst.length) html += `<p class="hint">Tik op een vertrek voor alle haltes van die rit.</p>`;
-  if (_aanslDetail) return;   // intussen een rit geopend: de lijst niet eroverheen tekenen
+  if (_aanslDetail) return;
   $("aanslInhoud").innerHTML = html;
 }
 $("aanslov").addEventListener("click", e => { if (e.target === $("aanslov")) sluitAansl(); });
@@ -3462,7 +2960,6 @@ $("aanslKnoppen").addEventListener("click", e => {
   if (a === "volg") naarVolgendeVanLijst(); else if (a === "pos") kiesVertrekHalte(i);
 });
 $("btnMenu").onclick = () => menuOpen("rit");
-// --- Probleem/suggestie melden ---
 function meldScreenshot(file) {
   return new Promise((res) => {
     if (!file) { res(null); return; }
@@ -3501,25 +2998,19 @@ $("menuMelden").onclick = () => { menuSluit(); $("meldStatus").textContent = "";
 $("meldSluit").onclick = () => $("meldov").classList.remove("aan");
 $("meldVerzend").onclick = meldVerstuur;
 $("btnOml").onclick = toonOmleiding;
-$("rwSluit").onclick = () => { _rwDicht = true; _rwVerberg(); };   // routewaarschuwing wegklikken (blijft weg voor deze rit)
+$("rwSluit").onclick = () => { _rwDicht = true; _rwVerberg(); };
 $("omlSluit").onclick = () => $("omlov").classList.remove("aan");
 $("scoreSluit").onclick = () => { clearTimeout(window._scoreT); $("scoreov").classList.remove("aan"); };
 $("omlov").addEventListener("click", e => { if (e.target === $("omlov")) $("omlov").classList.remove("aan"); });
 $("pauzeStart").onclick = () => startRijden();
 $("pauzeMenu").onclick = () => menuOpen("rit");
 
-/* ===== flitspalen ===== */
-// Vaste flitspalen, roodlichtcamera's en trajectcontroles uit OpenStreetMap (© OSM-bijdragers, ODbL),
-// dagelijks bijgewerkt in /gtfs/flitspalen.json. Mobiele controles staan er niet in.
-// Op de kaart tonen we enkel wat binnen ~6 km ligt (licht voor de telefoon). Een melding verschijnt
-// als je er binnen 400 m naartoe rijdt (afstand neemt af en hij ligt ongeveer voor je), en verdwijnt
-// zodra je voorbij bent. In een trajectcontrole blijft de melding staan tot aan het einde.
 let FLITS = null, _flitsBezig = false, _flitsLaag = null, _flitsMid = null;
 let _flitsKeuze = "aan";
 try { _flitsKeuze = localStorage.getItem("lk-boord-flits") || "aan"; } catch {}
-const _flitsVorig = new Map(); // id -> vorige afstand
-let _flitsTC = null;            // actieve trajectcontrole {tc, t0, afg (m), last}
-let _tcEinde = null;            // na het einde nog even de gemiddelde snelheid tonen {gem, max, tot}
+const _flitsVorig = new Map();
+let _flitsTC = null;
+let _tcEinde = null;
 const FLITS_SVG = `<svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>`;
 async function laadFlits() {
   if (FLITS || _flitsBezig) return; _flitsBezig = true;
@@ -3527,7 +3018,6 @@ async function laadFlits() {
     const d = await haal("/gtfs/flitspalen.json");
     FLITS = { p: (d.p || []).map((x, i) => ({ id: "p" + i, lat: x[0], lon: x[1], max: x[2] || 0, rood: x[3] === "r", richt: x[4] ?? null })),
               tc: (d.tc || []).map((x, i) => ({ id: "t" + i, van: x[0], tot: x[1], max: x[2] || 0, naam: x[3] || "Trajectcontrole" })),
-              // Trajectcontrolezones uit de AWV-lijst: de wegstukken (met dat wegnummer) waarop de controle ligt.
               tz: (d.tz || []).map((x, i) => { const st = x[3] || []; const a = st.flat();
                 return { id: "z" + i, weg: x[0] || "", gem: x[1] || "", max: x[2] || 0, st,
                   bb: [Math.min(...a.map(q => q[0])), Math.min(...a.map(q => q[1])), Math.max(...a.map(q => q[0])), Math.max(...a.map(q => q[1]))] }; }).filter(z => z.st.length) };
@@ -3554,7 +3044,7 @@ function tekenFlits(pos) {
   for (const z of FLITS.tz) if (pos[0] > z.bb[0] - 0.06 && pos[0] < z.bb[2] + 0.06 && pos[1] > z.bb[1] - 0.09 && pos[1] < z.bb[3] + 0.09)
     _flitsLaag.addLayer(L.polyline(z.st, { color: "#1d4ed8", weight: 7, opacity: .3, interactive: false }));
   _flitsLaag.addTo(kaart);
-  const a = _flitsKnip; _flitsKnip = null; markeerFlits(a); // na het hertekenen opnieuw laten knipperen
+  const a = _flitsKnip; _flitsKnip = null; markeerFlits(a);
 }
 let _flitsMk = {}, _flitsKnip = null;
 function markeerFlits(k) {
@@ -3565,7 +3055,6 @@ function markeerFlits(k) {
 }
 function hoekVerschil(a, b) { const d = Math.abs(((a - b) % 360 + 360) % 360); return d > 180 ? 360 - d : d; }
 let _flitsSleutel = null, _flitsTe = false;
-// Piep: één AudioContext, ontgrendeld bij de eerste aanraking (telefoons laten pas geluid toe na een tik).
 let _piepKeuze = "aan", _piepAC = null;
 try { _piepKeuze = localStorage.getItem("lk-boord-piep") || "aan"; } catch {}
 function piepAC() {
@@ -3574,7 +3063,6 @@ function piepAC() {
   return _piepAC;
 }
 ["pointerdown", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, piepAC, { passive: true }));
-// tonen = [[frequentie, duur in s], ...] met telkens een korte pauze ertussen.
 function piep(tonen, test) {
   if (_piepKeuze === "uit" && !test) return;
   const ac = piepAC(); if (!ac) return;
@@ -3583,7 +3071,6 @@ function piep(tonen, test) {
     for (const [f, d] of tonen) {
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(ac.destination);
-      // Zachte aanzet en uitsterven (geen klik), sinus i.p.v. blokgolf: dof in plaats van schel.
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.03);
       g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       o.start(t); o.stop(t + d + 0.02); t += d + 0.09;
@@ -3593,17 +3080,15 @@ function piep(tonen, test) {
 const PIEP_NIEUW = [[660, 0.22], [660, 0.22]], PIEP_TE = [[880, 0.18], [880, 0.18], [880, 0.18]];
 function flitsAandacht(sleutel, max, tc) {
   const rand = $("flitsrand"), m = $("meldFlits");
-  if (sleutel && sleutel !== _flitsSleutel) { // nieuwe waarschuwing: rand + melding laten pulseren, kort trillen en piepen
+  if (sleutel && sleutel !== _flitsSleutel) {
     for (const el of [rand, m]) { el.classList.remove("nieuw"); void el.offsetWidth; el.classList.add("nieuw"); }
     try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch {}
-    // "Einde trajectcontrole" en "nu" (zelfde sleutel als "over x m") geven geen extra piep.
     if (!/^Einde/.test(sleutel)) piep(PIEP_NIEUW);
   }
   _flitsSleutel = sleutel;
-  // Te snel? Live snelheid vanaf 1 km/u boven de limiet, of in een trajectcontrole het gemiddelde erboven.
   const te = !!sleutel && !!max && ((_snelheid != null && Math.round(_snelheid) > max) || (!!tc && tc.gem != null && tc.gem > max));
   rand.classList.toggle("te", te);
-  if (te && !_flitsTe) piep(PIEP_TE); // te snel: hogere, drievoudige piep (één keer per overschrijding)
+  if (te && !_flitsTe) piep(PIEP_TE);
   _flitsTe = te;
   if (!sleutel) rand.classList.remove("nieuw");
 }
@@ -3627,7 +3112,6 @@ function flitsCheck() {
   tekenFlits(pos);
   if (_flitsKeuze !== "aan") { markeerFlits(null); toonFlitsMelding(null); return; }
   const voor = (pt) => _bewHoek == null || hoekVerschil(koers(pos, pt), _bewHoek) < 50;
-  // 1) Lopende trajectcontrole: tot vlak bij het einde (of duidelijk ervan weg).
   if (_flitsTC) {
     const t = _flitsTC.tc, dEind = meter(pos, t.tot), lengte = meter(t.van, t.tot);
     const stap = meter(_flitsTC.last, pos); if (stap > 3) { _flitsTC.afg += stap; _flitsTC.last = pos; }
@@ -3641,7 +3125,6 @@ function flitsCheck() {
     if (Date.now() < _tcEinde.tot) { toonFlitsMelding("Einde trajectcontrole", _tcEinde.max ? "Max. " + _tcEinde.max + " km/u" : "", _tcEinde.max, { deel: 1, gem: _tcEinde.gem, max: _tcEinde.max }); return; }
     _tcEinde = null;
   }
-  // 2) Dichtstbijzijnde flitspaal of begin van een trajectcontrole voor je, binnen 400 m en naderend.
   let best = null;
   const kijk = (id, pt, soort, obj) => {
     const d = meter(pos, pt); const v = _flitsVorig.get(id); _flitsVorig.set(id, d);
@@ -3650,18 +3133,12 @@ function flitsCheck() {
     const nadert = v == null ? true : d < v + 2;
     if (nadert && (d < 30 || voor(pt)) && (!best || d < best.d)) best = { d, soort, obj };
   };
-  // Kent OSM de kijkrichting en wijkt de as daarvan duidelijk af van je rijrichting, dan hangt de paal aan
-  // een andere weg (bv. een snelweg waar je onderdoor rijdt): geen melding. Vooruit of achteruit kijken
-  // maakt niet uit, enkel de as van de weg telt.
   const andereWeg = c => c.richt != null && _bewHoek != null && (x => Math.min(x, 180 - x) > 35)(hoekVerschil(c.richt, _bewHoek));
   for (const c of FLITS.p) if (Math.abs(c.lat - pos[0]) < 0.01 && Math.abs(c.lon - pos[1]) < 0.015 && !andereWeg(c)) kijk(c.id, [c.lat, c.lon], "p", c);
-  // Trajectcontrole enkel in de rijrichting ervan (de tegenrichting heeft meestal een eigen controle die
-  // net aan dit einde begint).
   for (const t of FLITS.tc) if (Math.abs(t.van[0] - pos[0]) < 0.01 && Math.abs(t.van[1] - pos[1]) < 0.015
     && (_bewHoek == null || hoekVerschil(koers(t.van, t.tot), _bewHoek) < 70)) kijk(t.id, t.van, "tc", t);
   if (_flitsTC) { markeerFlits(_flitsTC.tc.id + "e"); toonTC(_flitsTC.tc, null, meter(pos, _flitsTC.tc.tot), 0); return; }
   if (!best) {
-    // 3) Binnen een trajectcontrolezone (AWV): je rijdt op het wegstuk, in de richting van de weg.
     const z = inTCZone(pos);
     if (z) { markeerFlits(null); const mx = z.max || maxLimietVoor() || 0;
       toonFlitsMelding("Trajectcontrole", [z.weg, z.gem].filter(Boolean).join(" · ") + (mx ? " · max. " + mx + " km/u" : ""), mx); return; }
@@ -3672,8 +3149,6 @@ function flitsCheck() {
   if (best.soort === "tc") toonFlitsMelding("Trajectcontrole " + afst, o.max ? "Max. " + o.max + " km/u" : "", o.max);
   else toonFlitsMelding((o.rood ? "Roodlicht-/flitscamera " : "Flitspaal ") + afst, o.max ? "Max. " + o.max + " km/u" : "", o.max);
 }
-// Ligt je positie op een wegstuk van een trajectcontrolezone (binnen 30 m) en rijd je evenwijdig met de weg?
-// Zo telt een brug of kruispunt over die weg niet mee.
 function inTCZone(pos) {
   for (const z of FLITS.tz || []) {
     if (pos[0] < z.bb[0] - 0.001 || pos[0] > z.bb[2] + 0.001 || pos[1] < z.bb[1] - 0.0015 || pos[1] > z.bb[3] + 0.0015) continue;
@@ -3694,7 +3169,6 @@ function _tzAfstand(p, a, b) {
   const t = l ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l)) : 0;
   return Math.hypot(ax + t * dx, ay + t * dy);
 }
-// Balk = afgelegd deel (afgelegd / (afgelegd + rest in vogelvlucht)); gemiddelde = afgelegd / tijd sinds het begin.
 function toonTC(t, gem, rest, afg) {
   toonFlitsMelding("Trajectcontrole", t.max ? "Max. " + t.max + " km/u" : "", t.max, { deel: afg / (afg + rest), gem, max: t.max, rest });
 }
@@ -3715,19 +3189,15 @@ $("flitsKeuze").onchange = () => {
   flitsCheck();
 };
 
-/* ===== donkere modus ===== */
 let donker = false;
 try { donker = localStorage.getItem("lk-boord-thema") === "donker"; } catch {}
 function pasThemaToe() {
   $("rij").classList.toggle("donker", donker);
-  document.body.classList.toggle("donker", donker); // ook de opstart-/pauze-/menuschermen
-  document.documentElement.classList.toggle("donker", donker); // ook achter de statusbalk (iOS)
+  document.body.classList.toggle("donker", donker);
+  document.documentElement.classList.toggle("donker", donker);
   zetStatusKleur();
   $("menuThema").querySelector("span").textContent = donker ? "Lichte modus" : "Donkere modus";
   kleurRoute();
-  // Helderheid per modus, van −50 (donkerder) tot +50 (lichter); 0 = standaard.
-  // Kaart: helderheid van de kaarttegels. Donkerder: ook een zwarte laag over het hele scherm (tot 50 %).
-  // Lichter in donkere modus: ook een lichte grijze waas, zodat zwart minder diep is.
   const v = _helder[donker ? "donker" : "licht"];
   document.documentElement.style.setProperty("--kaartlicht", (donker ? 1.2 + v * 0.012 : 1 + v * 0.006).toFixed(2));
   const laag = $("dimlaag");
@@ -3753,25 +3223,19 @@ $("menuThema").onclick = () => {
   donker = !donker;
   try { localStorage.setItem("lk-boord-thema", donker ? "donker" : "licht"); } catch {}
   pasThemaToe();
-  menuSluit(); // sluit het menu zodat je het resultaat meteen ziet
+  menuSluit();
 };
 pasThemaToe();
 
-/* ===== opstartscherm (logo + disclaimer/privacy) ===== */
 function toonIntro() { $("intro").classList.add("aan"); }
 $("introOk").onclick = () => { $("intro").classList.remove("aan"); document.documentElement.classList.remove("linkstart"); try { sessionStorage.setItem("bp-intro", "1"); } catch {} };
 $("introHer").onclick = e => { e.preventDefault(); toonIntro(); };
 $("menuInfo").onclick = () => { menuSluit(); toonIntro(); };
 
-/* ===== PWA: installeerbaar + offline (service worker) ===== */
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
 }
 
-/* ===== "Zet op je startscherm"-knop =====
-   Android/Chrome: we vangen het install-event op en tonen een echte installatieknop.
-   iOS/Safari laat geen 1-tik-installatie toe (beperking van Apple), dus daar (en als fallback)
-   toont de knop de exacte stappen. De knop verdwijnt zodra de app al geïnstalleerd is. */
 let _instalEvent = null;
 function alGeinstalleerd() { try { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch { return false; } }
 function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
@@ -3779,7 +3243,7 @@ if (!alGeinstalleerd()) $("instalKnop").style.display = "";
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); _instalEvent = e; if (!alGeinstalleerd()) $("instalKnop").style.display = ""; });
 window.addEventListener("appinstalled", () => { $("instalKnop").style.display = "none"; });
 $("instalKnop").onclick = async () => {
-  if (_instalEvent) { // Android: echte systeemprompt
+  if (_instalEvent) {
     _instalEvent.prompt();
     const keuze = await _instalEvent.userChoice.catch(() => ({}));
     _instalEvent = null;
@@ -3803,10 +3267,6 @@ $("instalKnop").onclick = async () => {
 $("instalSluit").onclick = () => $("instalhulp").classList.remove("aan");
 $("instalhulp").addEventListener("click", e => { if (e.target === $("instalhulp")) $("instalhulp").classList.remove("aan"); });
 
-/* ===== vrije rit: een route rijden zonder dienstregeling ===== */
-// Een route = { naam, haltes: [[naam, lat, lon, reistijdMinNaarVolgende]], pts: [[lat, lon], …] }.
-// We bouwen er een omloop met één rit van (zoals een eigen net), met fictieve uren vanaf nu zodat de
-// bestaande rijlogica werkt, maar tonen geen uren, geen afwijking en geen ritscore (OMLOOP.vrij).
 function vrijUitGpx(tekst, bestandsnaam) {
   const doc = new DOMParser().parseFromString(tekst, "application/xml");
   if (doc.getElementsByTagName("parsererror").length) throw new Error("Dit GPX-bestand kon niet gelezen worden.");
@@ -3815,7 +3275,6 @@ function vrijUitGpx(tekst, bestandsnaam) {
   if (pts.length < 2) throw new Error("Geen route (track) gevonden in dit bestand.");
   const nm = doc.querySelector("trk > name") || doc.querySelector("metadata > name");
   const naam = (nm && nm.textContent.trim()) || String(bestandsnaam || "Route").replace(/\.gpx$/i, "");
-  // Haltes = waypoints, gesorteerd volgens hun plaats langs de route. Geen waypoints: begin en einde.
   const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + meter(pts[i - 1], pts[i]));
   const plaats = (ll) => { let b = 0, bd = Infinity; pts.forEach((p, k) => { const d = meter(p, ll); if (d < bd) { bd = d; b = k; } }); return b; };
   let haltes = [...doc.getElementsByTagName("wpt")].map(w => {
@@ -3823,13 +3282,11 @@ function vrijUitGpx(tekst, bestandsnaam) {
     const n = w.getElementsByTagName("name")[0];
     return { naam: (n && n.textContent.trim()) || "Halte", ll, k: plaats(ll) };
   }).filter(h => isFinite(h.ll[0]) && isFinite(h.ll[1])).sort((a, b) => a.k - b.k);
-  // Ligt de eerste (laatste) halte niet bij het begin (einde) van de route, dan komt er een halte "Start" ("Einde") bij.
   if (!haltes.length || meter(haltes[0].ll, pts[0]) > 60) haltes.unshift({ naam: "Start", ll: pts[0], k: 0 });
   else haltes[0].k = 0;
   const L = pts.length - 1;
   if (haltes.length < 2 || meter(haltes[haltes.length - 1].ll, pts[L]) > 60) haltes.push({ naam: "Einde", ll: pts[L], k: L });
   else haltes[haltes.length - 1].k = L;
-  // Reistijd tussen haltes enkel als rekenhulp (25 km/u); ze wordt nergens getoond.
   const hs = haltes.map((h, i) => {
     const vol = haltes[i + 1];
     const min = vol ? Math.max(1, Math.round((cum[vol.k] - cum[h.k]) / 1000 / 25 * 60)) : 0;
@@ -3838,12 +3295,10 @@ function vrijUitGpx(tekst, bestandsnaam) {
   const geenHaltes = !doc.getElementsByTagName("wpt").length;
   return { naam, haltes: hs, pts, km: cum[cum.length - 1] / 1000, geenHaltes };
 }
-// Pendel: dezelfde route omgekeerd als terugrit (als er geen aparte terugrit is).
 function vrijOmgekeerd(r) {
   const h = r.haltes.slice().reverse().map((x, i, a) => [x[0], x[1], x[2], i + 1 < a.length ? (a[i + 1][3] || 0) : 0]);
   return { naam: r.naam, haltes: h, pts: r.pts.slice().reverse(), km: r.km, geenHaltes: r.geenHaltes };
 }
-// Pendel: twee ritten (heen en terug) die eindeloos afwisselen, tot de chauffeur stopt (zie volgendeRitIdx).
 async function startVrijeRit(route) {
   const n = Math.ceil(nu());
   const wd = new Date().getDay() || 7;
@@ -3863,15 +3318,12 @@ async function startVrijeRit(route) {
     geenHaltes: !!route.geenHaltes, routes, busnr: "", busType: "", ritten, info: String(route.info || "").trim(), routeId: route.id || "",
   };
   try { localStorage.setItem("vrijeRoute", JSON.stringify(route)); } catch {}
-  // Zoals bij een omloop: het opstartscherm (info & disclaimer) één keer per sessie.
   let eerste = true; try { eerste = sessionStorage.getItem("bp-intro") !== "1"; } catch {}
   if (eerste) toonIntro();
   toonInfoEenmalig();
   startLiveBericht();
-  // Pendel: zoals bij een omloop eerst kiezen met welke rit (heen of terug) je begint.
   if (route.pendel) { toonOverzicht(); return; }
   await gaNaarRit(0, false);
-  // Zonder haltes heeft de haltelijst geen zin: meteen de kaart.
   if (OMLOOP && OMLOOP.geenHaltes && RIT) $("btnKaart").click();
 }
 function vrijToonLaatste() {
@@ -3890,8 +3342,6 @@ $("vrijGpx").onchange = async (e) => {
   catch (er) { $("vrijFout").textContent = er.message || "Kon deze route niet openen."; }
 };
 vrijToonLaatste();
-// Vaste routes die op de site bewaard zijn (routetekenaar → "Opslaan op de site"). Bestaat /api/route
-// niet (zoals in Lijnkijker) of heb je geen toegang, dan blijft de lijst gewoon leeg.
 async function vrijLaadLijst() {
   const box = $("vrijLijst"); if (!box || window._vrijEnkelLink) return;
   let routes = [];
@@ -3899,18 +3349,16 @@ async function vrijLaadLijst() {
     const r = await fetch("/api/route", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actie: "lijst" }) });
     if (r.ok) routes = (await r.json()).routes || [];
   } catch {}
-  if (window._vrijEnkelLink) return; // intussen in link-modus gezet (niet ingelogd)
+  if (window._vrijEnkelLink) return;
   box.innerHTML = routes.length
     ? `<p class="hint" style="margin:0 0 6px">Klaargezette routes:</p>` + routes.map(x =>
         `<button class="knop" data-route="${esc(x.id)}" style="width:100%;margin-bottom:8px;text-align:left">${x.pendel ? IC.wissel : IC.start} ${esc(x.naam)}${x.km ? ` <small style="opacity:.7">· ${String(x.km).replace(".", ",")} km</small>` : ""}</button>`).join("")
     : "";
 }
-// Opgeslagen route (uit /api/route) → route-object; een pendel krijgt een terugrit (eigen GPX of omgekeerd).
 function vrijUitOpgeslagen(o) {
   const route = vrijUitGpx(o.gpx); route.naam = o.naam; route.info = o.info || "";
   if (o.pendel) {
     route.pendel = true; if (o.gpxTerug) { route.terug = vrijUitGpx(o.gpxTerug); route.terug.naam = o.naam; }
-    // Zelf toegevoegde begin/einde-haltes bij een pendel duidelijker noemen: beginpunt en keerpunt.
     const hernoem = (r, eerst, laatst) => { if (!r) return; const h = r.haltes;
       if (h[0][0] === "Start") h[0][0] = eerst; if (h[h.length - 1][0] === "Einde") h[h.length - 1][0] = laatst; };
     hernoem(route, "Beginpunt", "Keerpunt"); hernoem(route.terug, "Keerpunt", "Beginpunt");
@@ -3931,25 +3379,20 @@ $("vrijLijst").addEventListener("click", async (e) => {
   catch (er) { $("vrijFout").textContent = er.message || "Kon deze route niet laden."; }
   finally { b.disabled = false; }
 });
-// Rechtstreekse link naar een opgeslagen route: /boord/?route=<id> opent ze meteen.
-// Vanuit zo'n link kan de chauffeur niet terug naar het hoofdscherm: "Loop afsluiten" en "Andere omloop" verdwijnen.
 try {
   const rid = new URLSearchParams(location.search).get("route");
   if (rid) { $("menuTerug").style.display = "none"; $("ovzTerug").style.display = "none"; }
   if (rid) setTimeout(() => vrijStartOpgeslagen(rid).catch(er => { document.documentElement.classList.remove("linkstart"); $("vrijFout").textContent = er.message; $("vrijKaart").hidden = false; $("vrijKaart").scrollIntoView(); }), 0);
 } catch {}
 vrijLaadLijst();
-// Vanuit de routetekenaar (zelfde site): ?vrij=1 rijdt meteen de route die daar klaargezet werd.
 try {
   if (new URLSearchParams(location.search).get("vrij") === "1") {
-    // De routetekenaar zet zijn GPX klaar onder "vrijeGpx"; we nemen hem één keer over.
     const g = localStorage.getItem("vrijeGpx"); localStorage.removeItem("vrijeGpx");
     const r = g ? vrijUitGpx(g) : JSON.parse(localStorage.getItem("vrijeRoute") || "null");
     if (r && r.haltes && r.pts) setTimeout(() => startVrijeRit(r), 0);
   }
 } catch {}
 
-/* ===== start: eigen modus (Eigennet-site) — kies net, dag en omloop uit de eigen netten ===== */
 let EIGEN_NETTEN = [];
 const _eigProj = {};
 function eigVulDagen() {
@@ -3984,7 +3427,7 @@ async function eigenInit() {
   $("eigKaart").appendChild($("zoekfout"));
   $("voettekst").textContent = "Eigennet · zelf geplande netten";
   $("brontekst").textContent = "Dienstregeling: zelf geplande netten (net-bouwer).";
-  $("onaftekst").textContent = "Onafhankelijk project — niet verbonden aan, noch goedgekeurd door een vervoermaatschappij.";
+  $("onaftekst").textContent = "Onafhankelijk project - niet verbonden aan, noch goedgekeurd door een vervoermaatschappij.";
   $("gateTekst").textContent = "Log eerst in om je omloop te openen.";
   $("privtekst").textContent = "Je locatie wordt gebruikt om je positie op de route te tonen. Vul je bij een omloop een busnummer in, dan wordt je positie tijdens die rit gedeeld op de live kaart en de halteborden van het net. Bij een route zonder dienstregeling wordt niets doorgestuurd.";
   $("gateLink").href = "/login?terug=/boord/";
@@ -3998,14 +3441,11 @@ async function eigenInit() {
   };
   try {
     const me = await fetch("/api/me", { cache: "no-store" }).then(r => r.json()).catch(() => ({}));
-    // Niet ingelogd: de omlopen van de netten blijven afgeschermd, maar routes zonder dienstregeling
-    // (lijst, GPX, rechtstreekse links) kan een chauffeur gewoon rijden zonder account.
     if (me && me.nodig && !me.ingelogd) {
       $("eigKaart").hidden = true;
       const m = document.createElement("div"); m.className = "kaartje";
       m.innerHTML = `<h2>Omloop kiezen</h2><p class="hint" style="margin:0">Voor de omlopen van de netten moet je <a href="/login?terug=/boord/" style="color:inherit">inloggen</a>. Een route zonder dienstregeling open je zonder account via de link die je kreeg.</p>`;
       $("eigKaart").after(m);
-      // Zonder login enkel routes via een rechtstreekse link: geen lijst, geen eigen GPX.
       if (!new URLSearchParams(location.search).get("route")) $("vrijKaart").hidden = true;
       else {
         window._vrijEnkelLink = true;
@@ -4030,35 +3470,25 @@ async function eigenInit() {
   const dag = (p.get("dag") || "").trim();
   if (dag && [...$("eigdag").options].some(o => o.value === dag)) $("eigdag").value = dag;
   await eigVulOmlopen();
-  // Diepe link: ?eigen=<net>&omloop=<omloop>&dag=YYYYMMDD opent die omloop meteen.
   const eigenId = (p.get("eigen") || "").trim(), o = (p.get("omloop") || "").trim();
   if (eigenId && o) await startEigenOmloop(eigenId, o, dag);
 }
 
-/* ===== start ===== */
 (async function init() {
   if (EIGEN_MODUS) { await eigenInit(); return; }
   try {
     const me = await fetch("/api/me", { cache: "no-store" }).then(r => r.json()).catch(() => ({}));
     if (me && me.nodig && !me.ingelogd) { $("gate").classList.add("aan"); }
   } catch {}
-  // Eigen (zelf gepland) net: dit heeft de De Lijn-dienstregeling niet nodig, dus meteen afhandelen
-  // vóór basis()/refreshData (die kunnen traag of offline zijn).
   try {
     const eigenId = (new URLSearchParams(location.search).get("eigen") || "").trim();
     if (eigenId) { const p = new URLSearchParams(location.search); await startEigenOmloop(eigenId, (p.get("omloop") || "").trim(), (p.get("dag") || "").trim()); return; }
   } catch {}
   try {
     await basis();
-    // Weten of we de nieuwste dienstregeling hebben: haal de serverversie op en vergelijk met wat we
-    // volledig binnen hebben. Is de server nieuwer (of hebben we nog nooit bevestigd gedownload), dan
-    // halen we stil vers op zodat de eerste rit zeker juist staat.
     SERVER_FEED = await serverFeed();
     if (!LOADED_FEED || (SERVER_FEED && SERVER_FEED !== LOADED_FEED)) await refreshData(true);
     vulDagen(); toonVersie();
-    // Diepe link vanuit de publieke site: /vlaanderen/boord/?omloop=214-6300&afk=XXX&dag=YYYYMMDD opent
-    // die omloop met één druk. We zetten (indien aanwezig) de juiste dag, vullen het omloopveld en
-    // zoeken meteen; met ?afk= wordt bij meerdere stelplaatsen meteen de juiste gestart.
     try {
       const p = new URLSearchParams(location.search);
       const o = (p.get("omloop") || "").trim();

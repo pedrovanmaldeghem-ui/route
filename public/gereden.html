@@ -146,7 +146,6 @@ async function api(body) {
 }
 function melding(t, soort) { const m = $("melding"); m.textContent = t; m.className = soort || "muted"; }
 
-/* ---- Kaart ---- */
 const kaart = L.map("kaart", { doubleClickZoom: false }).setView([51.05, 3.72], 10);
 const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers';
 const lagen = {
@@ -161,10 +160,9 @@ lagen[laagNaam].addTo(kaart);
 L.control.layers(lagen, null, { position: "topright" }).addTo(kaart);
 kaart.on("baselayerchange", (e) => lsSet("rt-laag", e.name));
 
-/* ---- Gegevens ---- */
-let ROUTES = [];               // index van de server
-const PUNTEN = {};             // id → [[lat, lon], …]
-const LIJN = {};               // id → L.polyline
+let ROUTES = [];
+const PUNTEN = {};
+const LIJN = {};
 let dikte = Math.max(2, Math.min(10, +lsGet("ger-dikte", "4") || 4));
 $("dikte").value = dikte;
 
@@ -200,7 +198,6 @@ function zoomAlles() {
   if (b.isValid()) kaart.fitBounds(b, { padding: [24, 24] });
 }
 
-/* ---- Lijst ---- */
 function tekenLijst() {
   const q = $("zoek").value.trim().toLowerCase();
   const zicht = ROUTES.filter((r) => !q || r.naam.toLowerCase().includes(q) || (r.datum || "").includes(q))
@@ -220,8 +217,6 @@ function tekenLijst() {
 }
 const rVan = (el) => ROUTES.find((r) => r.id === el.closest(".r").dataset.id);
 
-// Wijzigingen (aan/uit, kleur) sturen we gebundeld en met een kleine vertraging: zo kost snel
-// klikken of aan de kleurkiezer slepen maar één schrijfbeurt op de server.
 const _wacht = new Map(); let _wachtT = 0;
 function bewaarLater(id, veld) {
   const w = _wacht.get(id) || { id }; Object.assign(w, veld); _wacht.set(id, w);
@@ -288,10 +283,7 @@ $("allesAan").onclick = () => allemaal(true);
 $("allesUit").onclick = () => allemaal(false);
 $("dikte").oninput = () => { dikte = +$("dikte").value; lsSet("ger-dikte", dikte); ROUTES.forEach((r) => LIJN[r.id] && LIJN[r.id].setStyle({ weight: dikte })); };
 
-/* ---- GPX importeren ---- */
 const volgendeKleur = () => PALET[ROUTES.length % PALET.length];
-// Punten uitdunnen (Douglas-Peucker, ~4 m): een GPS-spoor met elke seconde een punt wordt zo
-// veel kleiner, zonder dat je verschil ziet op de kaart.
 function dunUit(pts, tol = 4) {
   if (pts.length < 3) return pts;
   const r = Math.PI / 180, lat0 = pts[0][0] * r, kx = 6371000 * Math.cos(lat0) * r, ky = 6371000 * r;
@@ -354,8 +346,6 @@ const kaartEl = $("kaart");
 kaartEl.addEventListener("dragover", (e) => { e.preventDefault(); });
 kaartEl.addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer.files.length) importeer(e.dataTransfer.files); });
 
-/* ---- Lijn importeren uit Lijnkijker ---- */
-// De lijnbestanden (traject + kleur) komen rechtstreeks van Lijnkijker; die site laat deze pagina ze lezen.
 const LK_STANDAARD = "https://lijnkijker.lijnkijkernet.workers.dev";
 const LK_MAP = { delijn: "gtfs", tec: "tec", mivb: "mivb" };
 $("lijnBron").value = lsGet("ger-lkbron", LK_STANDAARD);
@@ -367,7 +357,7 @@ async function lkJson(pad) {
   const r = await fetch(url, { cache: "no-cache" });
   if (!r.ok) throw new Error("Lijnkijker gaf HTTP " + r.status);
   const t = await r.text(); const m = JSON.parse(t);
-  if (m && typeof m.split === "number" && !m.id) {   // groot bestand in stukken: de tekst exact aaneenplakken
+  if (m && typeof m.split === "number" && !m.id) {
     const b = url.slice(0, -5);
     const st = await Promise.all(Array.from({ length: m.split }, (_, i) => fetch(`${b}.s${i}.json`).then((x) => x.text())));
     return JSON.parse(st.join(""));
@@ -383,7 +373,6 @@ function lijnKleuren(l) {
   const bg = hexOk(l.color) ? "#" + l.color.toLowerCase() : "#555555";
   const fg = hexOk(l.textColor || l.tekst) ? "#" + (l.textColor || l.tekst).toLowerCase() : (() => {
     const v = parseInt(bg.slice(1), 16), y = ((v >> 16) * 299 + ((v >> 8) & 255) * 587 + (v & 255) * 114) / 1000; return y > 150 ? "#000000" : "#ffffff"; })();
-  // Een witte lijn zie je niet op de kaart: neem dan de tekstkleur van het lijnnummer.
   const lijnKleur = /^#f[0-9a-f]f[0-9a-f]f[0-9a-f]$/i.test(bg) ? fg : bg;
   return { bg, fg, lijnKleur };
 }
@@ -421,10 +410,9 @@ async function kiesLijn(n) {
     const gezien = new Set();
     (l.directions || []).forEach((d, di) => (d.variants || []).forEach((v, vi) => {
       const p = v.pts || []; if (p.length < 2) return;
-      const sig = `${di}|${v.head}|${v.stops.length}|${p.length}|${p[0]}|${p[p.length - 1]}`;   // zelfde traject, andere uren
+      const sig = `${di}|${v.head}|${v.stops.length}|${p.length}|${p[0]}|${p[p.length - 1]}`;
       if (!gezien.has(sig)) { gezien.add(sig); vars.push({ di, vi, v }); }
     }));
-    // Per richting standaard de variant met de meeste haltes aanvinken.
     const best = {}; for (const x of vars) if (!best[x.di] || x.v.stops.length > best[x.di].v.stops.length) best[x.di] = x;
     lkGekozen = { l, k, vars, net };
     $("lijnRes").innerHTML = `<div class="opt" style="cursor:default"><span class="badge" style="background:${k.bg};color:${k.fg}">${esc(l.short)}</span><b>${esc(l.long)}</b></div>` +
@@ -461,8 +449,7 @@ $("lijnKlaar").onclick = async () => {
   $("lijnKlaar").disabled = false;
 };
 
-/* ---- Tekenen op de kaart ---- */
-let teken = null; // { klikken: [latlng], stukken: [[pts]], lijn, markers }
+let teken = null;
 const BROUTER = "https://brouter.de/brouter";
 async function stukTussen(a, b) {
   if (!$("langsWeg").checked) return [[a.lat, a.lng], [b.lat, b.lng]];
@@ -516,10 +503,6 @@ $("tekenKlaar").onclick = async () => {
   } catch (e) { melding(e.message, "fout"); } finally { $("tekenKlaar").disabled = false; }
 };
 
-/* ---- Exporteren als PDF ---- */
-// De kaart zoals ze nu op het scherm staat (zelfde uitsnede en zoom) wordt op een canvas nagetekend:
-// eerst de kaarttegels, daarna de zichtbare routes als lijnen. Daarnaast komt een legende met de
-// kleur, het lijnnummer, de naam, de afstand en de datum van elke zichtbare route.
 const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 let _jspdf = null;
 function laadJsPdf() {
@@ -538,8 +521,6 @@ function laadTegel(url) {
     img.onload = () => ok(img); img.onerror = () => ok(null); img.src = url;
   });
 }
-// Tekent de tegels van één kaartlaag. Geeft het aantal tegels terug dat niet geladen kon worden
-// (bv. een server die geen CORS toelaat, waardoor de tegel niet op een canvas mag).
 async function tekenTegels(ctx, laag, S) {
   const z = Math.round(kaart.getZoom()), T = 256, pb = kaart.getPixelBounds(), n = 2 ** z;
   const job = [];
@@ -564,7 +545,6 @@ async function kaartAlsBeeld(routes) {
   let laag = lagen[laagNaam] || lagen.Standaard, noot = "";
   let r = await tekenTegels(ctx, laag, S);
   if (r.mis && laag !== lagen.Standaard) {
-    // Deze kaartstijl mag niet in een afbeelding: neem dan de standaardkaart als achtergrond.
     ctx.fillRect(0, 0, cv.width, cv.height);
     laag = lagen.Standaard; noot = `Kaartstijl "${laagNaam}" kon niet mee in de PDF; standaardkaart gebruikt.`;
     r = await tekenTegels(ctx, laag, S);
@@ -580,7 +560,6 @@ async function kaartAlsBeeld(routes) {
   ctx.globalAlpha = 1;
   return { url: cv.toDataURL("image/jpeg", .9), w: size.x, h: size.y, bron: zonderTags(laag.options.attribution), noot };
 }
-// De standaardletters van een PDF kennen enkel West-Europese tekens: de rest vervangen of weglaten.
 const pdfTekst = (t) => String(t ?? "").replace(/[→⇒➜]/g, "->").replace(/[←⇐]/g, "<-").replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, "...")
   .normalize("NFC").replace(/[^\x20-\x7e\xa0-\xff]/g, "").trim();
 function kortAf(doc, t, max) {
@@ -600,19 +579,16 @@ async function exporteerPdf() {
     const vandaag = new Date().toLocaleDateString("nl-BE", { day: "numeric", month: "long", year: "numeric" });
     const km = Math.round(routes.reduce((s, r) => s + r.km, 0));
     doc.setProperties({ title: "Gereden routes", creator: "Eigennet" });
-    // Kop
     doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.setTextColor(26, 29, 33);
     doc.text("Gereden routes", M, M + 5);
     doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(107, 114, 128);
     doc.text(`${routes.length} route${routes.length > 1 ? "s" : ""} · ${km} km · ${vandaag}`, M, M + 10.5);
-    // Kaart, links, in de verhouding van het scherm
     const top = M + 15, maxW = PW - 2 * M - LEG - GAP, maxH = PH - top - M - 5;
     const f = Math.min(maxW / beeld.w, maxH / beeld.h), mw = beeld.w * f, mh = beeld.h * f;
     doc.addImage(beeld.url, "JPEG", M, top, mw, mh);
     doc.setDrawColor(200, 204, 210); doc.setLineWidth(.2); doc.rect(M, top, mw, mh);
     doc.setFontSize(7); doc.setTextColor(107, 114, 128);
     doc.text(kortAf(doc, pdfTekst("Kaart: " + beeld.bron + (beeld.noot ? " · " + beeld.noot : "")), mw), M, top + mh + 4);
-    // Legende, rechts (en zo nodig verder op volgende pagina's, in drie kolommen)
     const RIJ = 9.5;
     let x = PW - M - LEG, y = top, kolB = LEG, onder = PH - M;
     doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(26, 29, 33);
@@ -627,7 +603,6 @@ async function exporteerPdf() {
         const volgendeX = x + kolB + GAP;
         if (doc.getNumberOfPages() > 1 && volgendeX + kolB <= PW - M + .1) { x = volgendeX; y = M + 11; } else nieuwePagina();
       }
-      // kleurstaal als stukje lijn
       doc.setDrawColor(r.kleur); doc.setLineWidth(Math.max(.8, dikte * .3)); doc.setLineCap("round");
       doc.line(x + .8, y + 2.2, x + 7, y + 2.2);
       let tx = x + 10;

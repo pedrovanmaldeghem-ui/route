@@ -1,4 +1,3 @@
-// Alle /api/*-routes van Eigennet. Elke handler krijgt (req, env, c) mee, met c = { st, authSt }.
 import { d1ZetEigenpos, d1LeesEigenpos } from "./lib/d1.js";
 import {
   authAan, huidigeUser, getUser, zetUser, alleUsers, emailKey,
@@ -12,9 +11,6 @@ export const json = (data, status = 200, extra = {}) =>
 
 const netId = (v) => String(v || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 40);
 
-// --- Rechten ------------------------------------------------------------------
-// kijken = alle netten, omlopen en de boordcomputer; bouwer = netten aanmaken/bewerken/verwijderen.
-// Het beheerderswachtwoord geeft altijd alles. Zolang AUTH_SECRET niet is ingesteld, staat alles open.
 const RECHT_SLEUTELS = ["kijken", "bouwer"];
 const schoonRechten = (r) => { const o = {}; for (const k of RECHT_SLEUTELS) o[k] = !!(r && r[k]); return o; };
 async function heeftRecht(req, env, c, sleutel, beheer) {
@@ -22,11 +18,10 @@ async function heeftRecht(req, env, c, sleutel, beheer) {
   const u = await huidigeUser(c.authSt, env, req);
   if (!u) return false;
   const r = u.rechten || {};
-  return !!(r[sleutel] || (sleutel === "kijken" && r.bouwer)); // een bouwer mag ook kijken
+  return !!(r[sleutel] || (sleutel === "kijken" && r.bouwer));
 }
 const ingelogd = async (req, env, c) => !authAan(env) || !!(await huidigeUser(c.authSt, env, req));
 
-// --- Auth ---------------------------------------------------------------------
 const RL_MAX = 8, RL_VENSTER = 15 * 60 * 1000, RL_BLOK = 15 * 60 * 1000;
 async function authLogin(req, env, c) {
   if (req.method !== "POST") return json({ fout: "methode" }, 405);
@@ -84,7 +79,7 @@ async function authLogout(req, env, c) {
       const u = await getUser(c.authSt, tok.email);
       if (u && Array.isArray(u.sessies)) { u.sessies = u.sessies.filter((s) => s.sid !== tok.sid); await zetUser(c.authSt, u); }
     }
-  } catch { /* uitloggen mag nooit falen */ }
+  } catch { }
   return json({ ok: true }, 200, { "set-cookie": cookieWis() });
 }
 async function authMe(req, env, c) {
@@ -106,10 +101,6 @@ async function authAdmin(req, env, c) {
       .sort((a, z) => rang(a.status) - rang(z.status) || (z.aangemaakt || 0) - (a.aangemaakt || 0));
     return json({ users, rechten: RECHT_SLEUTELS });
   }
-  // Eenmalige verhuis: alle netten overnemen van een andere site (de oude Lijnkijker). De server haalt ze
-  // daar op via /api/net (lijst + laad) en bewaart ze hier ongewijzigd. Bestaande netten met hetzelfde id
-  // worden enkel overschreven als 'overschrijf' aan staat.
-  // Netten uit back-upbestanden (de .raw.json-export van Lijnkijker: { net: {...} } of rechtstreeks het net).
   if (actie === "importeer-json") {
     const lijst = Array.isArray(b.nets) ? b.nets.slice(0, 50) : [];
     const uit = [];
@@ -119,7 +110,7 @@ async function authAdmin(req, env, c) {
       if (!id || !Array.isArray(n.lijnen)) { uit.push({ id: id || "?", naam: (n && n.naam) || "", status: "geen geldig net" }); continue; }
       if (!b.overschrijf && (await c.st.get(`net/${id}`))) { uit.push({ id, naam: n.naam, status: "bestond al" }); continue; }
       if (JSON.stringify(n).length > 20 * 1024 * 1024) { uit.push({ id, naam: n.naam, status: "te groot" }); continue; }
-      await c.st.setJSON(`net/${id}`, n); // ongewijzigd bewaren, net als bij de overname van de oude site
+      await c.st.setJSON(`net/${id}`, n);
       uit.push({ id, naam: n.naam, status: "overgenomen" });
     }
     return json({ ok: true, nets: uit });
@@ -146,7 +137,7 @@ async function authAdmin(req, env, c) {
         if (!b.overschrijf && (await c.st.get(`net/${id}`))) { uit.push({ id, naam: n.naam, status: "bestond al" }); continue; }
         const { net } = await vraag({ actie: "laad", id });
         if (!net) { uit.push({ id, naam: n.naam, status: "niet gevonden" }); continue; }
-        await c.st.setJSON(`net/${id}`, net); // ongewijzigd overnemen (incl. projectie en datums)
+        await c.st.setJSON(`net/${id}`, net);
         uit.push({ id, naam: net.naam || n.naam, status: "overgenomen" });
       }
       return json({ ok: true, nets: uit });
@@ -167,8 +158,6 @@ async function authAdmin(req, env, c) {
   return json({ fout: "onbekende actie" }, 400);
 }
 
-// --- Netten -------------------------------------------------------------------
-// Elk net is één JSON-blob in KV onder "net/<id>" (zelfde formaat als in Lijnkijker).
 function samenvatting(net) {
   return {
     id: net.id, naam: net.naam, stelplaatsen: net.stelplaatsen.length, lijnen: net.lijnen.length,
@@ -190,7 +179,6 @@ async function apiNet(req, env, c) {
   if (req.method !== "POST") return json({ fout: "methode" }, 405);
   const b = await req.json().catch(() => ({}));
   const actie = b.actie || "lijst";
-  // Haltebord: openbaar leesbaar (zonder login) als het net 'publiekHaltebord' aan heeft staan.
   if (actie === "publiek-halte") {
     const v = await c.st.getJSONveilig(`net/${netId(b.id)}`, null);
     if (!v) return json({ fout: "Net niet gevonden." }, 404);
@@ -198,7 +186,6 @@ async function apiNet(req, env, c) {
     if (!net.publiekHaltebord && !(await heeftRecht(req, env, c, "kijken", b.beheer))) return json({ fout: "Dit haltebord is niet openbaar gezet." }, 403);
     return json({ net: { naam: net.naam, projectie: net.projectie, publiek: !!net.publiekHaltebord } }, 200, { "cache-control": "max-age=60" });
   }
-  // Alleen lezen: de omlopenlijst, de boordcomputer en de read-only weergave.
   if (actie === "publiek-lijst" || actie === "publiek-laad") {
     if (!(await heeftRecht(req, env, c, "kijken", b.beheer))) return json({ fout: "Geen toegang tot de eigen netten. Log in of vraag de beheerder om toegang." }, 403);
     if (actie === "publiek-lijst") return json({ nets: await alleNetten(c) });
@@ -206,7 +193,6 @@ async function apiNet(req, env, c) {
     if (!v) return json({ fout: "Net niet gevonden." }, 404);
     return json({ net: v });
   }
-  // Bewerken (net-bouwer): enkel met het recht 'bouwer' of het beheerderswachtwoord.
   if (!(await heeftRecht(req, env, c, "bouwer", b.beheer))) return json({ fout: "Log in met een account dat netten mag bewerken, of geef het beheerderswachtwoord." }, 401);
   if (actie === "lijst") return json({ nets: await alleNetten(c) });
   if (actie === "laad") {
@@ -230,19 +216,11 @@ async function apiNet(req, env, c) {
   return json({ fout: "onbekende actie" }, 400);
 }
 
-// --- Vaste routes (rijden zonder dienstregeling) -------------------------------
-// Een route is een GPX (uit de routetekenaar of BRouter-web) met een naam, bv. "Omleiding Gent Zuid -
-// Gent Sint-Pieters". De boordcomputer toont de lijst en rijdt een gekozen route zonder uren.
-// Eén route laden via haar (lange, willekeurige) id kan zonder login: dat is de link voor de chauffeur.
-// De lijst vraagt een login (recht Kijken); opslaan en verwijderen het recht Bouwer.
-// KV: "routemeta/<id>" = { id, naam, km, haltes, gewijzigd, info? (infobanner), pendel?, kmTerug? } (klein, voor de lijst), "route/<id>" = de GPX.
 const MAX_GPX = 3 * 1024 * 1024;
 async function apiRoute(req, env, c) {
   if (req.method !== "POST") return json({ fout: "methode" }, 405);
   const b = await req.json().catch(() => ({}));
   const actie = b.actie || "lijst";
-  // Live bericht lezen: de boordcomputer vraagt dit om de 30 s op (zonder login, zoals laad). Per
-  // Worker-instantie 15 s onthouden, zodat veel bussen samen weinig KV-leesacties kosten.
   if (actie === "bericht-lees") {
     const id = netId(b.id), nu = Date.now();
     let m = _berichtCache.get(id);
@@ -250,7 +228,6 @@ async function apiRoute(req, env, c) {
     return json({ bericht: m.b && m.b.tekst ? m.b : null });
   }
   if (actie === "lijst" || actie === "laad" || actie === "haltes") {
-    // Een route laden kan zonder login (de rechtstreekse link voor de chauffeur); de lijst niet.
     if (actie !== "laad" && !(await heeftRecht(req, env, c, "kijken", b.beheer))) return json({ fout: "Log in om de routes te zien." }, 403);
     if (actie === "laad") {
       const id = netId(b.id);
@@ -261,8 +238,6 @@ async function apiRoute(req, env, c) {
     }
     const { blobs } = await c.st.list({ prefix: "routemeta/" });
     if (actie === "haltes") {
-      // Alle haltes (waypoints) uit de opgeslagen routes, zodat de tekenaar er een nieuwe route mee kan
-      // beginnen. Dubbels (zelfde naam, binnen ~20 m) maar één keer.
       const uit = [], gezien = new Set();
       const ids = blobs.map(({ key }) => key.slice("routemeta/".length));
       const gpxen = await Promise.all(ids.flatMap((id) => [c.st.get(`route/${id}`), c.st.get(`routeterug/${id}`)]));
@@ -292,11 +267,9 @@ async function apiRoute(req, env, c) {
     if (!naam) return json({ fout: "Geef de route een naam." }, 400);
     if (!/<trkpt|<rtept/.test(gpx)) return json({ fout: "Dit is geen route (geen trackpunten)." }, 400);
     if (gpx.length > MAX_GPX) return json({ fout: "Deze route is te groot." }, 400);
-    // Pendel: heenrit (gpx) + terugrit (gpxTerug) die heen-terug-heen… gereden worden.
     let pendel = !!b.pendel, gpxTerug = pendel ? String(b.gpxTerug || "") : "";
     if (pendel && !/<trkpt|<rtept/.test(gpxTerug)) return json({ fout: "Geef voor een pendel ook de terugrit (GPX)." }, 400);
     if (gpxTerug.length > MAX_GPX) return json({ fout: "De terugrit is te groot." }, 400);
-    // Zelfde naam = dezelfde route overschrijven, tenzij er een id meekomt.
     let id = netId(b.id);
     if (!id) {
       const { blobs } = await c.st.list({ prefix: "routemeta/" });
@@ -305,9 +278,7 @@ async function apiRoute(req, env, c) {
         if (m && String(m.naam).toLowerCase() === naam.toLowerCase()) { id = m.id; break; }
       }
     }
-    if (!id) id = "rt_" + crypto.randomUUID().replace(/-/g, "").slice(0, 20); // niet te raden
-    // Opslaan zonder soort (bv. vanuit de routetekenaar, die enkel de heenrit kent) over een bestaande
-    // pendel: pendel blijven, met de bestaande terugrit. Anders wordt een pendel stilletjes een enkele route.
+    if (!id) id = "rt_" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
     const oudMeta = await c.st.getJSONveilig(`routemeta/${id}`, null);
     let kmTerugOud = 0;
     if (b.pendel === undefined && oudMeta && oudMeta.pendel) {
@@ -315,7 +286,6 @@ async function apiRoute(req, env, c) {
       if (oudTerug) { pendel = true; gpxTerug = String(oudTerug); kmTerugOud = oudMeta.kmTerug || 0; }
     }
     const meta = { id, naam, km: Math.round((Number(b.km) || 0) * 100) / 100, haltes: Math.max(0, parseInt(b.haltes, 10) || 0), gewijzigd: Date.now() };
-    // Geen info meegestuurd (bv. opnieuw opslaan vanuit de tekenaar): de bestaande infobanner behouden.
     let info = String(b.info || "").trim().slice(0, 500);
     if (b.info === undefined) info = (oudMeta && oudMeta.info) || "";
     if (info) meta.info = info;
@@ -326,7 +296,6 @@ async function apiRoute(req, env, c) {
     await c.st.setJSON(`routemeta/${id}`, meta);
     return json({ ok: true, route: meta });
   }
-  // Live bericht naar alle boordcomputers op deze route (leeg = wissen).
   if (actie === "bericht") {
     const id = netId(b.id);
     if (!(await c.st.getJSONveilig(`routemeta/${id}`, null))) return json({ fout: "Route niet gevonden." }, 404);
@@ -337,7 +306,6 @@ async function apiRoute(req, env, c) {
     _berichtCache.delete(id);
     return json({ ok: true, bericht: ber });
   }
-  // Enkel de infobanner (tekst voor de chauffeur) van een bestaande route aanpassen.
   if (actie === "info") {
     const id = netId(b.id);
     const meta = await c.st.getJSONveilig(`routemeta/${id}`, null);
@@ -356,9 +324,6 @@ async function apiRoute(req, env, c) {
   return json({ fout: "onbekende actie" }, 400);
 }
 
-// --- Live busposities ---------------------------------------------------------
-// "post" (chauffeur, ingelogd) bewaart de laatste positie in D1; "lees" geeft de verse posities —
-// openbaar als het net 'publiekHaltebord' aan heeft staan, anders enkel met het recht 'kijken'.
 async function apiEigenpos(req, env, c) {
   if (req.method !== "POST") return json({ fout: "methode" }, 405);
   const b = await req.json().catch(() => ({}));
@@ -384,8 +349,6 @@ async function apiEigenpos(req, env, c) {
       return json({ ok: true });
     } catch { return json({ ok: false, fout: "Opslaan van positie mislukt." }); }
   }
-  // Kijkers (live kaart, haltebord) vragen dit elke 15 s op. Om KV en D1 te sparen bij veel kijkers
-  // onthoudt elke Worker-instantie het net 60 s en de posities 5 s.
   const nu = Date.now();
   let n = _posNet.get(id);
   if (!n || nu - n.t > 60000) {
@@ -407,13 +370,9 @@ async function apiEigenpos(req, env, c) {
 }
 const _posNet = new Map(), _posLees = new Map(), _berichtCache = new Map();
 
-// De boordcomputer meldt welke omloop gestart wordt; hier hoeft dat niet bijgehouden te worden.
 const apiStil = async () => json({ ok: true });
 
 
-// --- Gereden routes -------------------------------------------------------------
-// Elke gebruiker bewaart zijn eigen gereden routes: één indexblob met naam/kleur/aan-uit per route
-// (één leesactie voor de lijst) en per route een aparte blob met de punten.
 const GER_MAX = 500, GER_PUNTEN = 30000;
 const KLEUR_OK = (k) => /^#[0-9a-f]{6}$/i.test(String(k || "")) ? String(k).toLowerCase() : "#2563eb";
 async function gerUid(req, env, c) {
@@ -458,7 +417,6 @@ async function apiGereden(req, env, c) {
       km: gerKm(pts), datum: /^\d{4}-\d{2}-\d{2}/.test(String(b.datum || "")) ? String(b.datum).slice(0, 10) : "",
       bron: ["kaart", "lijn"].includes(b.bron) ? b.bron : "gpx", toegevoegd: Date.now(),
     };
-    // Lijn uit Lijnkijker: lijnnummer met de kleurcode van het lijnnummer (achtergrond + tekst).
     if (b.bron === "lijn" && b.lijn && typeof b.lijn === "object") {
       r.lijn = { nr: String(b.lijn.nr || "").trim().slice(0, 8), bg: KLEUR_OK(b.lijn.bg), fg: /^#[0-9a-f]{6}$/i.test(String(b.lijn.fg || "")) ? String(b.lijn.fg).toLowerCase() : "#ffffff", net: String(b.lijn.net || "").slice(0, 10) };
     }
@@ -468,7 +426,6 @@ async function apiGereden(req, env, c) {
     return json({ route: r });
   }
   if (actie === "wijzig") {
-    // Eén of meer routes tegelijk: { wijzigingen: [{ id, naam?, kleur?, aan? }] } (bv. alles aan/uit = één schrijfbeurt).
     const lijst = Array.isArray(b.wijzigingen) ? b.wijzigingen : [b];
     for (const w of lijst) {
       const r = index.find((x) => x.id === netId(w.id)); if (!r) continue;
