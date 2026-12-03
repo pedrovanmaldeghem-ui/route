@@ -1,0 +1,36 @@
+  html, body { margin: 0; height: 100%; }
+  #rt-app { position: relative; display: flex; flex-direction: column; height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; color: #1f2933; }
+  #rt-toolbar { position: sticky; top: 0; z-index: 1500; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; background: #f5f7fa; border-bottom: 1px solid #d9dee5; }
+  #rt-toolbar input[type=text] { padding: 6px 8px; border: 1px solid #c3cad3; border-radius: 6px; min-width: 180px; font: inherit; }
+  #rt-app button { padding: 6px 10px; border: 1px solid #c3cad3; border-radius: 6px; background: #fff; cursor: pointer; font: inherit; }
+  #rt-app button:hover { background: #eef1f5; }
+  #rt-app button.rt-active { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  #rt-app button.rt-primary { background: #15803d; border-color: #15803d; color: #fff; }
+  #rt-app button.rt-primary:hover { background: #166534; }
+  .rt-group { display: inline-flex; gap: 0; }
+  .rt-group button:first-child { border-radius: 6px 0 0 6px; }
+  .rt-group button:last-child { border-radius: 0 6px 6px 0; border-left: none; }
+  #rt-info { margin-left: auto; color: #52606d; }
+  #rt-map { flex: 1; min-height: 300px; }
+  #rt-help { padding: 6px 10px; font-size: 12px; color: #52606d; background: #f5f7fa; border-top: 1px solid #d9dee5; }
+  .rt-pt { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #1d4ed8; box-sizing: border-box; }
+  .rt-pt.rt-first { border-color: #15803d; }
+  .rt-stop { width: 18px; height: 18px; border-radius: 4px; background: #f59e0b; border: 2px solid #fff; box-shadow: 0 0 0 1px #92400e; box-sizing: border-box; }
+  .rt-stoplabel { background: #fffbeb; border: 1px solid #f59e0b; border-radius: 4px; padding: 1px 4px; font-size: 11px; white-space: nowrap; }
+  .rt-popup label { display: block; margin: 4px 0; }
+  .rt-popup input[type=text] { width: 150px; padding: 3px 5px; }
+  .rt-popup .rt-row { display: flex; gap: 6px; margin-top: 6px; }
+  #rt-app a.rt-terug { color: #1d4ed8; text-decoration: none; font-weight: 600; }
+  #rt-bw { display: none; position: absolute; z-index: 1000; top: 100px; right: 12px; width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 130px); overflow: auto; background: #fff; border: 1px solid #c3cad3; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 12px 14px; }
+  #rt-bw.aan, #rt-op.aan { display: block; }
+  #rt-op { display: none; position: absolute; z-index: 1000; top: 100px; right: 12px; width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 130px); overflow: auto; background: #fff; border: 1px solid #c3cad3; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 12px 14px; }
+  #rt-op h3 { margin: 0 0 6px; font-size: 15px; }
+  .rt-oprij { display: flex; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid #eef1f5; }
+  .rt-oprij .rt-opnaam { flex: 1; min-width: 0; }
+  .rt-oprij small { color: #52606d; }
+  #rt-opmelding { color: #b91c1c; margin: 6px 0; }
+  #rt-bw h3 { margin: 0 0 6px; font-size: 15px; }
+  #rt-bw ol { padding-left: 20px; margin: 6px 0; line-height: 1.5; }
+  #rt-bw pre { background: #f5f7fa; border: 1px solid #d9dee5; border-radius: 6px; padding: 6px 8px; font-size: 12px; overflow-x: auto; }
+  #rt-bw .rt-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .rt-busleg { display: inline-block; width: 18px; height: 4px; background: #dc2626; vertical-align: middle; margin-right: 4px; }

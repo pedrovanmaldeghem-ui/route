@@ -1,0 +1,83 @@
+:root { --bg:#f6f7f9; --panel:#fff; --fg:#1a1d21; --muted:#6b7280; --line:#e5e7eb; --badge:#1f5f8b; --good:#2d7d46; --bad:#c0392b; --accent:#f2b705; --heen:#1f5f8b; --terug:#e0772e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14171a; --panel:#1d2126; --fg:#e8eaed; --muted:#9aa0a6; --line:#2a2f36; } }
+* { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; padding:16px }
+.wrap { max-width:980px; margin:0 auto }
+h1 { font-size:20px; margin:0 0 4px } h2 { font-size:16px; margin:16px 0 8px }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:14px }
+label { font-size:13px; color:var(--muted); display:block; margin:8px 0 3px }
+input, select { padding:9px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); font:inherit; max-width:100% }
+input[type=number] { width:90px } input[type=time] { width:120px }
+button { font:600 13px system-ui; padding:7px 12px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--fg); cursor:pointer; margin:2px 4px 2px 0 }
+button.go { background:var(--good); color:#fff; border-color:var(--good) } button.no { background:var(--bad); color:#fff; border-color:var(--bad) }
+button.accent { background:var(--accent); color:#1a1300; border-color:var(--accent) }
+button.aan { outline:2px solid var(--accent); outline-offset:1px }
+.muted { color:var(--muted); font-size:14px } a { color:var(--badge) }
+#kaart { height:440px; border-radius:8px; border:1px solid var(--line); margin-top:6px }
+.lengtebadge { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:4px 9px; font:600 12px system-ui; color:var(--fg); box-shadow:0 1px 4px rgba(0,0,0,.25); white-space:nowrap }
+.lengtebadge .h { color:var(--heen) } .lengtebadge .t { color:var(--terug) }
+.zoekwrap { position:relative; flex:1; min-width:180px }
+.zoeksug { position:absolute; left:0; right:0; top:100%; z-index:1000; background:var(--panel); border:1px solid var(--line); border-radius:0 0 6px 6px; max-height:220px; overflow:auto; box-shadow:0 4px 12px rgba(0,0,0,.2) }
+.zoeksug div { padding:7px 9px; cursor:pointer; font-size:14px; border-bottom:1px solid var(--line) }
+.zoeksug div:hover, .zoeksug div.sel { background:var(--bg) }
+.endpt { font-weight:800; border:0; color:#fff; border-radius:4px; padding:0 4px } .endpt.start { background:var(--good) } .endpt.eind { background:var(--bad) }
+#kaart.vol { position:fixed; inset:0; height:auto !important; width:auto; z-index:3000; border-radius:0; margin:0 }
+.volknop { width:30px; height:30px; line-height:28px; text-align:center; font-size:16px; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:5px; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,.25) }
+.haltepop input { width:160px; padding:5px 6px; border:1px solid var(--line); border-radius:5px; font:inherit; background:var(--bg); color:var(--fg) }
+.haltepop button { font:600 12px system-ui; padding:5px 9px; border-radius:5px; border:1px solid var(--line); background:var(--bg); color:var(--fg); cursor:pointer }
+.haltepop .pweg { color:var(--bad); border-color:var(--bad) }
+.ghostpt { width:11px; height:11px; border-radius:50%; background:rgba(255,255,255,.55); border:2px dashed #555; box-sizing:border-box; cursor:crosshair }
+.busicon { font-size:19px; line-height:22px; text-align:center; filter:drop-shadow(0 1px 1px rgba(0,0,0,.4)) }
+.leaflet-tooltip.simtip { background:#1f5f8b; color:#fff; border:0; font-weight:700; font-size:11px; padding:1px 5px }
+#simTijd { accent-color:var(--badge) }
+table { border-collapse:collapse; width:100%; font-size:14px; margin-top:8px } th,td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:middle } th { font-size:12px; text-transform:uppercase; color:var(--muted) }
+td input { padding:5px 6px } .n { font-variant-numeric:tabular-nums }
+.rij { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end }
+.rij > div { display:flex; flex-direction:column }
+.dagen label { display:inline-flex; align-items:center; gap:4px; margin-right:10px; color:var(--fg); font-size:14px }
+.fout { color:var(--bad); font-weight:600; min-height:1px; margin:6px 0 }
+.ok { color:var(--good); font-weight:600 }
+.omloopblok { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-top:10px }
+.omloopkop { font-weight:700; margin-bottom:4px }
+.saldo { font-size:13px; color:var(--muted) }
+.tabrij { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin-bottom:8px }
+.puntheen { background:var(--heen) } .puntterug { background:var(--terug) }
+.leaflet-tooltip.htip { background:var(--heen); color:#fff; border:0; font-weight:700 }
+.leaflet-tooltip.ttip { background:var(--terug); color:#fff; border:0; font-weight:700 }
+.vormpt { width:12px; height:12px; border-radius:50%; background:#fff; border:2px solid #333; box-sizing:border-box; cursor:move }
+.stelpt { width:16px; height:16px; background:#111; border:2px solid #fff; box-shadow:0 0 0 1px #111; box-sizing:border-box; cursor:move }
+.db-ritkop.db-dood { color:var(--muted); font-style:italic; font-weight:600 }
+.waarschuw { color:var(--bad); font-weight:700 }
+.legenda span { display:inline-flex; align-items:center; gap:5px; margin-right:14px; font-size:13px }
+.dot { width:12px; height:12px; border-radius:50%; display:inline-block }
+.db-vel { border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-top:14px; break-inside:avoid }
+.db-titel { font-weight:800; font-size:17px }
+.db-sub, .db-dagen { font-size:13px; color:var(--muted); margin-top:2px }
+.db-ritkop { font-weight:700; font-size:13px; margin:12px 0 2px; padding-top:8px; border-top:1px solid var(--line) }
+.db-ritkop input.ritnr { width:70px; padding:2px 5px; font-weight:700 }
+.db-rij, .db-pauze { display:flex; align-items:baseline; gap:6px; font-size:14px; line-height:1.55 }
+.db-pauze { font-size:13px; color:var(--muted); margin:3px 0 }
+.db-naam { white-space:nowrap }
+.db-rij.rand .db-naam { font-weight:800 }
+.db-leader { flex:1; border-bottom:1px dotted var(--muted); transform:translateY(-3px); min-width:16px }
+.db-tijd { font-variant-numeric:tabular-nums; font-weight:600 }
+.db-kop { display:flex; justify-content:space-between; align-items:baseline; gap:12px; border-bottom:2px solid currentColor; padding-bottom:4px }
+.db-kop-naam { font-weight:800; font-size:18px; text-align:center; flex:1 }
+.db-kop-datum { font-size:13px; color:var(--muted); white-space:nowrap }
+.db-kop2 { display:flex; gap:14px; align-items:stretch; margin:8px 0 10px; border-bottom:2px solid currentColor; padding-bottom:8px; flex-wrap:wrap }
+.db-loop { border:1px solid currentColor; border-radius:6px; padding:6px 14px; min-width:80px; display:flex; flex-direction:column; justify-content:center }
+.db-loop-groep, .db-loop-nr { font-weight:800; font-size:20px; line-height:1.15 }
+.db-stempel { border-collapse:collapse; font-size:12px }
+.db-stempel th { text-align:left; font-weight:700; color:var(--muted); padding:0 10px 2px 0; vertical-align:bottom; white-space:nowrap }
+.db-stempel td { padding:0 10px 0 0; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap }
+.db-kolommen { columns:300px 3; column-gap:26px }
+.db-blok { break-inside:avoid; margin:0 0 4px; padding-top:6px; border-top:1px solid var(--line) }
+.db-blok.eerste { border-top:0; padding-top:0 }
+.db-code { font-weight:700; font-size:12px; color:var(--muted); margin-bottom:2px; font-variant-numeric:tabular-nums }
+.db-blok.db-dood .db-code { font-style:italic }
+.db-code input.ritnr { width:54px; padding:1px 4px; font-weight:700; font-size:12px }
+@media print {
+  body { padding:0 } .panel, h1 + p.muted { display:none !important }
+  #dienstblad-paneel { display:block !important; border:0; padding:0; margin:0 }
+  #dienstblad-paneel h2, #dienstblad-paneel .rij, #dienstblad-paneel > p.muted, #dienstblad-paneel button, #netstat { display:none !important }
+  .db-vel { break-inside:avoid; page-break-inside:avoid }
+}

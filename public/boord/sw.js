@@ -1,8 +1,10 @@
-const CACHE = "buspilot-eigen-v2";
+const CACHE = "buspilot-eigen-v3";
 const SHELL = [
   "./",
   "manifest.json",
   "modus.js",
+  "app.js",
+  "app.css",
   "/img/bp-180.png", "/img/bp-192.png", "/img/bp-512.png",
   "/img/favicon-32.png", "/img/favicon-16.png",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
