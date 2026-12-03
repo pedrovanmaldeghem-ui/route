@@ -1,17 +1,14 @@
-// Model van een eigen net: opschonen van wat de browser meestuurt, vóór we het bewaren.
-// Overgenomen uit Lijnkijker (zelfde opslagformaat, zodat bestaande netten ongewijzigd meeverhuizen).
 export const uurGeldig = (v, def) => (/^([01]?\d|2[0-3]):[0-5]\d$/.test(String(v || "")) ? String(v) : def);
 function schoonVorm(arr) {
-  // vormpunten buigen de lijn tussen twee haltes naar de weg; het zijn geen stopplaatsen
   return Array.isArray(arr) ? arr.slice(0, 300).map((v) => ({ lat: Number(v && v.lat), lon: Number(v && v.lon) })).filter((v) => Number.isFinite(v.lat) && Number.isFinite(v.lon)) : [];
 }
 function schoonHaltes(arr) {
   return Array.isArray(arr) ? arr.slice(0, 300).map((h) => ({
     naam: String(h && h.naam || "").slice(0, 80),
     lat: Number(h && h.lat), lon: Number(h && h.lon),
-    reistijd: Math.max(0, Math.min(600, Math.round(Number(h && h.reistijd) || 0))), // min tot de VOLGENDE halte
+    reistijd: Math.max(0, Math.min(600, Math.round(Number(h && h.reistijd) || 0))),
     vorm: schoonVorm(h && h.vorm),
-    vast: !!(h && h.vast), // segment ná deze halte is handmatig vastgezet → niet auto-overschrijven
+    vast: !!(h && h.vast),
   })).filter((h) => Number.isFinite(h.lat) && Number.isFinite(h.lon)) : [];
 }
 function schoonLijn(l) {
@@ -29,8 +26,6 @@ function schoonLijn(l) {
     dagen,
   };
 }
-// De projectie (per omloop de ritten) die de browser meestuurt, afgegrensd opschonen: dit is
-// ongevraagde invoer die we bewaren én aan andere gebruikers tonen.
 function schoonProjectie(p) {
   if (!p || typeof p !== "object" || !p.omlopen || typeof p.omlopen !== "object") return null;
   const omlopen = {};
@@ -42,10 +37,9 @@ function schoonProjectie(p) {
       String(r[4] ?? "").slice(0, 6), String(r[5] ?? "").slice(0, 6),
       Array.isArray(r[6]) ? [...new Set(r[6].map((d) => Math.round(Number(d))).filter((d) => d >= 1 && d <= 7))].slice(0, 7) : [],
       Number.isFinite(+r[7]) ? +(+r[7]).toFixed(3) : 0,
-      String(r[8] ?? "").slice(0, 40), // routesleutel (lijn+richting) voor de rit-detail in de boordcomputer
+      String(r[8] ?? "").slice(0, 40),
     ]);
   }
-  // Routes: per lijn+richting de haltes (naam, lat, lon, reistijd) en de vormlijn [[lat,lon],...].
   const routes = {};
   if (p.routes && typeof p.routes === "object") {
     for (const [rk, rt] of Object.entries(p.routes).slice(0, 400)) {
@@ -66,17 +60,13 @@ function schoonProjectie(p) {
   return { omlopen, routes };
 }
 export function schoonNet(n, bestaand) {
-  // Model: een net heeft een stelplaatsnummer en een lijst lijnen; elke lijn heeft een heen- en
-  // (optioneel) terugroute. Omlopen worden over de lijnen heen gekoppeld op diensttijd, dus de
-  // omloopnummering en de ritnummering staan op net-niveau. Oude netten (één enkele route op
-  // net-niveau) worden mee ingelezen.
   let lijnen = Array.isArray(n && n.lijnen) ? n.lijnen : null;
   if (!lijnen && Array.isArray(n && n.haltes)) lijnen = [{ lijn: n.lijn, heen: n.haltes, terug: [], venster: n.venster, frequentie: n.frequentie, keertijd: n.keertijd, richtingen: n.richtingen, dagen: n.dagen }];
   lijnen = (lijnen || []).slice(0, 50).map(schoonLijn);
   return {
     id: (bestaand && bestaand.id) || String(n && n.id || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || ("net_" + Date.now().toString(36)),
     naam: String(n && n.naam || "").slice(0, 80) || "Naamloos net",
-    publiekHaltebord: !!(n && n.publiekHaltebord), // haltebord-QR openbaar leesbaar (zonder login)
+    publiekHaltebord: !!(n && n.publiekHaltebord),
     stelplaatsen: Array.isArray(n && n.stelplaatsen) ? n.stelplaatsen.slice(0, 50).map((s) => ({ nr: String(s && s.nr || "").slice(0, 20), naam: String(s && s.naam || "").slice(0, 60), afk: String(s && s.afk || "").slice(0, 20), lat: Number(s && s.lat), lon: Number(s && s.lon) })).filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lon)) : [],
     omloopStart: Math.max(1, Math.min(999999, Math.round(Number(n && n.omloopStart) || 1))),
     ritStart: Math.max(0, Math.min(999999, Math.round(Number(n && n.ritStart) || 1))),

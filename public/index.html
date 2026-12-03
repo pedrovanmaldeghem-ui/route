@@ -131,7 +131,6 @@ async function toon() {
   $("lijst").innerHTML = html;
 }
 
-// Tik op een rit: de doorkomsturen per halte (uit de route die de net-bouwer meestuurt).
 $("lijst").addEventListener("click", (e) => {
   const tr = e.target.closest("tr.ritrij"); if (!tr) return;
   const vol = tr.nextElementSibling;
@@ -148,7 +147,6 @@ $("lijst").addEventListener("click", (e) => {
   const kd = r.querySelector(".ritkaart"); if (kd) tekenRitKaart(kd, rt);
 });
 
-// Kaartje met de route van één rit (lijn + haltes). Leaflet wordt pas geladen bij de eerste rit.
 let _leaflet = null;
 function laadLeaflet() {
   if (_leaflet) return _leaflet;

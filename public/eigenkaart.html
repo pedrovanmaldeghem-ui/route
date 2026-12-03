@@ -9,7 +9,6 @@
 :root { --bg:#f6f7f9; --panel:#fff; --fg:#1a1d21; --muted:#6b7280; --line:#e5e7eb; --badge:#1f5f8b; --geel:#ffd200; }
 @media (prefers-color-scheme: dark) { :root { --bg:#14171a; --panel:#1d2126; --fg:#e8eaed; --muted:#9aa0a6; --line:#2a2f36; } }
 * { box-sizing:border-box } html,body { margin:0; height:100% }
-  /* iPhone (Safari 26): pagina zelf niet laten scrollen, anders schuift de kop onder de wazige statusbalk */
   html,body{height:100dvh;overflow:hidden;overscroll-behavior:none} body { background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; display:flex; flex-direction:column }
 .kop { position:sticky; top:0; z-index:1500; padding:10px 14px; background:var(--panel); border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:baseline; flex-wrap:wrap }
 .kop h1 { font-size:18px; margin:0 } .muted { color:var(--muted); font-size:13px } a { color:var(--badge) }
@@ -48,7 +47,7 @@ async function ververs() {
   catch { $("meta").textContent = "Kon de live posities niet laden."; return; }
   if (r.fout) { $("meta").textContent = r.fout; return; }
   document.title = `Live · ${r.naam || ""}`.trim();
-  $("titel").textContent = `Live bussen — ${r.naam || ""}`;
+  $("titel").textContent = `Live bussen - ${r.naam || ""}`;
   const buses = r.buses || [];
   const zien = new Set();
   const coords = [];
@@ -60,14 +59,12 @@ async function ververs() {
     if (markers[b.busnr]) { markers[b.busnr].setLatLng([b.lat, b.lon]).setPopupContent(pop); }
     else { markers[b.busnr] = L.marker([b.lat, b.lon], { icon: busIcon(b) }).bindPopup(pop).addTo(kaart); }
   }
-  // verdwenen bussen verwijderen
   for (const nr of Object.keys(markers)) if (!zien.has(nr)) { try { kaart.removeLayer(markers[nr]); } catch {} delete markers[nr]; }
   $("meta").textContent = buses.length ? `${buses.length} bus(sen) live · bijgewerkt ${new Date().toLocaleTimeString("nl-BE")}` : "Geen bussen live op dit moment.";
   $("leeg").hidden = buses.length > 0;
   $("leeg").textContent = buses.length ? "" : "Geen bus is momenteel live. Zodra een chauffeur een omloop rijdt in de boordcomputer (met busnummer), verschijnt die hier.";
   if (eersteFit && coords.length) { try { kaart.fitBounds(L.latLngBounds(coords), { padding: [40, 40], maxZoom: 15 }); } catch {} eersteFit = false; }
 }
-// De routelijnen van het net eenmalig tekenen (uit de projectie), met een stip per halte.
 async function laadRoutes() {
   if (!NETID) return;
   let r;

@@ -76,7 +76,6 @@ async function api(body) {
 const naarLogin = (e) => (e.status === 401 || e.status === 403)
   ? `${esc(e.message)} <a href="/login?terug=/extra">Inloggen</a>` : esc(e.message);
 function meld(html, ok) { $("melding").className = ok ? "ok" : "fout"; $("melding").innerHTML = html; }
-// Lengte en aantal haltes (waypoints) uit de GPX, voor de lijst.
 function gpxInfo(tekst) {
   const doc = new DOMParser().parseFromString(tekst, "application/xml");
   let tp = [...doc.getElementsByTagName("trkpt")]; if (tp.length < 2) tp = [...doc.getElementsByTagName("rtept")];
@@ -103,7 +102,6 @@ $("kiesHeen").onchange = () => {
   if (!$("naam").value.trim()) $("naam").value = o.dataset.naam || "";
 };
 $("kiesTerug").onchange = () => { if ($("kiesTerug").value) $("bestandTerug").value = ""; };
-// Opgeslagen routes als bron: "id" = (heen)rit, "id|terug" = terugrit van een pendel.
 let ROUTES = [];
 function vulKeuzes() {
   const opties = ['<option value="">—</option>'];
@@ -197,7 +195,6 @@ $("lijst").onclick = async (ev) => {
   }
   const ib = ev.target.closest("button[data-info]");
   if (ib) {
-    // Bewerken in de lijst zelf: Enter = nieuwe regel, opslaan enkel met de knop OK.
     const rij = ib.closest(".rij"), r = ROUTES.find((x) => x.id === ib.dataset.info) || {};
     if (rij.nextElementSibling && rij.nextElementSibling.classList.contains("infobewerk")) { rij.nextElementSibling.querySelector("textarea").focus(); return; }
     const box = document.createElement("div"); box.className = "infobewerk";

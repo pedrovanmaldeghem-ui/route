@@ -58,7 +58,6 @@ td input { padding:5px 6px } .n { font-variant-numeric:tabular-nums }
 .waarschuw { color:var(--bad); font-weight:700 }
 .legenda span { display:inline-flex; align-items:center; gap:5px; margin-right:14px; font-size:13px }
 .dot { width:12px; height:12px; border-radius:50%; display:inline-block }
-/* Dienstblad in HASTUS-stijl */
 .db-vel { border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-top:14px; break-inside:avoid }
 .db-titel { font-weight:800; font-size:17px }
 .db-sub, .db-dagen { font-size:13px; color:var(--muted); margin-top:2px }
@@ -70,7 +69,6 @@ td input { padding:5px 6px } .n { font-variant-numeric:tabular-nums }
 .db-rij.rand .db-naam { font-weight:800 }
 .db-leader { flex:1; border-bottom:1px dotted var(--muted); transform:translateY(-3px); min-width:16px }
 .db-tijd { font-variant-numeric:tabular-nums; font-weight:600 }
-/* HASTUS-stempelkop + kolommen */
 .db-kop { display:flex; justify-content:space-between; align-items:baseline; gap:12px; border-bottom:2px solid currentColor; padding-bottom:4px }
 .db-kop-naam { font-weight:800; font-size:18px; text-align:center; flex:1 }
 .db-kop-datum { font-size:13px; color:var(--muted); white-space:nowrap }
@@ -96,7 +94,7 @@ td input { padding:5px 6px } .n { font-variant-numeric:tabular-nums }
 </head>
 <body>
 <div class="wrap">
-<h1>Eigen net — routes & omlopen</h1>
+<h1>Eigen net - routes & omlopen</h1>
 <p class="muted">Teken zelf je lijnen (heen- en terugroute), stel uren en frequentie in, en laat automatisch een dienstblad opbouwen.</p>
 
 <div id="aanmeld" class="panel">
@@ -152,7 +150,7 @@ td input { padding:5px 6px } .n { font-variant-numeric:tabular-nums }
       Klik voegt toe: <button id="modHalte" class="aan">Halte</button><button id="modVorm">Vormpunt</button><button id="modStel">Stelplaats</button><button id="modSleep" title="Sleep op de kaart om de hele route te verplaatsen">✋ Route verslepen</button>
       <label style="display:inline;margin-left:10px" title="Elke nieuwe halte wordt meteen via de weg met de vorige verbonden"><input type="checkbox" id="opdeweg"> Klik volgt de weg</label>
     </div>
-    <p class="muted"><b>Halte</b>: klik op de kaart voegt een halte (stopplaats) toe aan de gekozen route; sleep een halte om ze te verplaatsen. <b>Vormpunt</b>: zet de modus op Vormpunt. Op elk stuk van de lijn staan <b>stippelbolletjes</b> — sleep er een om de lijn daar op de baan te trekken (er komt vanzelf een vormpunt bij). Ook op een dichte route (bv. na "Volg de weg") blijven die bolletjes staan, verspreid over de hele lijn. Je kan ook gewoon <b>naast de lijn klikken</b> om er een vormpunt bij te zetten. Een vormpunt verslepen buigt verder; erop klikken verwijdert het. Vormpunten zijn geen haltes. Klik op een halte om ze te <b>hernoemen of verwijderen</b>. <b>Verbinden</b>: sleep een halte tot vlak bij een andere halte en ze <b>klikt eraan vast</b> (handig om twee stukken aan elkaar te knopen). <b>✋ Route verslepen</b>: zet die modus aan en sleep op de kaart om de hele route in één keer te verplaatsen.</p>
+    <p class="muted"><b>Halte</b>: klik op de kaart voegt een halte (stopplaats) toe aan de gekozen route; sleep een halte om ze te verplaatsen. <b>Vormpunt</b>: zet de modus op Vormpunt. Op elk stuk van de lijn staan <b>stippelbolletjes</b> - sleep er een om de lijn daar op de baan te trekken (er komt vanzelf een vormpunt bij). Ook op een dichte route (bv. na "Volg de weg") blijven die bolletjes staan, verspreid over de hele lijn. Je kan ook gewoon <b>naast de lijn klikken</b> om er een vormpunt bij te zetten. Een vormpunt verslepen buigt verder; erop klikken verwijdert het. Vormpunten zijn geen haltes. Klik op een halte om ze te <b>hernoemen of verwijderen</b>. <b>Verbinden</b>: sleep een halte tot vlak bij een andere halte en ze <b>klikt eraan vast</b> (handig om twee stukken aan elkaar te knopen). <b>✋ Route verslepen</b>: zet die modus aan en sleep op de kaart om de hele route in één keer te verplaatsen.</p>
     <div class="tabrij" style="margin-top:4px">
       <div class="zoekwrap"><input id="zoek" placeholder="Zoek een plaats of adres…" autocomplete="off"><div id="zoeksug" class="zoeksug" hidden></div></div>
       <button id="zoekknop">Zoeken</button>
@@ -170,8 +168,8 @@ td input { padding:5px 6px } .n { font-variant-numeric:tabular-nums }
       <button id="wisroute" class="no">Deze route wissen</button>
       <button id="ongedaan">↶ Ongedaan maken</button>
     </div>
-    <div class="tabrij" style="margin-top:4px"><label style="display:inline"><input type="checkbox" id="autoweg" checked> Route automatisch op de weg leggen als ik haltes teken of wijzig <span class="muted">(aan — je hoeft dan niet zelf op "Volg de weg" te drukken; zet uit als je de ruwe getekende lijn wil houden)</span></label></div>
-    <p class="muted">Klik op de kaart voegt een halte toe; klik <b>op de lijn</b> om er een halte <b>tussen te voegen</b> (of gebruik ＋ in de tabel). Je haltes wijzigen verandert <b>de getekende route niet</b>: druk zelf op <b>"Volg de weg"</b> wanneer je de route (opnieuw) op de echte wegen wil leggen (gratis OSRM-router). De route komt <b>in het midden van de baan</b> te liggen en <b>houdt géén rekening met eenrichtingsstraten of verboden in te rijden</b> — hij gaat dus net zo door de straten als jij tekent. <b>Tip voor weinig correcties:</b> teken eerst een ruwe lijn langs de juiste straten (zet in de Vormpunt-modus een paar punten op de weg waar hij langs moet), en "Volg de weg" legt de lijn dán nauwkeurig door jóuw punten op de echte weg in plaats van zelf de snelste route te kiezen. Kan de router een stuk niet volgen, of wil je het zelf tekenen? Teken dat stuk met vormpunten en zet het <b>op slot (🔒)</b> in de tabel; "Volg de weg" laat vergrendelde stukken dan staan. "Rechte lijnen" wist de vormpunten. Vergist? "Ongedaan maken" (of Ctrl+Z) zet de laatste bewerking terug. Je net wordt automatisch bewaard.</p>
+    <div class="tabrij" style="margin-top:4px"><label style="display:inline"><input type="checkbox" id="autoweg" checked> Route automatisch op de weg leggen als ik haltes teken of wijzig <span class="muted">(aan - je hoeft dan niet zelf op "Volg de weg" te drukken; zet uit als je de ruwe getekende lijn wil houden)</span></label></div>
+    <p class="muted">Klik op de kaart voegt een halte toe; klik <b>op de lijn</b> om er een halte <b>tussen te voegen</b> (of gebruik ＋ in de tabel). Je haltes wijzigen verandert <b>de getekende route niet</b>: druk zelf op <b>"Volg de weg"</b> wanneer je de route (opnieuw) op de echte wegen wil leggen (gratis OSRM-router). De route komt <b>in het midden van de baan</b> te liggen en <b>houdt géén rekening met eenrichtingsstraten of verboden in te rijden</b> - hij gaat dus net zo door de straten als jij tekent. <b>Tip voor weinig correcties:</b> teken eerst een ruwe lijn langs de juiste straten (zet in de Vormpunt-modus een paar punten op de weg waar hij langs moet), en "Volg de weg" legt de lijn dán nauwkeurig door jóuw punten op de echte weg in plaats van zelf de snelste route te kiezen. Kan de router een stuk niet volgen, of wil je het zelf tekenen? Teken dat stuk met vormpunten en zet het <b>op slot (🔒)</b> in de tabel; "Volg de weg" laat vergrendelde stukken dan staan. "Rechte lijnen" wist de vormpunten. Vergist? "Ongedaan maken" (of Ctrl+Z) zet de laatste bewerking terug. Je net wordt automatisch bewaard.</p>
     <table id="haltetabel"><thead><tr><th>#</th><th>Halte</th><th>Reistijd → volgende (min)</th><th></th></tr></thead><tbody></tbody></table>
   </div>
 
@@ -182,12 +180,12 @@ td input { padding:5px 6px } .n { font-variant-numeric:tabular-nums }
       <div><label for="keer">Keertijd (min)</label><input id="keer" type="number" min="0" max="120" value="5"></div>
       <div><label for="richting">Richting</label><select id="richting"><option value="beide">Heen en terug</option><option value="heen">Enkel heen</option></select></div>
     </div>
-    <div id="terugAutoRij" style="margin-top:8px"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="terugAuto" type="checkbox"> Terug sluit automatisch aan op de heen <span class="muted" style="font-weight:400">(elke heenrit krijgt meteen een terugrit, vertrek = aankomst + keertijd — geen vaste teruguren nodig)</span></label></div>
+    <div id="terugAutoRij" style="margin-top:8px"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="terugAuto" type="checkbox"> Terug sluit automatisch aan op de heen <span class="muted" style="font-weight:400">(elke heenrit krijgt meteen een terugrit, vertrek = aankomst + keertijd - geen vaste teruguren nodig)</span></label></div>
     <div class="rij" style="margin-top:6px">
-      <div><label for="van">Heen — eerste vertrek</label><input id="van" type="time" value="06:00"></div>
-      <div><label for="tot">Heen — laatste vertrek</label><input id="tot" type="time" value="22:00"></div>
-      <div id="terugVan"><label for="vanT">Terug — eerste vertrek</label><input id="vanT" type="time" value="06:00"></div>
-      <div id="terugTot"><label for="totT">Terug — laatste vertrek</label><input id="totT" type="time" value="22:00"></div>
+      <div><label for="van">Heen - eerste vertrek</label><input id="van" type="time" value="06:00"></div>
+      <div><label for="tot">Heen - laatste vertrek</label><input id="tot" type="time" value="22:00"></div>
+      <div id="terugVan"><label for="vanT">Terug - eerste vertrek</label><input id="vanT" type="time" value="06:00"></div>
+      <div id="terugTot"><label for="totT">Terug - laatste vertrek</label><input id="totT" type="time" value="22:00"></div>
     </div>
     <label style="margin-top:8px">Rijdagen</label>
     <div class="dagen" id="dagen"></div>
@@ -201,7 +199,7 @@ td input { padding:5px 6px } .n { font-variant-numeric:tabular-nums }
   </div>
 
   <div class="panel" id="sim-paneel">
-    <h2>Simulatie — zie je net rijden</h2>
+    <h2>Simulatie - zie je net rijden</h2>
     <p class="muted">Speel de dag af en zie elke bus over zijn route bewegen volgens de dienstregeling. De bussen verschijnen op de kaart hierboven.</p>
     <div class="rij" style="align-items:center;gap:10px">
       <button id="simPlay" class="go">▶ Afspelen</button>
@@ -246,22 +244,19 @@ const DAGNAMEN = ["", "Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"];
 
 let pw = "";
 let netNaam = "";
-let stelplaatsen = [];    // [{nr, naam, lat, lon}] — vertrek-/aankomstpunten voor uitrit/inrit
-let omloopStart = 1;      // eerste omloopnummer (net-niveau; omlopen worden over lijnen heen gekoppeld)
-let ritStart = 1, ritModus = "doorlopend", ritNrs = {}; // ritnummering op net-niveau
-let aanmeld = 5, afmeld = 10; // stempelmarge: min aanmelden vóór eerste vertrek / afmelden ná laatste aankomst
-let omloopToewijzing = {};    // dagKey → gekozen omloopnummer (overschrijft de automatische indeling)
-let historie = [];            // momentopnames voor "ongedaan maken"
-let bewaarTimer = null, laatstBewaard = "", wegTimer = null; // debounce voor autosave en auto-wegvolgen
+let stelplaatsen = [];
+let omloopStart = 1;
+let ritStart = 1, ritModus = "doorlopend", ritNrs = {};
+let aanmeld = 5, afmeld = 10;
+let omloopToewijzing = {};
+let historie = [];
+let bewaarTimer = null, laatstBewaard = "", wegTimer = null;
 const LS = "eigennet-concept";
-let lijnen = [];          // [{lijn, heen:[], terug:[], venster, frequentie, keertijd, richtingen, dagen}]
-let actief = 0;           // index actieve lijn
-let route = "heen";       // welke route de kaartklik vult
-let modus = "halte";      // "halte" | "vorm" | "stelplaats" — wat een kaartklik toevoegt
-let opDeWeg = false;      // "teken op de weg": elke nieuwe halte meteen via OSRM met de vorige verbinden
-// Gratis OSRM-router met het VOETGANGER-profiel: dat volgt de weg precies op het midden van de baan
-// én negeert eenrichtingsstraten en verboden-in-te-rijden, zodat de route gaat waar jij ze tekent
-// in plaats van om te rijden. (Het auto-profiel zou wél rekening houden met die beperkingen.)
+let lijnen = [];
+let actief = 0;
+let route = "heen";
+let modus = "halte";
+let opDeWeg = false;
 const OSRM = "https://routing.openstreetmap.de/routed-foot/route/v1/driving/";
 let huidigId = "";
 
@@ -269,7 +264,6 @@ function legeLijn() { return { lijn: "", heen: [], terug: [], venster: { van: "0
 function L0() { return lijnen[actief] || (lijnen[actief] = legeLijn()); }
 function actieveHaltes() { return L0()[route]; }
 
-// --- API ---------------------------------------------------------------------
 async function net(body) {
   const r = await fetch("/api/net", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ beheer: pw, ...body }) });
   let d = {}; try { d = await r.json(); } catch {}
@@ -277,20 +271,17 @@ async function net(body) {
   return d;
 }
 
-// --- Ongedaan maken + automatisch opslaan ------------------------------------
-// snap() bewaart de huidige toestand VÓÓR een wijziging; ongedaan() zet de laatste terug.
 function snap() { try { const s = JSON.stringify(huidigNet()); if (historie[historie.length - 1] === s) return; historie.push(s); if (historie.length > 80) historie.shift(); } catch {} }
 function ongedaan() {
   if (!historie.length) { $("status").textContent = "Niets om ongedaan te maken."; return; }
   const bewaardActief = actief, bewaardRoute = route;
   let n; try { n = JSON.parse(historie.pop()); } catch { return; }
-  vulForm(n, true);   // zicht/zoom behouden bij ongedaan maken
+  vulForm(n, true);
   actief = Math.min(bewaardActief, lijnen.length - 1); route = bewaardRoute;
   zetRouteKnoppen(); tekenLijntabs(); toonLijnForm(); tekenKaart(); tekenHalteTabel();
   $("status").textContent = "Ongedaan gemaakt" + (historie.length ? " (" + historie.length + " stap(pen) over)" : "");
   planBewaar();
 }
-// Automatisch opslaan: meteen lokaal (overleeft een refresh) en met vertraging naar de server.
 function planBewaar() {
   let n; try { n = huidigNet(); } catch { return; }
   try { localStorage.setItem(LS, JSON.stringify(n)); } catch {}
@@ -298,14 +289,13 @@ function planBewaar() {
 }
 async function autoBewaar() {
   let n; try { n = huidigNet(); } catch { return; }
-  if (!n.lijnen.some((l) => (l.heen || []).length >= 2)) return; // nog niets bewaarbaars
+  if (!n.lijnen.some((l) => (l.heen || []).length >= 2)) return;
   const tekst = JSON.stringify(n);
-  if (tekst === laatstBewaard) return;                           // niets gewijzigd → geen KV-schrijf
+  if (tekst === laatstBewaard) return;
   try { const d = await net({ actie: "bewaar", net: n }); huidigId = d.net.id; laatstBewaard = JSON.stringify(huidigNet()); $("status").textContent = "Automatisch bewaard ✓"; laadLijst(); }
   catch (e) { $("status").textContent = "Automatisch bewaren mislukt (lokaal bewaard)."; }
 }
 
-// --- Kaart -------------------------------------------------------------------
 let kaart, heenLaag, terugLaag, heenLijn, terugLijn, stelLaag, lengteCtrl, toonAndere = true;
 let simLaag, simData = null, simT = 360, simSpelen = false, simRAF = null, simVorigeMs = 0, simSnelheid = 60;
 const busIcon = L.divIcon({ className: "busicon", html: "🚌", iconSize: [22, 22], iconAnchor: [11, 11] });
@@ -337,7 +327,6 @@ function initKaart() {
   kaart.on("mousemove", sleepBeweegFn);
   kaart.on("mouseup", sleepStopFn);
 }
-// --- Hele route verslepen (modus "sleep"): sleep op de kaart verschuift alle haltes + vorm samen. ---
 let sleepVanaf = null;
 function sleepStartFn(e) { if (modus !== "sleep") return; sleepVanaf = e.latlng; kaart.dragging.disable(); snap(); }
 function sleepBeweegFn(e) {
@@ -352,7 +341,6 @@ function sleepStopFn() {
   sleepVanaf = null; kaart.dragging.enable();
   const hs = actieveHaltes(); herberekenHaltes(hs); tekenKaart(); tekenHalteTabel(); planBewaar();
 }
-// Dichtstbijzijnde ándere halte (in heen of terug) binnen ~18 px van h, om stukken te verbinden.
 function dichtsteAndereHalte(h) {
   const alle = [...(L0().heen || []), ...(L0().terug || [])].filter((x) => x !== h);
   const ph = kaart.latLngToLayerPoint([h.lat, h.lon]);
@@ -360,13 +348,11 @@ function dichtsteAndereHalte(h) {
   for (const x of alle) { const px = kaart.latLngToLayerPoint([x.lat, x.lon]); const d = ph.distanceTo(px); if (d < bd) { bd = d; best = x; } }
   return best;
 }
-// Kaart op volledig scherm zetten (handig om nauwkeurig te tekenen); Escape sluit het.
 function toggleVolledig() {
   const el = $("kaart"); if (!el) return;
   el.classList.toggle("vol");
   setTimeout(() => kaart.invalidateSize(), 60);
 }
-// Een halte hernoemen of verwijderen via een popup op de kaart; verwijderen behoudt de getekende lijn.
 function koppelHaltePopup(m, h, hs) {
   m.bindPopup(() => `<div class="haltepop"><input class="pn" value="${esc(h.naam)}" placeholder="Haltenaam"><div style="margin-top:6px"><button class="pok">Opslaan</button> <button class="pweg">Verwijderen</button></div></div>`);
   m.on("popupopen", (e) => {
@@ -383,7 +369,6 @@ function koppelHaltePopup(m, h, hs) {
     };
   });
 }
-// Keer de volgorde van een route om; de getekende vorm blijft exact, maar in omgekeerde richting.
 function keerRouteOm(hs) {
   const n = hs.length; if (n < 2) return hs;
   const nieuweVorm = []; for (let k = 0; k < n; k++) nieuweVorm[k] = (k < n - 1) ? (hs[n - 2 - k].vorm || []).slice().reverse() : [];
@@ -391,13 +376,8 @@ function keerRouteOm(hs) {
   r.forEach((h, k) => { h.vorm = nieuweVorm[k]; });
   return r;
 }
-// Terugroute afleiden uit de heenroute: haltes én de weg-geometrie (vorm) per segment correct omgekeerd.
-// Werkt op een diepe kopie zodat de heenroute zelf ongemoeid blijft. Gebruik dit overal waar een terug-
-// richting uit de heenroute wordt afgeleid, zodat de terugweg nooit dwars snijdt maar dezelfde straten volgt.
 function terugVanHeen(heen) { return keerRouteOm((heen || []).map((h) => ({ ...h, vorm: (h.vorm || []).map((v) => ({ lat: v.lat, lon: v.lon })) }))); }
 
-// --- Simulatie: elke omloop als een reeks "legs" (uitrit, ritten, inrit) met start/eind-minuut en
-// het getekende pad, zodat we op elk tijdstip de buspositie kunnen interpoleren. --------------------
 function padCum(pad) { const c = [0]; for (let i = 1; i < pad.length; i++) c[i] = c[i - 1] + afstandMeter({ lat: pad[i - 1][0], lon: pad[i - 1][1] }, { lat: pad[i][0], lon: pad[i][1] }); return c; }
 function posOpPad(pad, cum, frac) {
   if (pad.length <= 1) return pad[0];
@@ -429,7 +409,7 @@ function simPositie(sim, t) {
   for (let i = 0; i < sim.legs.length; i++) {
     const lg = sim.legs[i];
     if (t >= lg.start && t <= lg.eind) { const dur = lg.eind - lg.start; return { pos: posOpPad(lg.pad, lg.cum, dur > 0 ? (t - lg.start) / dur : 0), dood: lg.dood, rijdt: true }; }
-    if (i < sim.legs.length - 1 && t > lg.eind && t < sim.legs[i + 1].start) { const last = lg.pad[lg.pad.length - 1]; return { pos: last, dood: false, rijdt: false }; } // pauze: wacht aan het eindpunt
+    if (i < sim.legs.length - 1 && t > lg.eind && t < sim.legs[i + 1].start) { const last = lg.pad[lg.pad.length - 1]; return { pos: last, dood: false, rijdt: false }; }
   }
   return null;
 }
@@ -468,7 +448,6 @@ function startSim() {
   simRAF = requestAnimationFrame(simStap);
 }
 function stopSim() { simSpelen = false; if (simRAF) cancelAnimationFrame(simRAF); simRAF = null; if ($("simPlay")) $("simPlay").textContent = "▶ Afspelen"; }
-// Live lengte + rijtijd van beide routes onderaan de kaart.
 function werkLengteBadgeBij() {
   const b = document.getElementById("lengtebadge"); if (!b) return;
   const heen = L0().heen, terug = L0().terug;
@@ -479,7 +458,6 @@ function werkLengteBadgeBij() {
   b.innerHTML = delen.join(" &nbsp;·&nbsp; ");
   b.style.display = "block";
 }
-// --- Plaats/adres zoeken (gratis Nominatim/OSM) met live suggesties -----------
 let zoekTimer = null, zoekTreffers = [], zoekSel = -1;
 async function haalZoekSuggesties(q) {
   const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=0&countrycodes=be,nl,fr,lu&accept-language=nl&q=" + encodeURIComponent(q), { headers: { "Accept": "application/json" } });
@@ -505,7 +483,7 @@ function planZoek() {
   zoekTimer = setTimeout(async () => {
     try { zoekTreffers = await haalZoekSuggesties(q); zoekSel = -1; toonZoekSuggesties(); }
     catch { $("zoeksug").hidden = true; }
-  }, 350); // Nominatim-beleid: max ~1 verzoek/sec, dus debounce
+  }, 350);
 }
 async function zoekNu() {
   const q = $("zoek").value.trim(); if (q.length < 2) return;
@@ -523,8 +501,6 @@ function fitRoute() {
   const alle = lijnen.flatMap((l) => (l.heen || []).concat(l.terug || [])).map((h) => [h.lat, h.lon]).concat(stelplaatsen.map((s) => [s.lat, s.lon]));
   if (alle.length) kaart.fitBounds(alle, { padding: [30, 30] }); else $("fout").textContent = "Nog geen route om te tonen.";
 }
-// Haltes van de actieve route een naam geven op basis van het dichtstbijzijnde adres (gratis Nominatim).
-// Nominatim-beleid: max ~1 verzoek/sec, dus we wachten telkens even.
 let benoemBezig = false;
 async function benoemHaltesViaAdres() {
   if (benoemBezig) return;
@@ -539,7 +515,7 @@ async function benoemHaltesViaAdres() {
       const plaats = a.village || a.town || a.city || a.municipality || a.suburb || a.hamlet || "";
       const naam = [straat, plaats].filter(Boolean).join(", ") || d.name || "";
       if (naam) { hs[i].naam = naam; tekenKaart(); tekenHalteTabel(); }
-    } catch { /* dit punt overslaan */ }
+    } catch { }
     if (i < hs.length - 1) await new Promise((res) => setTimeout(res, 1100));
   }
   $("fout").textContent = ""; benoemBezig = false; planBewaar();
@@ -553,14 +529,12 @@ function afstandMeter(a, b) {
   const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }
-// Volledige puntenreeks van een route: elke halte, gevolgd door de vormpunten op het segment ná die halte.
 function routePunten(hs) {
   const pts = [];
   hs.forEach((h, hi) => { pts.push({ lat: h.lat, lon: h.lon, type: "halte", hi }); (h.vorm || []).forEach((v, vi) => pts.push({ lat: v.lat, lon: v.lon, type: "vorm", hi, vi })); });
   return pts;
 }
 function routePad(hs) { return routePunten(hs).map((p) => [p.lat, p.lon]); }
-// Afstand (m) van één segment tussen halte en volgende halte, langs de vormpunten.
 function segAfstand(h, next) {
   const pts = [{ lat: h.lat, lon: h.lon }, ...(h.vorm || []), { lat: next.lat, lon: next.lon }];
   let d = 0; for (let i = 0; i < pts.length - 1; i++) d += afstandMeter(pts[i], pts[i + 1]); return d;
@@ -574,11 +548,10 @@ async function voegHalteToe(lat, lon) {
   const vorige = hs.length - 1;
   const h = { naam: (route === "heen" ? "H" : "T") + (hs.length + 1), lat, lon, reistijd: 0, vorm: [] };
   hs.push(h);
-  if (opDeWeg && vorige >= 0) { tekenKaart(); await legStukOpWeg(hs, vorige); } // nieuw stuk meteen op de baan leggen
+  if (opDeWeg && vorige >= 0) { tekenKaart(); await legStukOpWeg(hs, vorige); }
   herberekenHaltes(hs); tekenKaart(); tekenHalteTabel();
   if (!opDeWeg) planAutoWeg();
 }
-// Leg één stuk (halte i → i+1) op de echte weg via OSRM; gebruikt door de "teken op de weg"-modus.
 async function legStukOpWeg(hs, i) {
   const a = hs[i], b = hs[i + 1]; if (!a || !b) return;
   $("fout").textContent = "Stuk op de weg leggen…";
@@ -586,42 +559,36 @@ async function legStukOpWeg(hs, i) {
     const r = await fetch(`${OSRM}${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson&steps=false`);
     const d = await r.json();
     if (d && d.code === "Ok" && d.routes && d.routes[0]) hs[i].vorm = decimeer(d.routes[0].geometry.coordinates.slice(1, -1), 250).map((c) => ({ lat: c[1], lon: c[0] }));
-  } catch { /* netwerkfout: recht stuk laten staan */ }
+  } catch { }
   $("fout").textContent = "";
 }
-// Voeg een halte in ná halte hi, precies óp de getekende lijn, zodat de route niet verandert.
-// Is er een eindhalte ná hi, dan komt de nieuwe halte op het middelpunt van dat getekende segment
-// (de vormpunten van dat stuk worden over de twee nieuwe segmenten verdeeld). Bij de laatste halte
-// wordt in het verlengde een korte nieuwe halte toegevoegd.
 function voegHalteOpSegmentToe(hs, hi) {
   const naam = (route === "heen" ? "H" : "T") + (hs.length + 1);
   const next = hs[hi + 1];
-  if (!next) { // laatste halte: korte stub in dezelfde richting als het vorige segment
+  if (!next) {
     const vorig = hs[hi - 1] || { lat: hs[hi].lat - 0.003, lon: hs[hi].lon - 0.003 };
     hs.splice(hi + 1, 0, { naam, lat: hs[hi].lat + (hs[hi].lat - vorig.lat) * 0.3, lon: hs[hi].lon + (hs[hi].lon - vorig.lon) * 0.3, reistijd: 0, vorm: [] });
     return;
   }
   const vorm = hs[hi].vorm || [];
-  if (vorm.length) { // splits de getekende vorm in twee: het middelste vormpunt wordt de nieuwe halte
+  if (vorm.length) {
     const mid = Math.floor(vorm.length / 2), p = vorm[mid];
     const nieuw = { naam, lat: p.lat, lon: p.lon, reistijd: 0, vorm: vorm.slice(mid + 1) };
     hs[hi].vorm = vorm.slice(0, mid);
     hs.splice(hi + 1, 0, nieuw);
-  } else { // recht segment: halte op het geometrische middelpunt, lijn blijft dezelfde rechte
+  } else {
     hs.splice(hi + 1, 0, { naam, lat: (hs[hi].lat + next.lat) / 2, lon: (hs[hi].lon + next.lon) / 2, reistijd: 0, vorm: [] });
   }
 }
-// Klik in halte-modus: dicht bij de bestaande lijn → een halte ertussen voegen; anders achteraan toevoegen.
 function klikHalte(latlng) {
   const hs = actieveHaltes();
   if (hs.length >= 2) {
     const pts = routePunten(hs);
     let best = Infinity, bi = -1;
     for (let i = 0; i < pts.length - 1; i++) { const d = puntNaarSegment(latlng, pts[i], pts[i + 1]); if (d < best) { best = d; bi = i; } }
-    if (bi >= 0 && best <= 50) { // dicht bij de lijn → invoegen op dat segment
+    if (bi >= 0 && best <= 50) {
       snap();
-      const hi = pts[bi].hi; // het segment hoort bij halte hi (→ halte hi+1)
-      // De getekende vorm van dit segment splitsen op het invoegpunt, zodat de route behouden blijft.
+      const hi = pts[bi].hi;
       const oude = hs[hi].vorm || [];
       const splitAt = pts[bi].type === "halte" ? 0 : pts[bi].vi + 1;
       hs[hi].vorm = oude.slice(0, splitAt);
@@ -632,12 +599,10 @@ function klikHalte(latlng) {
   }
   voegHalteToe(latlng.lat, latlng.lng);
 }
-// Volg automatisch de weg (indien aangevinkt): na het tekenen de route op de baan leggen.
 function planAutoWeg() {
   if (!$("autoweg") || !$("autoweg").checked) return;
   clearTimeout(wegTimer); wegTimer = setTimeout(() => volgDeWeg(true), 1000);
 }
-// Afstand (m, benaderd) van een klikpunt tot een segment a→b.
 function puntNaarSegment(p, a, b) {
   const mlat = 111320, mlon = 111320 * Math.cos(p.lat * Math.PI / 180);
   const ax = a.lon * mlon, ay = a.lat * mlat, bx = b.lon * mlon, by = b.lat * mlat, px = p.lng * mlon, py = p.lat * mlat;
@@ -661,15 +626,15 @@ function voegVormpuntToe(latlng) {
 function tekenEenRoute(hs, lijnObj, laag, act_) {
   laag.clearLayers();
   const vormTotaal = hs.reduce((s, h) => s + ((h.vorm && h.vorm.length) || 0), 0);
-  const toonVorm = act_ && modus === "vorm" && vormTotaal <= 80; // losse vormpunt-bolletjes enkel bij weinig punten
-  const toonHandvat = act_ && modus === "vorm"; // buig-handvatten altijd in vormmodus, ook op een dichte route
+  const toonVorm = act_ && modus === "vorm" && vormTotaal <= 80;
+  const toonHandvat = act_ && modus === "vorm";
   hs.forEach((h, i) => {
     const lab = i === 0 ? '<span class="endpt start">start</span>' : i === hs.length - 1 ? '<span class="endpt eind">eind</span>' : String(i + 1);
     if (act_) {
       const m = L.marker([h.lat, h.lon], { draggable: true }).addTo(laag).bindTooltip(lab, { permanent: true, direction: "top", className: route === "heen" ? "htip" : "ttip" });
       m.on("dragstart", () => snap());
       m.on("dragend", () => { const p = m.getLatLng(); h.lat = p.lat; h.lon = p.lng; const doel = dichtsteAndereHalte(h); if (doel) { h.lat = doel.lat; h.lon = doel.lon; $("fout").textContent = "Vastgeklikt op een andere halte ✓"; setTimeout(() => { if ($("fout").textContent.startsWith("Vastgeklikt")) $("fout").textContent = ""; }, 2500); } herberekenHaltes(hs); tekenKaart(); planBewaar(); planAutoWeg(); });
-      koppelHaltePopup(m, h, hs); // klik op de halte → hernoemen of verwijderen
+      koppelHaltePopup(m, h, hs);
       if (toonVorm) (h.vorm || []).forEach((v, vi) => {
         const vm = L.marker([v.lat, v.lon], { draggable: true, icon: vormIcon }).addTo(laag).bindTooltip("Tik om te wissen", { direction: "top" });
         vm.on("dragstart", () => snap());
@@ -682,9 +647,6 @@ function tekenEenRoute(hs, lijnObj, laag, act_) {
       L.circleMarker([h.lat, h.lon], { radius: (i === 0 || i === hs.length - 1) ? 6 : 5, color: "#555", weight: 1, fillColor: eindpt, fillOpacity: .85 }).addTo(laag).bindTooltip(lab, { permanent: true, direction: "top" });
     }
   });
-  // Sleep-handvatten op het midden van een stuk: pak zo'n bolletje en sleep om de lijn te buigen
-  // (er komt een nieuw vormpunt bij). Op een dichte route (bv. na "Volg de weg") tonen we er hoogstens
-  // ~60, gelijkmatig verspreid, zodat je overal kan bijsturen zonder honderden bolletjes.
   if (toonHandvat) {
     const pts = routePunten(hs);
     const stap = Math.max(1, Math.ceil((pts.length - 1) / 60));
@@ -699,9 +661,6 @@ function tekenEenRoute(hs, lijnObj, laag, act_) {
   }
   lijnObj.setLatLngs(routePad(hs));
 }
-// De niet-actieve route vervagen en haar kliks laten doorgaan, zodat je bij routes die
-// vlak bij elkaar of bovenop elkaar lopen altijd de ACTIEVE route bewerkt. De actieve route
-// komt naar voren te liggen.
 function stijlRoute(lijnObj, act) {
   lijnObj.setStyle({ opacity: act ? .9 : .3, weight: act ? 4 : 3 });
   if (lijnObj._path) lijnObj._path.style.pointerEvents = act ? "auto" : "none";
@@ -710,7 +669,6 @@ function stijlRoute(lijnObj, act) {
 function tekenKaart() {
   if (!kaart) return;
   const heenAct = route === "heen";
-  // andere route verbergen (handig bij samenvallende routes) of allebei tonen
   if (toonAndere || heenAct) tekenEenRoute(L0().heen, heenLijn, heenLaag, heenAct); else { heenLaag.clearLayers(); heenLijn.setLatLngs([]); }
   if (toonAndere || !heenAct) tekenEenRoute(L0().terug, terugLijn, terugLaag, !heenAct); else { terugLaag.clearLayers(); terugLijn.setLatLngs([]); }
   stijlRoute(heenLijn, heenAct);
@@ -737,11 +695,10 @@ function tekenStelplaatsLijst() {
   const el = $("stelplaatslijst");
   el.innerHTML = stelplaatsen.length ? stelplaatsen.map((s, i) =>
     `<div class="rij" style="gap:8px;margin:4px 0;align-items:flex-end"><div><label>Nummer</label><input data-si="${i}" data-k="nr" value="${esc(s.nr)}" style="width:80px"></div><div><label>Afk.</label><input data-si="${i}" data-k="afk" value="${esc(s.afk || "")}" placeholder="bv. LOK" style="width:74px"></div><div><label>Naam</label><input data-si="${i}" data-k="naam" value="${esc(s.naam)}" style="width:190px"></div><button class="no" data-weg="${i}">✕</button></div>`
-  ).join("") : `<span class="muted">Nog geen stelplaatsen — klik op de kaart in de modus "Stelplaats".</span>`;
+  ).join("") : `<span class="muted">Nog geen stelplaatsen - klik op de kaart in de modus "Stelplaats".</span>`;
   el.querySelectorAll("input").forEach((inp) => inp.onchange = () => { snap(); stelplaatsen[+inp.dataset.si][inp.dataset.k] = inp.value; tekenStelplaatsen(); toonDienstblad(); });
   el.querySelectorAll("button[data-weg]").forEach((b) => b.onclick = () => { snap(); stelplaatsen.splice(+b.dataset.weg, 1); tekenStelplaatsen(); tekenStelplaatsLijst(); toonDienstblad(); });
 }
-// Dichtstbijzijnde stelplaats bij een punt {lat,lon}; null als er geen stelplaatsen zijn.
 function dichtsteStelplaats(punt) {
   let best = null, bd = Infinity;
   for (const s of stelplaatsen) { const d = afstandMeter({ lat: s.lat, lon: s.lon }, punt); if (d < bd) { bd = d; best = s; } }
@@ -755,8 +712,8 @@ function tekenHalteTabel() {
     `<tr><td class="n">${i + 1}</td>` +
     `<td><input data-i="${i}" data-k="naam" value="${esc(h.naam)}" style="width:100%"></td>` +
     `<td>${i < hs.length - 1 ? `<input class="n" type="number" min="0" max="600" data-i="${i}" data-k="reistijd" value="${h.reistijd}" style="width:80px">` : "<span class=muted>eindpunt</span>"}</td>` +
-    `<td>${i < hs.length - 1 ? `<button data-op="vast" data-i="${i}" title="${h.vast ? "Dit stuk is vastgezet — klik om vrij te geven (Volg de weg herberekent het weer)" : "Dit stuk vastzetten — Volg de weg laat het staan"}">${h.vast ? "🔒" : "🔓"}</button>` : ""}<button data-op="omhoog" data-i="${i}">↑</button><button data-op="omlaag" data-i="${i}">↓</button><button data-op="invoeg" data-i="${i}" title="Halte hierna invoegen">＋</button><button class="no" data-op="weg" data-i="${i}">✕</button></td></tr>`
-  ).join("") || `<tr><td colspan="4" class="muted">Nog geen haltes op deze route — klik op de kaart.</td></tr>`;
+    `<td>${i < hs.length - 1 ? `<button data-op="vast" data-i="${i}" title="${h.vast ? "Dit stuk is vastgezet - klik om vrij te geven (Volg de weg herberekent het weer)" : "Dit stuk vastzetten - Volg de weg laat het staan"}">${h.vast ? "🔒" : "🔓"}</button>` : ""}<button data-op="omhoog" data-i="${i}">↑</button><button data-op="omlaag" data-i="${i}">↓</button><button data-op="invoeg" data-i="${i}" title="Halte hierna invoegen">＋</button><button class="no" data-op="weg" data-i="${i}">✕</button></td></tr>`
+  ).join("") || `<tr><td colspan="4" class="muted">Nog geen haltes op deze route - klik op de kaart.</td></tr>`;
   tb.querySelectorAll("input").forEach((inp) => inp.onchange = () => {
     snap();
     const i = +inp.dataset.i, k = inp.dataset.k;
@@ -769,41 +726,33 @@ function tekenHalteTabel() {
     const i = +btn.dataset.i, op = btn.dataset.op;
     if (op === "vast") { hs[i].vast = !hs[i].vast; tekenHalteTabel(); tekenKaart(); planBewaar(); return; }
     if (op === "weg") {
-      // Een tussenhalte verwijderen zonder de getekende lijn te wijzigen: de halte wordt
-      // een vormpunt op het vorige segment, zodat het pad exact hetzelfde blijft lopen.
       if (i > 0 && i < hs.length - 1) hs[i - 1].vorm = [...(hs[i - 1].vorm || []), { lat: hs[i].lat, lon: hs[i].lon }, ...(hs[i].vorm || [])];
       hs.splice(i, 1);
     }
     else if (op === "omhoog" && i > 0) [hs[i - 1], hs[i]] = [hs[i], hs[i - 1]];
     else if (op === "omlaag" && i < hs.length - 1) [hs[i + 1], hs[i]] = [hs[i], hs[i + 1]];
-    else if (op === "invoeg") voegHalteOpSegmentToe(hs, i); // halte invoegen ÓP de getekende lijn (route blijft staan)
+    else if (op === "invoeg") voegHalteOpSegmentToe(hs, i);
     herberekenHaltes(hs); tekenKaart(); tekenHalteTabel();
   });
   planBewaar();
 }
 
-// --- GPX import --------------------------------------------------------------
 function decimeer(arr, max) { if (arr.length <= max) return arr; const stap = Math.ceil(arr.length / max); return arr.filter((_, i) => i % stap === 0 || i === arr.length - 1); }
 function importGPX(tekst) {
   const doc = new DOMParser().parseFromString(tekst, "application/xml");
   if (doc.getElementsByTagName("parsererror").length) throw new Error("Kon het GPX-bestand niet lezen.");
   snap();
-  // namespace-onafhankelijk ophalen (GPX heeft meestal een default-namespace)
   const haal = (tag) => [...doc.getElementsByTagNameNS("*", tag)].map((p) => { const n = p.getElementsByTagNameNS("*", "name")[0]; return { lat: +p.getAttribute("lat"), lon: +p.getAttribute("lon"), naam: (n && n.textContent || "").trim() }; }).filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
   const wpt = haal("wpt"), rtept = haal("rtept"), trkpt = haal("trkpt");
   const stops = wpt.length >= 2 ? wpt : (rtept.length >= 2 ? rtept : []);
   bouwRouteUitPunten(stops, trkpt, "GPX-bestand");
 }
-// Gedeelde logica: zet benoemde punten (haltes) + een lijn (vorm) om naar de haltes van de route.
-// stops = haltes met naam; track = de doorlopende routelijn. Minstens twee haltes óf een lijn nodig.
 function bouwRouteUitPunten(stops, track, bron) {
   let hs;
   if (stops.length >= 2) {
-    // benoemde punten = haltes (stopplaatsen). Een bijhorende lijn wordt als vorm tussen de haltes gelegd.
     hs = stops.map((p, i) => ({ naam: p.naam || ((route === "heen" ? "H" : "T") + (i + 1)), lat: p.lat, lon: p.lon, reistijd: 0, vorm: [] }));
     if (track.length >= 2) verdeelVormOverHaltes(hs, track);
   } else if (track.length >= 2) {
-    // enkel een lijn: begin- en eindpunt worden haltes, alle tussenpunten volgen exact de baan als vorm.
     const t = track;
     hs = [{ naam: route === "heen" ? "H1" : "T1", lat: t[0].lat, lon: t[0].lon, reistijd: 0, vorm: decimeer(t.slice(1, -1), 250).map((p) => ({ lat: p.lat, lon: p.lon })) },
           { naam: route === "heen" ? "H2" : "T2", lat: t[t.length - 1].lat, lon: t[t.length - 1].lon, reistijd: 0, vorm: [] }];
@@ -815,13 +764,8 @@ function bouwRouteUitPunten(stops, track, bron) {
   tekenKaart(); tekenHalteTabel();
   const alle = hs.flatMap((h) => [[h.lat, h.lon], ...(h.vorm || []).map((v) => [v.lat, v.lon])]);
   if (alle.length) kaart.fitBounds(alle, { padding: [30, 30] });
-  // Bracht de import al een echte lijn mee (track), dan volgt die de wegen al — die houden we exact zo.
-  // Opnieuw door de router halen (die de lijn tot ~23 tussenpunten herleidt, voetgangersprofiel) zou de
-  // lijn net van de straat trekken. Enkel bij een import ZONDER lijn (losse haltes) leggen we ze op de weg.
   if (!track.length && $("autoweg") && $("autoweg").checked && hs.length >= 2) volgDeWeg(true);
 }
-// --- KML / KMZ import (bv. een route getekend in Google My Maps) -------------
-// KML-coördinaten zijn "lon,lat[,hoogte]" gescheiden door witruimte (lon staat dus vóór lat).
 function kmlCoords(txt) {
   return String(txt || "").trim().split(/\s+/).map((s) => {
     const a = s.split(","); const lon = +a[0], lat = +a[1];
@@ -849,8 +793,6 @@ function importKML(tekst) {
   if (!stops.length && !track.length) throw new Error("Geen punten of lijn in het KML-bestand.");
   bouwRouteUitPunten(stops, track, "KML-bestand");
 }
-// KMZ = een ZIP met een doc.kml erin. We lezen de local file headers en pakken de eerste .kml uit
-// (opgeslagen of met deflate, via de ingebouwde DecompressionStream). Zo is er geen externe bibliotheek nodig.
 async function kmzNaarKml(buf) {
   const dv = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder();
   let off = 0;
@@ -872,31 +814,21 @@ async function kmzNaarKml(buf) {
   }
   throw new Error("Geen KML gevonden in het KMZ-bestand.");
 }
-// Verdeel een track (lijst punten) als vormpunten over de segmenten tussen opeenvolgende haltes,
-// op basis van het trackpunt dat het dichtst bij elke halte ligt.
 function verdeelVormOverHaltes(hs, track) {
   const idx = hs.map((h) => { let bi = 0, bd = Infinity; for (let i = 0; i < track.length; i++) { const d = afstandMeter(h, track[i]); if (d < bd) { bd = d; bi = i; } } return bi; });
   for (let i = 1; i < idx.length; i++) if (idx[i] <= idx[i - 1]) idx[i] = idx[i - 1] + 1;
   for (let i = 0; i < hs.length - 1; i++) hs[i].vorm = decimeer(track.slice(idx[i] + 1, idx[i + 1]), 250).map((p) => ({ lat: p.lat, lon: p.lon }));
   if (hs.length) hs[hs.length - 1].vorm = [];
 }
-// Leg de actieve route op de weg via de gratis OSRM-router (voetganger-profiel: ligt in het midden
-// van de baan en negeert eenrichting / verboden-in-te-rijden). Belangrijk: de punten die je zelf
-// tekende (de vormpunten van een stuk) worden als TUSSENPUNTEN (via-waypoints) meegegeven, zodat de
-// router de straten volgt die JIJ bedoelde in plaats van zelf de snelste weg te kiezen. Teken dus een
-// ruwe lijn langs de juiste straten en druk "Volg de weg" — meestal hoef je daarna niets meer aan te
-// passen. Vastgezette stukken (🔒) en stukken die de router niet kan berekenen blijven staan.
 async function volgDeWeg(behoudHaltes) {
   const hs = actieveHaltes();
   if (hs.length < 2) { if (!behoudHaltes) alert("Teken eerst minstens twee haltes."); return; }
   if (!behoudHaltes) snap();
   let gedaan = 0, vast = 0, mislukt = 0, omgereden = 0;
   for (let i = 0; i < hs.length - 1; i++) {
-    if (hs[i].vast) { vast++; continue; }                       // vastgezet stuk ongemoeid laten
+    if (hs[i].vast) { vast++; continue; }
     $("fout").textContent = `Route op de weg leggen… (${i + 1}/${hs.length - 1})`;
     const a = hs[i], b = hs[i + 1];
-    // de getekende tussenpunten van dit stuk als corridor meegeven (gedund tot max 23, zodat de
-    // router-aanvraag kort blijft maar je getekende vorm wel gevolgd wordt)
     const via = decimeer((hs[i].vorm || []).filter((v) => Number.isFinite(v.lat) && Number.isFinite(v.lon)), 23);
     const punten = [[a.lon, a.lat], ...via.map((v) => [v.lon, v.lat]), [b.lon, b.lat]];
     const coords = punten.map((p) => p[0] + "," + p[1]).join(";");
@@ -904,15 +836,13 @@ async function volgDeWeg(behoudHaltes) {
     try {
       const r = await fetch(`${OSRM}${coords}?overview=full&geometries=geojson&steps=false&continue_straight=false`);
       d = await r.json();
-    } catch (e) { mislukt++; continue; }                        // netwerkfout: bestaande vorm laten staan
-    if (!d || d.code !== "Ok" || !d.routes || !d.routes[0]) { mislukt++; continue; } // onroutebaar stuk: laten staan
-    const geo = d.routes[0].geometry.coordinates;               // [[lon,lat], …] incl. begin- en eindpunt
-    // Lengte van de getekende corridor (wat JIJ bedoelde) vs. de gesnapte route. Maakt de router er
-    // een forse omweg van (bv. een lusje door de voetpaden aan een station), dan houden we jóuw lijn.
+    } catch (e) { mislukt++; continue; }
+    if (!d || d.code !== "Ok" || !d.routes || !d.routes[0]) { mislukt++; continue; }
+    const geo = d.routes[0].geometry.coordinates;
     const lenVan = (pts) => { let s = 0; for (let k = 1; k < pts.length; k++) s += afstandMeter({ lat: pts[k - 1][1], lon: pts[k - 1][0] }, { lat: pts[k][1], lon: pts[k][0] }); return s; };
     const corridor = lenVan(punten), snapLen = lenVan(geo);
-    if (via.length && snapLen - corridor > 150 && snapLen > corridor * 1.5) { omgereden++; continue; } // rare omweg enkel weigeren bij een zelf getekende corridor; een rechte verbinding tussen twee haltes altijd langs de weg leggen (niet dwars door een park/veld)
-    hs[i].vorm = decimeer(geo.slice(1, -1), 250).map((c) => ({ lat: c[1], lon: c[0] })); // enkel de tussenpunten
+    if (via.length && snapLen - corridor > 150 && snapLen > corridor * 1.5) { omgereden++; continue; }
+    hs[i].vorm = decimeer(geo.slice(1, -1), 250).map((c) => ({ lat: c[1], lon: c[0] }));
     gedaan++;
   }
   hs[hs.length - 1].vorm = [];
@@ -921,15 +851,14 @@ async function volgDeWeg(behoudHaltes) {
   const delen = [];
   if (gedaan) delen.push(`${gedaan} stuk${gedaan > 1 ? "ken" : ""} op de weg gelegd`);
   if (vast) delen.push(`${vast} vastgezet stuk${vast > 1 ? "ken" : ""} behouden`);
-  if (omgereden) delen.push(`${omgereden} stuk${omgereden > 1 ? "ken maakten" : " maakte"} een rare omweg — jouw getekende lijn behouden`);
-  if (mislukt) delen.push(`${mislukt} stuk${mislukt > 1 ? "ken" : ""} niet berekend — teken dit zelf en zet het op slot (🔒)`);
+  if (omgereden) delen.push(`${omgereden} stuk${omgereden > 1 ? "ken maakten" : " maakte"} een rare omweg - jouw getekende lijn behouden`);
+  if (mislukt) delen.push(`${mislukt} stuk${mislukt > 1 ? "ken" : ""} niet berekend - teken dit zelf en zet het op slot (🔒)`);
   const waarschuw = mislukt || omgereden;
   $("fout").textContent = waarschuw ? ("Let op: " + delen.join("; ") + ".") : "";
   if (!waarschuw) setTimeout(() => { $("fout").textContent = ""; }, 4000);
 }
 
-// --- Lijnen beheren ----------------------------------------------------------
-let publiekHaltebord = false;  // haltebord-QR openbaar (zonder login) leesbaar
+let publiekHaltebord = false;
 function leesNetForm() {
   netNaam = $("naam").value;
   if ($("publiekHaltebord")) publiekHaltebord = !!$("publiekHaltebord").checked;
@@ -953,12 +882,10 @@ function leesLijnForm() {
   l.frequentie = +$("freq").value; l.keertijd = +$("keer").value; l.richtingen = $("richting").value;
   l.dagen = [...document.querySelectorAll("#dagen input:checked")].map((i) => +i.value);
 }
-// Terug-vertrekvelden tonen/verbergen naargelang de richting (bij "enkel heen" zijn ze overbodig).
 function zetTerugVelden() {
   const beide = $("richting").value !== "heen";
   const auto = !!($("terugAuto") && $("terugAuto").checked);
   if ($("terugAutoRij")) $("terugAutoRij").style.display = beide ? "" : "none";
-  // De vaste teruguren zijn overbodig bij "enkel heen" én bij automatisch aansluiten.
   const toonTerugUren = beide && !auto;
   if ($("terugVan")) $("terugVan").style.display = toonTerugUren ? "" : "none";
   if ($("terugTot")) $("terugTot").style.display = toonTerugUren ? "" : "none";
@@ -982,7 +909,6 @@ function tekenLijntabs() {
 function zetRouteKnoppen() { $("rtHeen").classList.toggle("aan", route === "heen"); $("rtTerug").classList.toggle("aan", route === "terug"); }
 function zetModusKnoppen() { $("modHalte").classList.toggle("aan", modus === "halte"); $("modVorm").classList.toggle("aan", modus === "vorm"); $("modStel").classList.toggle("aan", modus === "stelplaats"); if ($("modSleep")) $("modSleep").classList.toggle("aan", modus === "sleep"); }
 
-// --- Dienstblad --------------------------------------------------------------
 function ritduur(hs) { return hs.slice(0, -1).reduce((s, h) => s + (h.reistijd || 0), 0); }
 function omloopLabel(prefix, nr) { return (prefix ? prefix + "-" : "") + nr; }
 function dagenTekst(ds) {
@@ -990,10 +916,9 @@ function dagenTekst(ds) {
   while (i < s.length) { let j = i; while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++; runs.push(j > i ? DAGNAMEN[s[i]] + "–" + DAGNAMEN[s[j]] : DAGNAMEN[s[i]]); i = j + 1; }
   return runs.join(", ");
 }
-// Volledige dienstregeling van één lijn als losse ritten (nog niet gekoppeld aan een omloop).
 function lijnRitten(l, li) {
   const hVan = uurNaarMin(l.venster.van), hTot = uurNaarMin(l.venster.tot);
-  const vt = l.vensterT || l.venster;                           // terug mag een eigen venster hebben
+  const vt = l.vensterT || l.venster;
   const tVan = uurNaarMin(vt.van), tTot = uurNaarMin(vt.tot);
   const freq = Math.max(1, Math.min(120, Math.round(l.frequentie || 20)));
   const keer = Math.max(0, Math.min(120, Math.round(l.keertijd || 0)));
@@ -1003,34 +928,24 @@ function lijnRitten(l, li) {
   if (hVan == null || hTot == null || hTot < hVan) throw new Error(`Lijn ${l.lijn || "?"}: controleer het heen-tijdsvenster.`);
   if (beide && (tVan == null || tTot == null || tTot < tVan)) throw new Error(`Lijn ${l.lijn || "?"}: controleer het terug-tijdsvenster.`);
   const rdH = ritduur(heen), rdT = ritduur(terug);
-  if (rdH <= 0) throw new Error(`Lijn ${l.lijn || "?"}: de reistijd is 0 — vul reistijden in.`);
+  if (rdH <= 0) throw new Error(`Lijn ${l.lijn || "?"}: de reistijd is 0 - vul reistijden in.`);
   const hVanH = heen[0], hNaarH = heen[heen.length - 1], tVanH = terug[0], tNaarH = terug[terug.length - 1];
   const hEerst = hVanH.naam, hLaatst = hNaarH.naam, tEerst = tVanH.naam, tLaatst = tNaarH.naam;
   const ritten = [];
-  // We bewaren ook de start/eind-coördinaten, zodat het koppelen tot omlopen op plaats kan aansluiten
-  // (eind van de ene rit ≈ begin van de volgende), ook als heen en terug apart getekende routes zijn
-  // met verschillende haltenamen op het keerpunt.
   const terugRit = (t) => ({ lijn: l.lijn, lijnIdx: li, richting: "terug", vertrek: t, aankomst: t + rdT, van: tEerst, naar: tLaatst, vanLat: tVanH.lat, vanLon: tVanH.lon, naarLat: tNaarH.lat, naarLon: tNaarH.lon, keer });
   for (let t = hVan; t <= hTot; t += freq) {
     ritten.push({ lijn: l.lijn, lijnIdx: li, richting: "heen", vertrek: t, aankomst: t + rdH, van: hEerst, naar: hLaatst, vanLat: hVanH.lat, vanLon: hVanH.lon, naarLat: hNaarH.lat, naarLon: hNaarH.lon, keer });
-    // Automatisch aansluiten: dezelfde bus keert meteen terug (vertrek = aankomst heen + keertijd).
     if (beide && l.terugAuto) ritten.push(terugRit(t + rdH + keer));
   }
   if (beide && !l.terugAuto) for (let t = tVan; t <= tTot; t += freq) ritten.push(terugRit(t));
   return { lijn: l.lijn, rdH, rdT, aantal: ritten.length, ritten };
 }
-// Sluit de vorige rit aan op de volgende? Het eind van de ene rit moet (ongeveer) op het begin van de
-// volgende liggen: ofwel dezelfde haltenaam, ofwel binnen ~300 m. Zo ketenen heen en terug aan elkaar,
-// ook als het keerpunt in beide routes een andere naam heeft (apart getekende heen- en terugroute).
 const AANSLUIT_M = 300;
 function ritSluitAan(last, r) {
   if (last.naar && r.van && last.naar === r.van) return true;
   if (last.naarLat == null || r.vanLat == null) return false;
   return afstandMeter({ lat: last.naarLat, lon: last.naarLon }, { lat: r.vanLat, lon: r.vanLon }) <= AANSLUIT_M;
 }
-// Koppel ritten (binnen één daggroep) tot omlopen: een bus neemt een volgende rit alleen als ze aansluit
-// (eind ≈ begin) en er genoeg tijd is (aankomst + keertijd ≤ vertrek). Best-fit: pak de omloop die het
-// laatst aankwam. Zo rijdt één bus heen → terug → heen …, en kan ze na lijn A aansluitend op lijn B.
 function koppel(ritten) {
   const gesorteerd = ritten.slice().sort((a, z) => a.vertrek - z.vertrek || a.lijnIdx - z.lijnIdx || (a.richting > z.richting ? 1 : -1));
   const omlopen = [];
@@ -1047,7 +962,6 @@ function koppel(ritten) {
 function genereerNet() {
   if (!lijnen.length) throw new Error("Voeg minstens één lijn toe.");
   const perLijn = lijnen.map((l, li) => lijnRitten(l, li));
-  // daggroepen: dagen 1..7 met exact dezelfde set actieve lijnen horen bij elkaar
   const groepen = {};
   for (let d = 1; d <= 7; d++) {
     const act = lijnen.map((l, li) => li).filter((li) => (lijnen[li].dagen || []).includes(d));
@@ -1056,21 +970,18 @@ function genereerNet() {
     (groepen[sig] = groepen[sig] || { dagen: [], lijnIdxs: act }).dagen.push(d);
   }
   const groeplijst = Object.values(groepen).sort((a, z) => a.dagen[0] - z.dagen[0]);
-  if (!groeplijst.length) throw new Error("Geen enkele lijn heeft rijdagen — vink minstens één dag aan.");
-  // Stap 1: per daggroep de volledige dagplanning (alle ritten) met een automatisch voorgestelde omloop,
-  // die de gebruiker per rit kan overschrijven via omloopToewijzing.
+  if (!groeplijst.length) throw new Error("Geen enkele lijn heeft rijdagen - vink minstens één dag aan.");
   const dag = [];
   let omloopNr = omloopStart == null ? 1 : omloopStart;
   for (const g of groeplijst) {
     const sig = g.lijnIdxs.join(",");
     const pool = g.lijnIdxs.flatMap((li) => perLijn[li].ritten.map((r) => ({ ...r })));
     pool.forEach((r) => { r.dagKey = sig + "#" + r.lijnIdx + "|" + r.richting + "|" + r.vertrek; });
-    for (const o of koppel(pool)) { const nr = omloopNr++; o.ritten.forEach((r) => { r.autoNr = nr; }); } // koppel pusht referenties
+    for (const o of koppel(pool)) { const nr = omloopNr++; o.ritten.forEach((r) => { r.autoNr = nr; }); }
     pool.forEach((r) => { const ov = omloopToewijzing[r.dagKey]; r.omloopNr = (ov != null && ov !== "" && Number.isFinite(+ov)) ? +ov : r.autoNr; });
     pool.sort((a, z) => a.vertrek - z.vertrek || a.lijnIdx - z.lijnIdx);
     dag.push({ dagen: g.dagen.slice(), sig, ritten: pool });
   }
-  // Stap 2: omlopen vormen door de ritten per daggroep te groeperen op hun (auto of gekozen) omloopnummer.
   const omlopen = [];
   for (const grp of dag) {
     const byNr = {};
@@ -1079,36 +990,30 @@ function genereerNet() {
       const ritten = byNr[nr].slice().sort((a, z) => a.vertrek - z.vertrek);
       const eerste = ritten[0], h0 = richtingHaltes(lijnen[eerste.lijnIdx], eerste.richting)[0];
       const home = dichtsteStelplaats({ lat: h0.lat, lon: h0.lon });
-      // overlap: rijdt de bus twee ritten tegelijk?
       let overlap = false; for (let i = 1; i < ritten.length; i++) if (ritten[i].vertrek < ritten[i - 1].aankomst) overlap = true;
       omlopen.push({ omloop: omloopLabel(home ? home.stel.nr : "", nr), nr: +nr, dagen: grp.dagen.slice(), ritten, overlap });
     });
   }
-  // ritnummering over de omlopen heen (net-niveau), met handmatige overschrijvingen uit ritNrs.
-  // Heenritten krijgen altijd EVEN nummers (2,4,6,…), terugritten altijd ONEVEN nummers (3,5,7,…).
   const basis = ritStart == null ? 1 : ritStart;
-  const evenBasis = basis % 2 === 0 ? basis : basis + 1;   // heen vertrekt van een even nummer
-  let heenT = evenBasis, terugT = evenBasis + 1;           // terug = oneven
+  const evenBasis = basis % 2 === 0 ? basis : basis + 1;
+  let heenT = evenBasis, terugT = evenBasis + 1;
   for (const o of omlopen) {
     if (ritModus === "omloop") { heenT = evenBasis; terugT = evenBasis + 1; }
     o.ritten.forEach((r, i) => {
       r.ritKey = o.omloop + "#" + i;
       const ov = ritNrs[r.ritKey];
-      if (ov != null && ov !== "") { r.ritNr = String(ov); return; } // handmatige override blijft gerespecteerd
+      if (ov != null && ov !== "") { r.ritNr = String(ov); return; }
       if (r.richting === "terug") { r.ritNr = String(terugT); terugT += 2; }
       else { r.ritNr = String(heenT); heenT += 2; }
     });
   }
   return { omlopen, perLijn, dag };
 }
-// De haltereeks van een lijn in de gevraagde richting (terug = aparte route, of omgekeerde heen).
 function richtingHaltes(l, richting) {
   const terug = (l.terug && l.terug.length >= 2) ? l.terug : terugVanHeen(l.heen);
   return richting === "terug" ? terug : l.heen;
 }
-// Afstand (km) langs de (eventueel vervormde) route.
 function routeAfstandKm(hs) { let m = 0; for (let i = 0; i < hs.length - 1; i++) m += segAfstand(hs[i], hs[i + 1]); return m / 1000; }
-// Passeeruren per halte voor één rit: start op het vertrekuur, tel de reistijd per halte op.
 function ritPasseer(r) {
   const hs = richtingHaltes(lijnen[r.lijnIdx], r.richting);
   let t = r.vertrek; const out = [];
@@ -1116,16 +1021,12 @@ function ritPasseer(r) {
   return out;
 }
 const duurTekst = (m) => Math.floor(m / 60) + ":" + pad(m % 60);
-// Piek aantal gelijktijdig rijdende voertuigen over een lijst stempelvensters [van,tot] (minuten).
-// Dit is het aantal bussen dat je op het drukste moment nodig hebt.
 function piekVoertuigen(vensters) {
   const ev = [];
   vensters.forEach((v) => { ev.push([v.van, 1]); ev.push([v.tot, -1]); });
-  ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]); // bij gelijke tijd eerst afmelden (-1), dan aanmelden (+1)
+  ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   let c = 0, m = 0; for (const [, d] of ev) { c += d; if (c > m) m = c; } return m;
 }
-// Samenvatting per rijdaggroep: per omloop km/rijtijd/pauze/diensttijd/productiviteit, met subtotaal
-// en het piek-aantal bussen (materiaalbehoefte) voor die groep.
 function bouwStat(stats) {
   if (!stats.length) return "";
   const groepen = {};
@@ -1140,14 +1041,13 @@ function bouwStat(stats) {
       const prod = s.dienstMin > 0 ? Math.round(s.rijMin / s.dienstMin * 100) : 0;
       return `<tr><td>${esc(s.omloop)}</td><td class="n">${s.ritten}</td><td class="n">${duurTekst(s.rijMin)}</td><td class="n">${duurTekst(s.pauzeMin)}</td><td class="n">${duurTekst(s.dienstMin)}</td><td class="n">${km.toFixed(1)}</td><td class="n">${prod}%</td><td>${s.overlap ? '<span class="waarschuw">⚠</span>' : ""}</td></tr>`;
     }).join("");
-    out += `<div class="omloopblok"><div class="omloopkop">${esc(g)} — ${rij.length} omloop(en) · <b>${pk} bus(sen) nodig</b> <span class="muted">(piek gelijktijdig)</span></div>
+    out += `<div class="omloopblok"><div class="omloopkop">${esc(g)} - ${rij.length} omloop(en) · <b>${pk} bus(sen) nodig</b> <span class="muted">(piek gelijktijdig)</span></div>
       <table><thead><tr><th>Omloop</th><th>Ritten</th><th>Rijtijd</th><th>Pauze</th><th>Diensttijd</th><th>km</th><th>Productiviteit</th><th></th></tr></thead>
       <tbody>${trs}</tbody>
       <tfoot><tr style="font-weight:700"><td>Totaal</td><td class="n">${sRitten}</td><td class="n">${duurTekst(sRij)}</td><td></td><td class="n">${duurTekst(sDienst)}</td><td class="n">${sKm.toFixed(1)}</td><td class="n">${sDienst > 0 ? Math.round(sRij / sDienst * 100) : 0}%</td><td></td></tr></tfoot></table></div>`;
   });
   return out;
 }
-// --- CSV-export --------------------------------------------------------------
 function naarCSV(rijen) {
   return "﻿" + rijen.map((r) => r.map((c) => { const s = String(c == null ? "" : c); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(";")).join("\r\n");
 }
@@ -1170,15 +1070,13 @@ function exportOmlopenCSV() {
   res.omlopen.forEach((o) => { const g = dagenTekst(o.dagen); o.ritten.forEach((r) => rows.push([o.omloop, g, r.ritNr, r.lijn || "", r.richting, minNaarUur(r.vertrek), minNaarUur(r.aankomst), r.van, r.naar])); });
   downloadCSV(veiligeNaam() + "-omlopen.csv", naarCSV(rows));
 }
-// Volledige dagplanning: alle ritten per daggroep, met per rit een (voorgesteld) omloopnummer dat de
-// gebruiker kan wijzigen. De dienstbladen hieronder volgen die indeling.
 function toonDagplanning(dag) {
   const el = $("dagplanning"); if (!el) return;
   const blok = dag.map((grp) => {
     const rijen = grp.ritten.map((r) =>
       `<tr><td class="n">${esc(r.ritNr != null ? r.ritNr : "")}</td><td class="n">${minNaarUur(r.vertrek)}</td><td class="n">${minNaarUur(r.aankomst)}</td><td>${esc(r.lijn || "?")}</td><td>${r.richting}</td><td>${esc(r.van)} → ${esc(r.naar)}</td><td><input class="omlnr n" data-dag="${esc(r.dagKey)}" value="${esc(r.omloopNr)}" style="width:70px"></td></tr>`
     ).join("");
-    return `<div class="omloopblok"><div class="omloopkop">${esc(dagenTekst(grp.dagen))} — ${grp.ritten.length} ritten</div>
+    return `<div class="omloopblok"><div class="omloopkop">${esc(dagenTekst(grp.dagen))} - ${grp.ritten.length} ritten</div>
       <table><thead><tr><th>Ritnr</th><th>Vertrek</th><th>Aankomst</th><th>Lijn</th><th>Richting</th><th>Traject</th><th>Omloop</th></tr></thead><tbody>${rijen}</tbody></table></div>`;
   }).join("");
   el.innerHTML = blok;
@@ -1213,17 +1111,15 @@ function toonDienstblad() {
     const beginTijd = eersteRit.vertrek, eindTijd = laatsteRit.aankomst;
     const h0 = richtingHaltes(lijnen[eersteRit.lijnIdx], eersteRit.richting)[0];
     const eindHs = richtingHaltes(lijnen[laatsteRit.lijnIdx], laatsteRit.richting); const hN = eindHs[eindHs.length - 1];
-    // uitrit vanaf de dichtste stelplaats naar de eerste halte; inrit van de laatste halte naar de dichtste stelplaats
     const uit = dichtsteStelplaats({ lat: h0.lat, lon: h0.lon });
     const inr = dichtsteStelplaats({ lat: hN.lat, lon: hN.lon });
     const uitTijd = uit ? dodeTijd(uit.m) : 0, inTijd = inr ? dodeTijd(inr.m) : 0;
-    const uitVertrek = beginTijd - uitTijd;              // vertrek stelplaats, aankomst = eerste vertrek
-    const inAankomst = eindTijd + inTijd;                // vertrek = laatste aankomst, aankomst stelplaats
+    const uitVertrek = beginTijd - uitTijd;
+    const inAankomst = eindTijd + inTijd;
     const stempelAan = (uit ? uitVertrek : beginTijd) - (aanmeld || 0);
     const stempelAf = (inr ? inAankomst : eindTijd) + (afmeld || 0);
     const beginPlaats = uit ? stelAfk(uit.stel) : h0.naam;
     const eindPlaats = inr ? stelAfk(inr.stel) : hN.naam;
-    // Statistiek van deze omloop verzamelen voor het samenvattingspaneel.
     const kmRij = o.ritten.reduce((s, r) => s + routeAfstandKm(richtingHaltes(lijnen[r.lijnIdx], r.richting)), 0);
     const rijMin = o.ritten.reduce((s, r) => s + (r.aankomst - r.vertrek), 0);
     let pauzeMin = 0; for (let i = 1; i < o.ritten.length; i++) { const g = o.ritten[i].vertrek - o.ritten[i - 1].aankomst; if (g > 0) pauzeMin += g; }
@@ -1266,10 +1162,6 @@ function toonDienstblad() {
   return res;
 }
 
-// --- Bewaren / laden ---------------------------------------------------------
-// Projectie voor de website: per omloop de ritten als platte array, in dezelfde vorm als De Lijn's
-// geplande-omlopen-tabel: [rit, lijn, van, naar, vertrek, aankomst, dagen(1-7), km]. Zo kan de site de
-// eigen omlopen in net dezelfde lijst tonen zonder de hele net-generatie te moeten herhalen.
 function bouwProjectie() {
   let res; try { res = genereerNet(); } catch { return null; }
   const omlopen = {}, routes = {};
@@ -1277,8 +1169,6 @@ function bouwProjectie() {
     const arr = omlopen[o.omloop] || (omlopen[o.omloop] = []);
     for (const r of o.ritten) {
       const hs = richtingHaltes(lijnen[r.lijnIdx], r.richting);
-      // Eén route per lijn+richting bewaren (haltes met reistijd + de volledige vormlijn), zodat de
-      // boordcomputer per rit de haltes, uren én de route op de kaart kan tonen zonder GTFS.
       const rk = r.lijnIdx + ":" + r.richting;
       if (!routes[rk]) {
         const haltes = hs.map((h) => [h.naam, +h.lat, +h.lon, Math.max(0, Math.round(h.reistijd || 0))]);
@@ -1326,7 +1216,7 @@ function vulForm(n, behoudZicht) {
   actief = 0; route = "heen";
   toonNetForm();
   zetRouteKnoppen(); tekenLijntabs(); toonLijnForm(); tekenKaart(); tekenHalteTabel(); tekenStelplaatsLijst();
-  if (!behoudZicht) {   // bij "ongedaan maken" het huidige zoomniveau/zicht behouden
+  if (!behoudZicht) {
     const alle = lijnen.flatMap((l) => l.heen.concat(l.terug)).map((h) => [h.lat, h.lon]).concat(stelplaatsen.map((s) => [s.lat, s.lon]));
     if (alle.length) kaart.fitBounds(alle, { padding: [30, 30] });
   }
@@ -1335,7 +1225,6 @@ function vulForm(n, behoudZicht) {
 async function laadLijst() {
   try {
     const d = await net({ actie: "lijst" });
-    // nieuwste bovenaan (server sorteert al op gewijzigd); het net waar je nu aan werkt staat helemaal bovenaan
     const nets = (d.nets || []).slice().sort((a, z) => (a.id === huidigId ? -1 : z.id === huidigId ? 1 : (z.gewijzigd || 0) - (a.gewijzigd || 0)));
     $("netlijst").innerHTML = nets.length ? nets.map((n) =>
       `<div style="margin:4px 0${n.id === huidigId ? ";font-weight:700" : ""}">${n.id === huidigId ? "▸ " : ""}<button data-laad="${esc(n.id)}">${esc(n.naam)}</button> <span class="muted" style="font-weight:400">${n.stelplaatsen ? n.stelplaatsen + " stelplaats(en) · " : ""}${n.lijnen} lijn(en)${(n.lijnnrs || []).length ? " (" + n.lijnnrs.map(esc).join(", ") + ")" : ""}${n.id === huidigId ? " · huidig" : ""}</span> <button class="no" data-weg="${esc(n.id)}">verwijderen</button></div>`
@@ -1346,7 +1235,6 @@ async function laadLijst() {
 }
 function nieuwNet() { vulForm({ naam: "", stelplaatsen: [], lijnen: [legeLijn()] }); huidigId = ""; $("dienstblad").innerHTML = ""; $("status").textContent = ""; }
 
-// --- Opstart -----------------------------------------------------------------
 $("dagen").innerHTML = [1, 2, 3, 4, 5, 6, 7].map((d) => `<label><input type="checkbox" value="${d}"${d <= 5 ? " checked" : ""}>${DAGNAMEN[d]}</label>`).join("");
 let gestart = false;
 function opstartPaneel() {
@@ -1354,7 +1242,6 @@ function opstartPaneel() {
   $("aanmeld").hidden = true; $("paneel").hidden = false;
   initKaart(); setTimeout(() => kaart.invalidateSize(), 50);
   nieuwNet(); laadLijst(); wireAutosave();
-  // niet-bewaard concept uit een vorige sessie herstellen
   try { const c = localStorage.getItem(LS); if (c) { const n = JSON.parse(c); if (n && n.lijnen && n.lijnen.some((l) => (l.heen || []).length >= 2)) { vulForm(n); $("status").textContent = "Vorige (automatisch bewaarde) versie hersteld."; } } } catch {}
   historie = [];
 }
@@ -1379,7 +1266,6 @@ $("gpx").onchange = async (e) => {
       importKML(kml);
     } else {
       const tekst = await f.text();
-      // KML of GPX herkennen (ook als de extensie .xml is): op de inhoud sniffen.
       if (naam.endsWith(".kml") || /<kml[\s>]/i.test(tekst) || (/<Placemark[\s>]/i.test(tekst) && !/<gpx[\s>]/i.test(tekst))) importKML(tekst);
       else importGPX(tekst);
     }
@@ -1429,12 +1315,8 @@ function wireAutosave() {
   });
   document.querySelectorAll("#dagen input").forEach((i) => i.addEventListener("change", () => { snap(); planBewaar(); }));
 }
-// --- Read-only weergave voor de website ("?bekijk=<net-id>") ------------------
-// Toont enkel het dienstblad van één bewaard net, zonder editor of kaart. De toegang wordt op de
-// server afgeschermd via het beheerder-toegekende 'eigennet'-recht (actie "publiek-laad").
 async function startBekijk(id) {
   document.body.setAttribute("data-bekijk", "1");
-  // Niets inlezen uit het (verborgen) editorformulier, en geen kaart/simulatie/opslag aanraken.
   leesNetForm = function () {}; leesLijnForm = function () {};
   tekenKaart = function () {}; tekenStelplaatsen = function () {}; tekenStelplaatsLijst = function () {};
   tekenHalteTabel = function () {}; tekenLijntabs = function () {}; toonLijnForm = function () {};
@@ -1448,7 +1330,7 @@ async function startBekijk(id) {
   try { const d = await net({ actie: "publiek-laad", id }); net0 = d.net; }
   catch (e) { $("dienstblad").innerHTML = `<p class="fout">${esc(e.message)}</p>`; return; }
   const kop = document.createElement("div");
-  kop.innerHTML = `<h2 style="margin:0 0 6px">${esc(net0.naam || "Eigen net")} — geplande omlopen</h2>` +
+  kop.innerHTML = `<h2 style="margin:0 0 6px">${esc(net0.naam || "Eigen net")} - geplande omlopen</h2>` +
     `<div class="rij" style="margin:0 0 10px"><div><label for="loopzoek">Zoek loopnummer</label><input id="loopzoek" placeholder="bv. 3" style="width:150px"></div></div>`;
   dbp.insertBefore(kop, $("netstat"));
   vulForm(net0, true);
@@ -1465,7 +1347,7 @@ async function startBekijk(id) {
 (async () => {
   const bekijkId = new URLSearchParams(location.search).get("bekijk");
   if (bekijkId) { await startBekijk(bekijkId); return; }
-  try { await net({ actie: "lijst" }); opstartPaneel(); } catch { /* wachtwoord nodig */ }
+  try { await net({ actie: "lijst" }); opstartPaneel(); } catch { }
 })();
 </script>
 </body>

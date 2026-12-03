@@ -1,6 +1,3 @@
-/* Buspilot service worker — maakt de boordcomputer installeerbaar en bruikbaar zonder signaal.
-   De app-schil wordt bewaard (de netten zelf komen via /api en worden niet gecachet). Kaarttegels beheert de app zelf (eigen cache),
-   dus die raken we hier niet aan. */
 const CACHE = "buspilot-eigen-v2";
 const SCHIL = [
   "./",
@@ -34,7 +31,6 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Navigatie (de pagina zelf): netwerk eerst, val offline terug op de bewaarde app-pagina.
   if (req.mode === "navigate") {
     e.respondWith((async () => {
       try { return await fetch(req); }
@@ -43,12 +39,9 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  // Login- en omleidingsinfo: altijd vers ophalen, nooit uit cache.
   if (url.pathname.startsWith("/api/")) return;
-  // Kaarttegels: de app cachet die zelf, niet dubbel bewaren.
   if (url.hostname.endsWith("tile.openstreetmap.org")) return;
 
-  // Overige (dienstregeling, lijn-/stelplaatsbestanden, leaflet): cache-first, op achtergrond verversen.
   e.respondWith((async () => {
     const cached = await caches.match(req);
     const net = fetch(req).then(r => {

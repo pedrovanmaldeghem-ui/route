@@ -1,28 +1,15 @@
 #!/usr/bin/env python3
-"""Busnet: waar de bussen van De Lijn, TEC en MIVB echt rijden, als tegels voor de routetekenaar.
-
-Leest de lijnbestanden van Lijnkijker (public/gtfs/l, public/tec/l, public/mivb/l: per lijn de
-richtingen en varianten met hun vormlijn 'pts') en schrijft public/busnet/<tx>_<ty>.json.
-
-Elke vormlijn is gericht (de rijrichting van de bus). We houden enkel bussen (GTFS route_type 3 en
-700-799), vereenvoudigen de lijnen (Douglas-Peucker, ~3 m), ontdubbelen gerichte stukken die meerdere
-lijnen delen en knippen alles op in tegels van 0,05° (~4-5 km). Per tegel:
-  { "l": [ [lat0, lon0, dlat1, dlon1, dlat2, dlon2, ...], ... ] }   (in 1e-5 graden, delta-gecodeerd)
-
-Gebruik:  python3 tools/busnet.py /pad/naar/lijnkijker/public
-"""
 import json, math, os, sys
 from collections import defaultdict
 
 TEGEL = 0.05
-Q = 100000  # 1e-5 graden
+Q = 100000
 
 def lees_lijn(map_, naam):
     pad = os.path.join(map_, naam)
     return json.load(open(pad, encoding="utf-8"))
 
 def lijnbestanden(map_):
-    """Gewone <id>.json, en gesplitste <id>.s0.json + <id>.s1.json … aan elkaar geplakt."""
     namen = sorted(os.listdir(map_))
     gesplitst = defaultdict(list)
     for n in namen:
@@ -89,8 +76,8 @@ def main(bron, doel):
                     if len(pts) >= 2:
                         vormen.add(tuple((round(p[0] * Q), round(p[1] * Q)) for p in pts))
     print(f"{len(vormen)} unieke busvormen")
-    gezien = set()               # gerichte stukken die al opgenomen zijn
-    tegels = defaultdict(list)   # (tx, ty) -> lijst van polylijnen [(lat, lon) in 1e-5]
+    gezien = set()
+    tegels = defaultdict(list)
     for vorm in vormen:
         pts = vereenvoudig([(a / Q, b / Q) for a, b in vorm])
         q = [(round(a * Q), round(b * Q)) for a, b in pts]
