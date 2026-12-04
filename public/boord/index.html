@@ -44,14 +44,10 @@ try { const q = new URLSearchParams(location.search); if (q.get("route") || q.ge
     <div class="rij" style="gap:8px;flex-wrap:nowrap;margin-bottom:10px"><label for="eigoml" style="min-width:56px">Omloop</label><select id="eigoml" style="flex:1"></select></div>
     <button class="knop primair" id="eigOpen" style="width:100%">Omloop openen</button>
   </div>
-  <div class="kaartje" id="vrijKaart">
-    <h2>Route rijden zonder dienstregeling</h2>
-    <p class="hint" style="margin:0 0 8px">Open een GPX-route (bv. uit de routetekenaar of BRouter-web). Je krijgt de route, de haltes en het volgen op de kaart, zonder uren en zonder voor/achter op schema.</p>
-    <div id="vrijLijst"></div>
-    <input type="file" id="vrijGpx" accept=".gpx,application/gpx+xml" hidden>
-    <button class="knop" id="vrijKies" style="width:100%">📂 GPX-route openen</button>
-    <button class="knop" id="vrijLaatste" style="width:100%;margin-top:8px;display:none"></button>
-    <p id="vrijFout" class="fout" style="margin:8px 0 0"></p>
+  <div class="kaartje" id="routeLinkCard" hidden>
+    <h2>Route</h2>
+    <div id="routeLinkList"></div>
+    <p id="routeLinkError" class="fout" style="margin:8px 0 0"></p>
   </div>
   <div class="kaartje" id="delijnKaart">
     <h2>Omloop ingeven</h2>
@@ -285,6 +281,6 @@ const IC = {
 function fillIcons(root) { (root || document).querySelectorAll("i[data-ic]").forEach(i => { if (IC[i.dataset.ic]) i.outerHTML = IC[i.dataset.ic]; }); }
 fillIcons();
 </script>
-<script src="/boord/app.js"></script>
+<script src="/boord/app.js?v=4"></script>
 </body>
 </html>

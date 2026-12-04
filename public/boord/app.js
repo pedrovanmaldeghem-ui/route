@@ -1971,14 +1971,14 @@ $("ovzlijst").addEventListener("click", e => {
 });
 function ovwStartTrip(i) { goToTrip(i, true).then(() => { if (BLOCK_ID && BLOCK_ID.vrij && BLOCK_ID.geenHaltes && TRIP) $("btnKaart").click(); }); }
 $("ovzStart").onclick = () => ovwStartTrip(_ovwBest);
-$("ovzTerug").onclick = () => { stopGps(); clearInterval(window._rt); clearInterval(window._pt); _rwHide(); show("setup"); freeShowLast(); freeLoadList(); };
+$("ovzTerug").onclick = () => { stopGps(); clearInterval(window._rt); clearInterval(window._pt); _rwHide(); show("setup"); };
 $("menu").addEventListener("click", e => {
   const tr = e.target.closest("button[data-tref]"); if (tr) { startBlock(_hits[+tr.dataset.tref]); return; }
   const ri = e.target.closest("button[data-riti]"); if (ri) { menuClose(); goToTrip(+ri.dataset.riti, true); }
 });
 $("menuSluit").onclick = menuClose;
 $("menuOverzicht").onclick = () => { menuClose(); showOverview(); };
-$("menuTerug").onclick = () => { menuClose(); stopGps(); clearInterval(window._rt); clearInterval(window._pt); _rwHide(); show("setup"); freeShowLast(); freeLoadList(); };
+$("menuTerug").onclick = () => { menuClose(); stopGps(); clearInterval(window._rt); clearInterval(window._pt); _rwHide(); show("setup"); };
 $("btnLijst").onclick = () => { $("lijstwrap").style.display = ""; $("kaart").style.display = "none"; $("volgstrip").style.display = ""; $("navbaan").classList.remove("aan"); $("snelmeter").classList.remove("aan"); $("straatnu").classList.remove("aan"); $("btnLijst").setAttribute("aria-pressed", "true"); $("btnKaart").setAttribute("aria-pressed", "false"); };
 $("btnKaart").onclick = () => { $("lijstwrap").style.display = "none"; $("kaart").style.display = "block"; $("volgstrip").style.display = "none"; $("snelmeter").classList.add("aan"); $("btnLijst").setAttribute("aria-pressed", "false"); $("btnKaart").setAttribute("aria-pressed", "true"); makeMap(); setTimeout(() => mapView && mapView.invalidateSize(), 60); if (lastSnap) { setMarker(); if (navOn) updateNavBanner(lastSnap.s); } };
 function toNextFromList() {
@@ -2581,35 +2581,6 @@ async function startFreeTrip(route) {
   await goToTrip(0, false);
   if (BLOCK_ID && BLOCK_ID.geenHaltes && TRIP) $("btnKaart").click();
 }
-function freeShowLast() {
-  let r = null; try { r = JSON.parse(localStorage.getItem("vrijeRoute") || "null"); } catch {}
-  const b = $("vrijLaatste");
-  if (window._vrijEnkelLink) { b.style.display = "none"; return; }
-  if (r && r.haltes && r.pts) { b.style.display = ""; b.textContent = `▶ Opnieuw rijden: ${r.naam}`; b.onclick = () => startFreeTrip(r); }
-  else b.style.display = "none";
-}
-$("vrijKies").onclick = () => $("vrijGpx").click();
-$("vrijGpx").onchange = async (e) => {
-  const f = e.target.files && e.target.files[0]; e.target.value = "";
-  if (!f) return;
-  $("vrijFout").textContent = "";
-  try { startFreeTrip(freeOutGpx(await f.text(), f.name)); }
-  catch (er) { $("vrijFout").textContent = er.message || "Kon deze route niet openen."; }
-};
-freeShowLast();
-async function freeLoadList() {
-  const box = $("vrijLijst"); if (!box || window._vrijEnkelLink) return;
-  let routes = [];
-  try {
-    const r = await fetch("/api/route", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actie: "lijst" }) });
-    if (r.ok) routes = (await r.json()).routes || [];
-  } catch {}
-  if (window._vrijEnkelLink) return;
-  box.innerHTML = routes.length
-    ? `<p class="hint" style="margin:0 0 6px">Klaargezette routes:</p>` + routes.map(x =>
-        `<button class="knop" data-route="${esc(x.id)}" style="width:100%;margin-bottom:8px;text-align:left">${x.pendel ? IC.wissel : IC.start} ${esc(x.naam)}${x.km ? ` <small style="opacity:.7">· ${String(x.km).replace(".", ",")} km</small>` : ""}</button>`).join("")
-    : "";
-}
 function freeOutSaved(o) {
   const route = freeOutGpx(o.gpx); route.naam = o.naam; route.info = o.info || "";
   if (o.pendel) {
@@ -2627,19 +2598,18 @@ async function freeStartSaved(id) {
   const route = freeOutSaved(d.route); route.id = d.route.id || id;
   startFreeTrip(route);
 }
-$("vrijLijst").addEventListener("click", async (e) => {
+$("routeLinkList").addEventListener("click", async (e) => {
   const b = e.target.closest("button[data-route]"); if (!b) return;
-  $("vrijFout").textContent = ""; b.disabled = true;
+  $("routeLinkError").textContent = ""; b.disabled = true;
   try { await freeStartSaved(b.dataset.route); }
-  catch (er) { $("vrijFout").textContent = er.message || "Kon deze route niet laden."; }
+  catch (er) { $("routeLinkError").textContent = er.message || "Kon deze route niet laden."; }
   finally { b.disabled = false; }
 });
 try {
   const rid = new URLSearchParams(location.search).get("route");
   if (rid) { $("menuTerug").style.display = "none"; $("ovzTerug").style.display = "none"; }
-  if (rid) setTimeout(() => freeStartSaved(rid).catch(er => { document.documentElement.classList.remove("linkstart"); $("vrijFout").textContent = er.message; $("vrijKaart").hidden = false; $("vrijKaart").scrollIntoView(); }), 0);
+  if (rid) setTimeout(() => freeStartSaved(rid).catch(er => { document.documentElement.classList.remove("linkstart"); $("routeLinkError").textContent = er.message; $("routeLinkCard").hidden = false; $("routeLinkCard").scrollIntoView(); }), 0);
 } catch {}
-freeLoadList();
 try {
   if (new URLSearchParams(location.search).get("vrij") === "1") {
     const g = localStorage.getItem("vrijeGpx"); localStorage.removeItem("vrijeGpx");
@@ -2701,12 +2671,10 @@ async function ownInit() {
       const m = document.createElement("div"); m.className = "kaartje";
       m.innerHTML = `<h2>Omloop kiezen</h2><p class="hint" style="margin:0">Voor de omlopen van de netten moet je <a href="/login?terug=/boord/" style="color:inherit">inloggen</a>. Een route zonder dienstregeling open je zonder account via de link die je kreeg.</p>`;
       $("eigKaart").after(m);
-      if (!new URLSearchParams(location.search).get("route")) $("vrijKaart").hidden = true;
-      else {
-        window._vrijEnkelLink = true;
-        $("vrijKies").style.display = "none"; freeShowLast();
-        $("vrijKaart").querySelector("p.hint").style.display = "none";
-        $("vrijLijst").innerHTML = `<button class="knop" data-route="${esc(new URLSearchParams(location.search).get("route"))}" style="width:100%">${IC.start} Route opnieuw starten</button>`;
+      const rid = new URLSearchParams(location.search).get("route");
+      if (rid) {
+        $("routeLinkList").innerHTML = `<button class="knop" data-route="${esc(rid)}" style="width:100%">${IC.start} Route opnieuw starten</button>`;
+        $("routeLinkCard").hidden = false;
       }
       return;
     }
