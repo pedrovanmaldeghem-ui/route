@@ -214,7 +214,7 @@ const mapEl = $("kaart");
 mapEl.addEventListener("dragover", (e) => { e.preventDefault(); });
 mapEl.addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer.files.length) importData(e.dataTransfer.files); });
 
-const LK_DEFAULT = "https://lijnkijker.lijnkijkernet.workers.dev";
+const LK_DEFAULT = "https://lijnkijker.lijnkijker.workers.dev";
 const LK_MAP = { delijn: "gtfs", tec: "tec", mivb: "mivb" };
 $("lijnBron").value = lsGet("ger-lkbron", LK_DEFAULT);
 $("lijnBron").onchange = () => { lsSet("ger-lkbron", $("lijnBron").value.trim().replace(/\/+$/, "")); _lkIndex = {}; searchLine(); };
