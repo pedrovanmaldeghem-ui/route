@@ -164,7 +164,7 @@ async function startEmptyTrip(desc) {
   _rwHide();
   TRIP_I = (desc.volgende != null) ? desc.volgende : desc.vorige;
   _emptyMode = true; _emptyFollow = (desc.volgende != null) ? desc.volgende : null; _emptyBusy = false; _onlyRef = null;
-  _blockReady = false; _endBusy = false;
+  _blockReady = false; _endBusy = false; _stillSince = null;
   startDrive();
   return true;
 }
@@ -600,7 +600,7 @@ $("infoovOk").onclick = () => $("infoov").classList.remove("aan");
 async function goToTrip(i, viaPause) {
   _emptyMode = false; _emptyBusy = false;
   TRIP_I = Math.max(0, Math.min(BLOCK_ID.ritten.length - 1, i));
-  _blockReady = false; _endBusy = false;
+  _blockReady = false; _endBusy = false; _stillSince = null;
   _rwHide();
   const row = BLOCK_ID.ritten[TRIP_I];
   TRIP = await buildTrip(row);
@@ -911,7 +911,7 @@ function render() {
       if (atEnd && !_emptyBusy) { _emptyBusy = true; const v = _emptyFollow; _emptyMode = false; setTimeout(() => { if (v != null) goToTrip(v, true); else showOverview(); }, 300); }
     }
     else if (atEnd && endMin != null && nowT() >= endMin - 0.5) endTrip(true);
-    else if (endMin != null && nowT() >= endMin + 2 && s >= total - 400) endTrip(false);
+    else if (endMin != null && nowT() >= endMin + 2 && s >= total - 150 && standingStillFor() >= 20) endTrip(false);
     if (mapView && lastSnap) setMarker();
     if (navOn) updateNavBanner(s);
   }
@@ -939,6 +939,13 @@ function toast(txt, ms = 4000) {
   clearTimeout(_toastT); _toastT = setTimeout(() => t.classList.remove("aan"), ms);
 }
 let _endBusy = false, _blockReady = false;
+let _stillSince = null;
+function standingStillFor() {
+  if (_speed == null || _speed >= 3) { _stillSince = null; return 0; }
+  const t = performance.now();
+  if (_stillSince == null) _stillSince = t;
+  return (t - _stillSince) / 1000;
+}
 const ACC_CALM = 0.8, PULL_JERK = 1.5, REM_JERK = -2.0;
 function noteDriving(a, v, dts, m) {
   const st = _tripStat; if (!st || _emptyMode || (BLOCK_ID && BLOCK_ID.vrij)) return;
@@ -1353,14 +1360,21 @@ function newFollowTarget(lat, lon, angle, s) {
   _followSeg = followSegment(lat, lon, s, nowT, dur);
 }
 let _ownZoomUntil = 0;
-function followMove(center, zTarget, dotEl) {
+let _zoomBusy = false, _zoomEndT = 0, _zoomEndTimer = null;
+function followMove(center, zTarget) {
   if (mapView._animatingZoom) return;
   const zNow = mapView.getZoom();
-  if (_zoomMode === "auto" && Math.abs(zTarget - zNow) >= 0.15) {
-    _ownZoomUntil = performance.now() + 1000;
-    mapView.setZoomAround(L.latLng(dotEl), Math.round(zTarget * 20) / 20, { animate: true });
+  if (_zoomMode === "auto" && Math.abs(zTarget - zNow) >= 0.01 && typeof mapView._move === "function") {
+    const t = performance.now();
+    _ownZoomUntil = t + 600;
+    mapView._move(center, zTarget, { pinch: true, round: false });
+    _zoomBusy = true;
+    if (t - _zoomEndT > 500) { _zoomEndT = t; mapView._moveEnd(true); }
+    clearTimeout(_zoomEndTimer);
+    _zoomEndTimer = setTimeout(() => { if (_zoomBusy && mapView) { _zoomBusy = false; _zoomEndT = performance.now(); mapView._moveEnd(true); } }, 300);
     return;
   }
+  if (_zoomBusy) { _zoomBusy = false; _zoomEndT = performance.now(); mapView._moveEnd(true); }
   mapView.setView(center, zNow, { animate: false });
 }
 function startFollowAnim() {
@@ -1394,7 +1408,7 @@ function startFollowAnim() {
     const mpp = 156543.03392 * Math.cos(_followNow.lat * Math.PI / 180) / Math.pow(2, mapView.getZoom());
     const ahead = mpp * aheadPx();
     if (marker) marker.setLatLng([_followNow.lat, _followNow.lon]);
-    followMove(pointFrom(_followNow.lat, _followNow.lon, _followNow.hoek, ahead), z, [_followNow.lat, _followNow.lon]);
+    followMove(pointFrom(_followNow.lat, _followNow.lon, _followNow.hoek, ahead), z);
     if (mapView.setBearing) { try { mapView.setBearing(-_followNow.hoek); } catch {} }
     const dh = Math.abs(((_followTarget.hoek - _followNow.hoek + 540) % 360) - 180);
     if (!isRunning && !tilts && dh < 0.3 && !_zoomMoves && !mapView._animatingZoom) { _followNow.hoek = _followTarget.hoek; return; }
