@@ -78,5 +78,4 @@ export async function currentUser(st, env, req) {
   }
   return u;
 }
-export async function requireAccess(st, env, req) { return !authOn(env) ? true : !!(await currentUser(st, env, req)); }
 export const adminOk = (env, w) => { const a = env && env.ADMIN_WACHTWOORD; return !!a && w === a; };
