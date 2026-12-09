@@ -518,6 +518,8 @@ function onlyThemeTo() {
   colorRoute();
   const v = _bright[dark ? "donker" : "licht"];
   document.documentElement.style.setProperty("--kaartlicht", (dark ? 1.2 + v * 0.012 : 1 + v * 0.006).toFixed(2));
+  // Een filter op de bewegende kaarttegels kost elk beeld GPU-werk: enkel zetten als de helderheid echt is aangepast.
+  document.documentElement.classList.toggle("kaartgedimd", !dark && +v !== 0);
   const layer = $("dimlaag");
   layer.style.background = v < 0 ? "#000" : "#fff";
   layer.style.opacity = v < 0 ? (-v / 100).toFixed(2) : (dark ? (v * 0.003).toFixed(3) : 0);

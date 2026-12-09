@@ -326,6 +326,10 @@ function startFollowAnim() {
     if (!mapView || !followMode || !_followTarget || !_followNow) return;
     tnu = tnu || performance.now();
     watchFps(tnu);
+    // Zuinig: hooguit ~30 keer per seconde de kaart verschuiven. Aan 50 km/u schuift de
+    // kaart dan minder dan 1 pixel per stap, dus het blijft er even vlot uitzien, maar de
+    // gsm (GPU) moet maar half zoveel beelden maken en wordt minder warm.
+    if (tnu - _followFrameT < 30) { _followAnim = requestAnimationFrame(step); return; }
     const dt = Math.min(100, Math.max(0, tnu - _followFrameT)); _followFrameT = tnu;
     let isRunning = false;
     if (_followSeg) {
