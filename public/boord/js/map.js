@@ -285,14 +285,15 @@ function calmRenderer(lyr) {
   mapView.off("rotate", r._update, r);
   mapView.on("moveend rotate", maybe);
 }
-// Lichte modus voor oudere of tragere gsm's. Tijdens het volgen meten we hoe vlot
-// de kaart loopt. Haalt de gsm 4 seconden lang geen 20 beelden per seconde, dan
-// schakelen we de gekantelde (3D) kaart uit, want die vraagt het meeste werk, en
-// tekenen we hooguit 30 beelden per seconde. Dat onthouden we 14 dagen.
+// Weergave van de kaart tijdens het volgen. Standaard is de kaart plat ("licht"):
+// die loopt op elke gsm vlot (60 beelden per seconde, zoals de versie van oktober).
+// De gekantelde 3D-kaart kost veel meer rekenwerk. Kiest de chauffeur "auto", dan
+// krijgt hij 3D, maar haalt de gsm 4 seconden lang geen 20 beelden per seconde,
+// dan gaat de kaart vanzelf plat. Dat onthouden we 14 dagen.
 const LICHT_KEY = "bp-licht", WEERGAVE_KEY = "bp-weergave";
-let _weergave = "auto", _licht = false;
+let _weergave = "licht", _licht = true;
 try {
-  _weergave = localStorage.getItem(WEERGAVE_KEY) || "auto";
+  _weergave = localStorage.getItem(WEERGAVE_KEY) || "licht";
   const v = +localStorage.getItem(LICHT_KEY);
   _licht = _weergave === "licht" || (_weergave === "auto" && v > 0 && Date.now() - v < 14 * 864e5);
 } catch {}
@@ -310,7 +311,7 @@ function setLight(on, auto) {
   _fpsSlowMs = 0; _fpsEma = 0;
   try { if (on && auto) localStorage.setItem(LICHT_KEY, String(Date.now())); else if (!on) localStorage.removeItem(LICHT_KEY); } catch {}
   setTilt();
-  if (on && auto && typeof toast === "function") toast("Lichte kaart aan: deze gsm heeft het moeilijk met de 3D-kaart. Aanpassen kan via Meer > Weergave.");
+  if (on && auto && typeof toast === "function") toast("Kaart staat nu plat: deze gsm heeft het moeilijk met de 3D-kaart. Aanpassen kan via Meer > Weergave.");
 }
 function setWeergave(w) {
   _weergave = w;
@@ -325,7 +326,6 @@ function startFollowAnim() {
     if (!mapView || !followMode || !_followTarget || !_followNow) return;
     tnu = tnu || performance.now();
     watchFps(tnu);
-    if (_licht && tnu - _followFrameT < 30) { _followAnim = requestAnimationFrame(step); return; }
     const dt = Math.min(100, Math.max(0, tnu - _followFrameT)); _followFrameT = tnu;
     let isRunning = false;
     if (_followSeg) {
