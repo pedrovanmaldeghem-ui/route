@@ -490,6 +490,8 @@ function showTC(t, avg, rest, derived) {
 }
 const kmText = m => m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m / 10) * 10 + " m";
 $("zoomKeuze").value = _zoomMode;
+$("weergaveKeuze").value = _weergave;
+$("weergaveKeuze").onchange = () => setWeergave($("weergaveKeuze").value);
 $("zoomKeuze").onchange = () => {
   _zoomMode = $("zoomKeuze").value; _zoomAuto = null; _zoomExtra = 0;
   try { localStorage.setItem("lk-boord-zoom", _zoomMode); } catch {}
