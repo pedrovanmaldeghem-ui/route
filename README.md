@@ -55,6 +55,12 @@ workflow in Lijnkijker (`boord-sync.yml`) kopieert elke wijziging op `main` auto
 Pas de boordcomputer dus in Lijnkijker aan, niet hier. Het verschil tussen de twee sites zit enkel in
 `public/boord/modus.js` (hier `"eigen"`) en `sw.js`, die niet gekopieerd worden.
 
+De code van de boordcomputer staat in `public/boord/js/`, in deze volgorde geladen: `core.js` (gegevens
+laden, hulpfuncties), `route.js` (ritten en routelijn opbouwen), `drive.js` (omlopen, ritten, gps,
+snelheid), `map.js` (kaart, volgen, routebegeleiding, omleidingen) en `panels.js` (menu, aansluitingen,
+flitspalen, instellingen, vrije routes, eigen netten). `app.js` laadt enkel nog deze bestanden, voor
+pagina's die van voor de opsplitsing bewaard zijn.
+
 ## Busnet (buslijnen volgen in de routetekenaar)
 
 `public/busnet/` bevat de echte busritten (vormlijnen) van De Lijn, TEC en MIVB, in tegels. De
