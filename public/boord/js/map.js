@@ -124,6 +124,7 @@ function makeMap() {
   }
   if (!ROT) loadRot();
   doneLayer = L.polyline([], { color: "#8a8f98", weight: 9, opacity: .85, lineJoin: "round" }).addTo(mapView);
+  calmRenderer(doneLayer);
   drawArrows();
   setTilt();
   setLaneWidth();
@@ -245,22 +246,43 @@ function newFollowTarget(lat, lon, angle, s) {
   _followSeg = followSegment(lat, lon, s, nowT, dur);
 }
 let _ownZoomUntil = 0;
-let _zoomBusy = false, _zoomEndT = 0, _zoomEndTimer = null;
 function followMove(center, zTarget) {
   if (mapView._animatingZoom) return;
   const zNow = mapView.getZoom();
-  if (_zoomMode === "auto" && Math.abs(zTarget - zNow) >= 0.01 && typeof mapView._move === "function") {
-    const t = performance.now();
-    _ownZoomUntil = t + 600;
-    mapView._move(center, zTarget, { pinch: true, round: false });
-    _zoomBusy = true;
-    if (t - _zoomEndT > 500) { _zoomEndT = t; mapView._moveEnd(true); }
-    clearTimeout(_zoomEndTimer);
-    _zoomEndTimer = setTimeout(() => { if (_zoomBusy && mapView) { _zoomBusy = false; _zoomEndT = performance.now(); mapView._moveEnd(true); } }, 300);
-    return;
-  }
-  if (_zoomBusy) { _zoomBusy = false; _zoomEndT = performance.now(); mapView._moveEnd(true); }
-  mapView.setView(center, zNow, { animate: false });
+  const zoomt = _zoomMode === "auto" && Math.abs(zTarget - zNow) >= 0.01;
+  if (zoomt) _ownZoomUntil = performance.now() + 600;
+  followPan(center, zoomt ? zTarget : zNow, zoomt);
+}
+// leaflet-rotate tekent het SVG-vlak van de routelijn bij elke draai ("rotate")
+// volledig opnieuw. Tijdens het volgen draait de kaart elke frame een beetje mee,
+// dus dat beperken we tot hooguit eens per 400 ms; tussendoor draait de lijn
+// gewoon mee met de kaart.
+function calmRenderer(lyr) {
+  const r = lyr && mapView.getRenderer && mapView.getRenderer(lyr);
+  if (!r || r._rustig || typeof r._update !== "function") return;
+  r._rustig = true;
+  mapView.off("rotate", r._update, r);
+  mapView.on("rotate", L.Util.throttle(r._update, 400, r));
+}
+// Volgen zonder de kaart elke frame volledig opnieuw op te bouwen. setView() vuurt
+// telkens "moveend", waardoor Leaflet de paarse route (een groot, gekanteld
+// SVG-vlak) tientallen keren per seconde opnieuw tekent. Op een gsm raakt de GPU
+// daar niet mee rond en verdwijnt een deel van de lijn even (knipperen). Nu schuift
+// (en zoomt) de kaart elke frame alleen, en werkt Leaflet de lagen hooguit om de
+// 400 ms bij.
+let _panEndT = 0, _panEndTimer = null, _panZoomed = false;
+function panEnd() {
+  if (!mapView) return;
+  _panEndT = performance.now();
+  const z = _panZoomed; _panZoomed = false;
+  mapView._moveEnd(z);
+}
+function followPan(center, z, zoomt) {
+  if (zoomt) { _panZoomed = true; mapView._move(L.latLng(center), z, { pinch: true, round: false }); }
+  else mapView._move(L.latLng(center), z);
+  clearTimeout(_panEndTimer);
+  if (performance.now() - _panEndT > 400) panEnd();
+  else _panEndTimer = setTimeout(panEnd, 400);
 }
 function startFollowAnim() {
   if (_followAnim != null) return;
@@ -294,7 +316,10 @@ function startFollowAnim() {
     const ahead = mpp * aheadPx();
     if (marker) marker.setLatLng([_followNow.lat, _followNow.lon]);
     followMove(pointFrom(_followNow.lat, _followNow.lon, _followNow.hoek, ahead), z);
-    if (mapView.setBearing) { try { mapView.setBearing(-_followNow.hoek); } catch {} }
+    if (mapView.setBearing) {
+      const db = Math.abs(((-_followNow.hoek - mapView.getBearing()) % 360 + 540) % 360 - 180);
+      if (db >= 0.1) { try { mapView.setBearing(-_followNow.hoek); } catch {} }
+    }
     const dh = Math.abs(((_followTarget.hoek - _followNow.hoek + 540) % 360) - 180);
     if (!isRunning && !tilts && dh < 0.3 && !_zoomMoves && !mapView._animatingZoom) { _followNow.hoek = _followTarget.hoek; return; }
     _followAnim = requestAnimationFrame(step);
