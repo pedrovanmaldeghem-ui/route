@@ -6,7 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/*", "!/img/*", "!/vendor/*", "!/busnet/*", "!/routetekenaar/*", "!/favicon.ico", "!/robots.txt", "!/apple-touch-icon.png", "!/boord/modus.js", "!/admin.css", "!/app.css", "!/app.js", "!/boord/app.css", "!/boord/app.js", "!/driven.css", "!/driven.js", "!/extra.css", "!/extra.js", "!/login.css", "!/own-map.css", "!/own-map.js", "!/own-network.css", "!/own-network.js", "!/route-drawer.css", "!/route-drawer.js", "!/stop-board.css", "!/stop-board.js"]
+run_worker_first = ["/*", "!/img/*", "!/vendor/*", "!/busnet/*", "!/routetekenaar/*", "!/favicon.ico", "!/robots.txt", "!/apple-touch-icon.png", "!/boord/modus.js", "!/admin.css", "!/app.css", "!/app.js", "!/boord/app.css", "!/boord/app.js", "!/boord/js/*", "!/driven.css", "!/driven.js", "!/extra.css", "!/extra.js", "!/login.css", "!/own-map.css", "!/own-map.js", "!/own-network.css", "!/own-network.js", "!/route-drawer.css", "!/route-drawer.js", "!/stop-board.css", "!/stop-board.js"]
 
 [[kv_namespaces]]
 binding = "EIGENNET"
