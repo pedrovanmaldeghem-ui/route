@@ -127,6 +127,7 @@ function makeMap() {
   drawArrows();
   setTilt();
   setLaneWidth();
+  watchMapSize();
   labelLayer = L.layerGroup(); _stopMk = [];
   TRIP.halten.forEach((h, hi) => { if (h.lat == null) return;
     _stopMk.push(L.circleMarker([h.lat, h.lon], { radius: 11, color: routeColor(), weight: 3, fillColor: "#fff", fillOpacity: 1 }).addTo(mapView)
@@ -397,6 +398,29 @@ function drawPts() {
   }
   while (i < pts.length) out.push(pts[i++]);
   return out;
+}
+// Als het kaartvak van hoogte verandert (bv. de trajectcontrole- of flitsmelding
+// verschijnt of verdwijnt bovenaan), moet de kaart dat weten. Anders rekent ze met
+// de oude hoogte en zakt het volg-pijltje onder de rand van het scherm.
+let _sizeObs = null, _sizeH = 0, _sizeW = 0;
+function watchMapSize() {
+  if (_sizeObs || typeof ResizeObserver !== "function") return;
+  _sizeObs = new ResizeObserver(() => {
+    const k = $("kaart"), h = k.clientHeight, w = k.clientWidth;
+    if (!h || !w || (h === _sizeH && w === _sizeW)) return;
+    _sizeH = h; _sizeW = w;
+    onMapResize();
+  });
+  _sizeObs.observe($("kaart"));
+}
+function onMapResize() {
+  if (!mapView) return;
+  setTiltTransform();
+  mapView.invalidateSize({ animate: false, pan: false });
+  if (followMode && _followNow && !mapView._animatingZoom) {
+    const ahead = mapMpp() * aheadPx();
+    mapView.setView(pointFrom(_followNow.lat, _followNow.lon, _followNow.hoek, ahead), mapView.getZoom(), { animate: false });
+  } else if (followMode && lastSnap) setMarker();
 }
 const BUS_BELOW = 66;
 function aheadPx() {
