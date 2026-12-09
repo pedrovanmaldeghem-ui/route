@@ -246,43 +246,77 @@ function newFollowTarget(lat, lon, angle, s) {
   _followSeg = followSegment(lat, lon, s, nowT, dur);
 }
 let _ownZoomUntil = 0;
+let _zoomBusy = false, _zoomEndT = 0, _zoomEndTimer = null;
 function followMove(center, zTarget) {
   if (mapView._animatingZoom) return;
   const zNow = mapView.getZoom();
-  const zoomt = _zoomMode === "auto" && Math.abs(zTarget - zNow) >= 0.01;
-  if (zoomt) _ownZoomUntil = performance.now() + 600;
-  followPan(center, zoomt ? zTarget : zNow, zoomt);
+  if (_zoomMode === "auto" && Math.abs(zTarget - zNow) >= 0.01 && typeof mapView._move === "function") {
+    const t = performance.now();
+    _ownZoomUntil = t + 600;
+    mapView._move(L.latLng(center), zTarget, { pinch: true, round: false });
+    _zoomBusy = true;
+    if (t - _zoomEndT > 500) { _zoomEndT = t; mapView._moveEnd(true); }
+    clearTimeout(_zoomEndTimer);
+    _zoomEndTimer = setTimeout(() => { if (_zoomBusy && mapView) { _zoomBusy = false; _zoomEndT = performance.now(); mapView._moveEnd(true); } }, 300);
+    return;
+  }
+  if (_zoomBusy) { _zoomBusy = false; _zoomEndT = performance.now(); mapView._moveEnd(true); }
+  mapView.setView(center, zNow, { animate: false });
 }
-// leaflet-rotate tekent het SVG-vlak van de routelijn bij elke draai ("rotate")
-// volledig opnieuw. Tijdens het volgen draait de kaart elke frame een beetje mee,
-// dus dat beperken we tot hooguit eens per 400 ms; tussendoor draait de lijn
-// gewoon mee met de kaart.
+// De paarse routelijn is een groot, gekanteld SVG-vlak. Leaflet (met leaflet-rotate)
+// tekent dat volledig opnieuw na elke verschuiving ("moveend") en elke draai
+// ("rotate"), tijdens het volgen dus bij elk beeld. Op een gsm raakt de GPU daar niet
+// mee rond en verdwijnt een stuk van de lijn even (knipperen). De kaart zelf schuift
+// en draait nog elk beeld mee; alleen het hertekenen van de lijn gebeurt minder vaak:
+// om de 400 ms, of sneller zodra de kaart 3 graden gedraaid is (bochten).
 function calmRenderer(lyr) {
   const r = lyr && mapView.getRenderer && mapView.getRenderer(lyr);
   if (!r || r._rustig || typeof r._update !== "function") return;
   r._rustig = true;
+  const brg = () => (mapView && mapView.getBearing ? mapView.getBearing() : 0);
+  let t0 = 0, b0 = brg(), tm = null;
+  const upd = () => { clearTimeout(tm); tm = null; if (!r._map) return; t0 = performance.now(); b0 = brg(); r._update(); };
+  const maybe = () => {
+    const dt = performance.now() - t0, db = Math.abs(((brg() - b0) % 360 + 540) % 360 - 180);
+    if (dt >= 400 || (dt >= 60 && db >= 3)) upd();
+    else if (!tm) tm = setTimeout(upd, 400 - dt);
+  };
+  mapView.off("moveend", r._update, r);
   mapView.off("rotate", r._update, r);
-  mapView.on("rotate", L.Util.throttle(r._update, 400, r));
+  mapView.on("moveend rotate", maybe);
 }
-// Volgen zonder de kaart elke frame volledig opnieuw op te bouwen. setView() vuurt
-// telkens "moveend", waardoor Leaflet de paarse route (een groot, gekanteld
-// SVG-vlak) tientallen keren per seconde opnieuw tekent. Op een gsm raakt de GPU
-// daar niet mee rond en verdwijnt een deel van de lijn even (knipperen). Nu schuift
-// (en zoomt) de kaart elke frame alleen, en werkt Leaflet de lagen hooguit om de
-// 400 ms bij.
-let _panEndT = 0, _panEndTimer = null, _panZoomed = false;
-function panEnd() {
-  if (!mapView) return;
-  _panEndT = performance.now();
-  const z = _panZoomed; _panZoomed = false;
-  mapView._moveEnd(z);
+// Weergave van de kaart tijdens het volgen. Standaard is de kaart plat ("licht"):
+// die loopt op elke gsm vlot (60 beelden per seconde, zoals de versie van oktober).
+// De gekantelde 3D-kaart kost veel meer rekenwerk. Kiest de chauffeur "auto", dan
+// krijgt hij 3D, maar haalt de gsm 4 seconden lang geen 20 beelden per seconde,
+// dan gaat de kaart vanzelf plat. Dat onthouden we 14 dagen.
+const LICHT_KEY = "bp-licht", WEERGAVE_KEY = "bp-weergave";
+let _weergave = "licht", _licht = true;
+try {
+  _weergave = localStorage.getItem(WEERGAVE_KEY) || "licht";
+  const v = +localStorage.getItem(LICHT_KEY);
+  _licht = _weergave === "licht" || (_weergave === "auto" && v > 0 && Date.now() - v < 14 * 864e5);
+} catch {}
+let _fpsLast = 0, _fpsEma = 0, _fpsSlowMs = 0;
+function watchFps(tnu) {
+  const raw = _fpsLast ? tnu - _fpsLast : 0; _fpsLast = tnu;
+  if (_licht || _weergave !== "auto" || !raw || raw > 500) return;
+  _fpsEma = _fpsEma ? _fpsEma + (raw - _fpsEma) * 0.08 : raw;
+  _fpsSlowMs = _fpsEma > 50 ? _fpsSlowMs + raw : 0;
+  if (_fpsSlowMs > 4000) setLight(true, true);
 }
-function followPan(center, z, zoomt) {
-  if (zoomt) { _panZoomed = true; mapView._move(L.latLng(center), z, { pinch: true, round: false }); }
-  else mapView._move(L.latLng(center), z);
-  clearTimeout(_panEndTimer);
-  if (performance.now() - _panEndT > 400) panEnd();
-  else _panEndTimer = setTimeout(panEnd, 400);
+function setLight(on, auto) {
+  if (_licht === on) return;
+  _licht = on;
+  _fpsSlowMs = 0; _fpsEma = 0;
+  try { if (on && auto) localStorage.setItem(LICHT_KEY, String(Date.now())); else if (!on) localStorage.removeItem(LICHT_KEY); } catch {}
+  setTilt();
+  if (on && auto && typeof toast === "function") toast("Kaart staat nu plat: deze gsm heeft het moeilijk met de 3D-kaart. Aanpassen kan via Meer > Weergave.");
+}
+function setWeergave(w) {
+  _weergave = w;
+  try { localStorage.setItem(WEERGAVE_KEY, w); } catch {}
+  setLight(w === "licht", false);
 }
 function startFollowAnim() {
   if (_followAnim != null) return;
@@ -291,6 +325,7 @@ function startFollowAnim() {
     _followAnim = null;
     if (!mapView || !followMode || !_followTarget || !_followNow) return;
     tnu = tnu || performance.now();
+    watchFps(tnu);
     const dt = Math.min(100, Math.max(0, tnu - _followFrameT)); _followFrameT = tnu;
     let isRunning = false;
     if (_followSeg) {
@@ -479,7 +514,7 @@ function setLaneWidth() {
 }
 function setTilt() {
   const v = $("kaartvlak"); if (!v || !mapView) return;
-  const on = !!followMode;
+  const on = !!followMode && !_licht;
   if (v.classList.contains("kantel") === on) return;
   v.classList.toggle("kantel", on);
   if (on) _tiltAngle = tiltTarget();
