@@ -14,7 +14,7 @@ let _prevT = 0;
 let followMode = true;
 let _followNow = null, _followTarget = null, _followAnim = null;
 const LOOK_AHEAD = 45;
-let navOn = false;
+let navOn = true;   // routebegeleiding staat standaard aan
 window.__b = { get RIT() { return TRIP; }, get snap() { return lastSnap; }, get simLead() { return simLead; }, get OMLOOP() { return BLOCK_ID; } };
 
 function nowT() { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
