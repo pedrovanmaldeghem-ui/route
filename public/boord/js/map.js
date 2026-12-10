@@ -571,6 +571,30 @@ async function loadRot() {
 }
 const rankText = n => n === 1 ? "1ste" : n + "de";
 const course360 = (a, b) => (course(a, b) + 360) % 360;
+// Welke afslag van de rotonde. rotondes.json kent per tak de hoek op 12 m en 30 m buiten de
+// ring: daarmee vinden we langs welke tak de bus oprijdt en langs welke hij afrijdt, ook als
+// de lijn vlak bij de ring de bocht afsnijdt (in Nederbrakel leek zo de oprit al de afrit en
+// werd het "4de afslag" i.p.v. de 1ste). Daarna tellen we in tegenwijzerzin de afritten.
+function rotAfslagNr(k, sIn, sOut) {
+  const T = k.takken, ring = k.ring || k.R;
+  const hv = (x, y) => Math.abs(((x - y + 540) % 360) - 180), ccw = (a, b) => ((a - b) % 360 + 360) % 360;
+  const voor = d => { let x = sIn; for (let y = sIn; y <= sOut; y += 2) { if (meter(k.c, pointOpS(y)) <= ring + 6) break; x = y; }
+    for (let y = x; y >= Math.max(0, sIn - 80); y -= 2) if (meter(k.c, pointOpS(y)) >= d) return course360(k.c, pointOpS(y));
+    return course360(k.c, pointOpS(Math.max(0, sIn - 80))); };
+  const na = d => { let x = sOut; for (let y = sOut; y >= sIn; y -= 2) { if (meter(k.c, pointOpS(y)) <= ring + 6) break; x = y; }
+    const eind = Math.min(TRIP.geo.totaal, sOut + 80);
+    for (let y = x; y <= eind; y += 2) if (meter(k.c, pointOpS(y)) >= d) return course360(k.c, pointOpS(y));
+    return course360(k.c, pointOpS(eind)); };
+  const bi = [voor(ring + 12), voor(ring + 30)], bo = [na(ring + 12), na(ring + 30)];
+  const kies = (vlag, b) => { let best = null;
+    for (const t of T) if (t[3] & vlag) { const kost = hv(t[1], b[0]) + hv(t[2], b[1]); if (!best || kost < best.kost) best = { kost, h: t[0] }; }
+    return best; };
+  const op = kies(1, bi), af = kies(2, bo);
+  if (!op || !af) return null;
+  const uit = [...new Set(T.filter(t => t[3] & 2).map(t => t[0]))];
+  if (op.h === af.h) return uit.length;
+  return uit.filter(h => h !== op.h && ccw(op.h, h) > 0 && ccw(op.h, h) <= ccw(op.h, af.h)).length || null;
+}
 function rotPassages() {
   if (!ROT || !TRIP || !TRIP.pts || TRIP.pts.length < 2 || !TRIP.geo) return [];
   if (_rotFor === TRIP) return _rotTrip;
@@ -580,7 +604,7 @@ function rotPassages() {
   for (const p of pts) { la0 = Math.min(la0, p[0]); la1 = Math.max(la1, p[0]); lo0 = Math.min(lo0, p[1]); lo1 = Math.max(lo1, p[1]); }
   const m = 0.003, inside = (a, b) => a >= la0 - m && a <= la1 + m && b >= lo0 - m && b <= lo1 + m;
   const cand = [];
-  for (const r of ROT.r) if (inside(r[0], r[1])) cand.push({ c: [r[0], r[1]], R: r[2] + 6, ring: r[2], hoeken: r[3], mini: false });
+  for (const r of ROT.r) if (inside(r[0], r[1])) cand.push({ c: [r[0], r[1]], R: r[2] + 6, ring: r[2], hoeken: r[3], takken: r[4], mini: false });
   for (const r of ROT.m) if (inside(r[0], r[1])) cand.push({ c: [r[0], r[1]], R: 12, hoeken: null, mini: true });
   for (const k of cand) {
     const RR = k.R + (k.mini ? 12 : 25);
@@ -605,7 +629,8 @@ function rotPassages() {
       const netValue = ((kOut - kIn + 540) % 360) - 180;
       const side = Math.abs(netValue) <= 35 ? "rechtdoor" : Math.abs(netValue) >= 150 ? "terug" : (netValue > 0 ? "rechts" : "links");
       let no = null;
-      if (k.hoeken && k.hoeken.length >= 3) {
+      if (k.takken && k.takken.length >= 2) no = rotAfslagNr(k, sIn, sOut);
+      else if (k.hoeken && k.hoeken.length >= 3) {
         const aIn = course360(k.c, pIn), aOut = course360(k.c, pOut);
         const d = ((aIn - aOut) % 360 + 360) % 360;
         no = k.hoeken.filter(a => { const o = ((aIn - a) % 360 + 360) % 360; return o > 20 && o <= d + 25; }).length || null;

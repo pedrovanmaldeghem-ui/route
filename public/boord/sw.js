@@ -1,9 +1,9 @@
-const CACHE = "buspilot-eigen-v9";
+const CACHE = "buspilot-eigen-v10";
 const SHELL = [
   "./",
   "manifest.json",
   "modus.js",
-  "/boord/js/core.js?v=9", "/boord/js/route.js?v=9", "/boord/js/drive.js?v=9", "/boord/js/map.js?v=9", "/boord/js/panels.js?v=9",
+  "/boord/js/core.js?v=10", "/boord/js/route.js?v=10", "/boord/js/drive.js?v=10", "/boord/js/map.js?v=10", "/boord/js/panels.js?v=10",
   "app.css",
   "/img/bp-180.png", "/img/bp-192.png", "/img/bp-512.png",
   "/img/favicon-32.png", "/img/favicon-16.png",
