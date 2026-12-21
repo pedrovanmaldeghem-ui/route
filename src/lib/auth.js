@@ -78,4 +78,10 @@ export async function currentUser(st, env, req) {
   }
   return u;
 }
-export const adminOk = (env, w) => { const a = env && env.ADMIN_WACHTWOORD; return !!a && w === a; };
+export const adminOk = (env, w) => {
+  const a = env && env.ADMIN_WACHTWOORD;
+  if (!a || typeof w !== "string" || w.length !== a.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= w.charCodeAt(i) ^ a.charCodeAt(i);
+  return diff === 0;
+};
