@@ -1,3 +1,10 @@
+# Koppen voor de vaste bestanden die niet langs de worker gaan. De rest krijgt ze van SAFE_HEADERS in src/index.js.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+
 /
   Cache-Control: no-cache
 /*.html

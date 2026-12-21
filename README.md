@@ -14,7 +14,7 @@ een eigen opslag en een eigen login.
 | `/login` | Inloggen of een account aanvragen |
 | `/extra` | Extra routes en pendels (heen + terug GPX): opslaan, te rijden in de boordcomputer via de link per route (zonder dienstregeling) |
 | `/routetekenaar` | Routes tekenen (busprofiel), als GPX downloaden of **op de site opslaan** |
-| `/admin` | Accounts goedkeuren, rechten geven, netten overnemen uit Lijnkijker |
+| `/admin` | Accounts goedkeuren, rechten geven, netten inladen uit back-upbestanden |
 
 Opslag: KV `EIGENNET` (netten onder `eigennet:net/<id>`, vaste routes onder `eigennet:route/<id>` en
 `eigennet:routemeta/<id>`, accounts onder `auth:`) en D1 `DB`
@@ -31,9 +31,7 @@ Opslag: KV `EIGENNET` (netten onder `eigennet:net/<id>`, vaste routes onder `eig
    - `AUTH_SECRET`: een lange willekeurige tekst. Zonder deze staat de login uit en is alles open.
    - `ADMIN_WACHTWOORD`: wachtwoord voor `/admin`.
 5. Open `https://eigennet.<jouw-subdomein>.workers.dev/admin`, log in met het beheerderswachtwoord.
-6. **Netten overnemen**: vul bij "Netten overnemen uit Lijnkijker" het adres van Lijnkijker in en klik
-   *Netten overnemen*. Krijg je de melding over de Benelux, vul dan ook de testsleutel (`TESTKEY`) van
-   Lijnkijker in.
+6. **Netten inladen**: kies bij "Netten inladen uit back-upbestanden" de `.raw.json`-bestanden van de export.
 7. Maak je eigen account aan via `/login` → *Account aanvragen*, keur het goed in `/admin` en vink
    **Bouwer** aan.
 8. Zet in Lijnkijker de variabele `EIGENNET_URL` op het nieuwe adres. Vanaf dan sturen de oude links

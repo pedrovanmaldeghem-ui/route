@@ -1,5 +1,5 @@
-import { authOn, currentUser, getUser, setUser, allUsers, emailKey, checkPassword, hashPassword, hashStale, validEmail, makeToken, readToken, tokenOutReq, cookieSet, cookieClear, adminOk, newSid, MAX_SESSIONS } from "../lib/auth.js";
-import { RIGHT_KEYS, cleanRights, json, netId } from "./shared.js";
+import { authOn, currentUser, getUser, setUser, allUsers, emailKey, checkPassword, hashPassword, hashStale, validEmail, makeToken, readToken, tokenOutReq, cookieSet, cookieClear, newSid, MAX_SESSIONS } from "../lib/auth.js";
+import { RIGHT_KEYS, adminTry, cleanRights, json, netId } from "./shared.js";
 
 const RL_MAX = 8, RL_WINDOW = 15 * 60 * 1000, RL_BLOCK = 15 * 60 * 1000;
 export async function authLogin(req, env, c) {
@@ -38,12 +38,18 @@ export async function authLogin(req, env, c) {
 export async function authRegister(req, env, c) {
   if (req.method !== "POST") return json({ fout: "methode" }, 405);
   try {
+    const ip = req.headers.get("CF-Connecting-IP") || "?", nowT = Date.now(), rlKey = `rl/register/${ip}`;
+    const rl = (await c.authSt.get(rlKey, { type: "json" })) || { n: 0, start: nowT };
+    if (nowT - rl.start > 3600000) { rl.n = 0; rl.start = nowT; }
+    if (rl.n >= 5) return json({ fout: "Te veel aanvragen vanaf dit adres. Probeer later opnieuw." }, 429);
     const b = await req.json().catch(() => ({}));
     const firstName = String(b.voornaam || "").trim().slice(0, 60), nameStr = String(b.naam || "").trim().slice(0, 60);
     const email = String(b.email || "").trim().toLowerCase(), password = String(b.wachtwoord || "");
     if (!firstName || !nameStr) return json({ fout: "Vul je voornaam en naam in." }, 400);
     if (!validEmail(email)) return json({ fout: "Geef een geldig e-mailadres." }, 400);
     if (password.length < 8) return json({ fout: "Kies een wachtwoord van minstens 8 tekens." }, 400);
+    rl.n++;
+    await c.authSt.setJSON(rlKey, rl);
     if (await getUser(c.authSt, email)) return json({ fout: "Er bestaat al een account met dit e-mailadres." }, 409);
     await setUser(c.authSt, { email, voornaam: firstName, naam: nameStr, wachtwoord: await hashPassword(password), status: "pending", aangemaakt: Date.now(), rechten: cleanRights({ kijken: true }) });
     return json({ ok: true, status: "pending" });
@@ -72,7 +78,9 @@ export async function authMe(req, env, c) {
 export async function authAdmin(req, env, c) {
   if (req.method !== "POST") return json({ fout: "methode" }, 405);
   const b = await req.json().catch(() => ({}));
-  if (!adminOk(env, b.beheer)) return json({ fout: "Beheerderswachtwoord klopt niet." }, 401);
+  const ok = await adminTry(req, env, c, b.beheer);
+  if (ok === null) return json({ fout: "Te veel foute pogingen. Wacht 15 minuten en probeer opnieuw." }, 429);
+  if (!ok) return json({ fout: "Beheerderswachtwoord klopt niet." }, 401);
   const action = b.actie || "lijst";
   if (action === "lijst") {
     const rank = (s) => (s === "pending" ? 0 : 1);
@@ -93,34 +101,6 @@ export async function authAdmin(req, env, c) {
       out.push({ id, naam: n.naam, status: "overgenomen" });
     }
     return json({ ok: true, nets: out });
-  }
-  if (action === "importeer") {
-    let source;
-    try { source = new URL(String(b.bron || "")); } catch { return json({ fout: "Geef het volledige adres van de oude site, bv. https://lijnkijker.….workers.dev" }, 400); }
-    if (source.protocol !== "https:" && source.hostname !== "localhost") return json({ fout: "Het adres moet met https:// beginnen." }, 400);
-    const head = { "content-type": "application/json" };
-    if (b.tk) head["x-test-key"] = String(b.tk);
-    const ask = async (body) => {
-      const r = await fetch(new URL("/api/net", source), { method: "POST", headers: head, body: JSON.stringify({ beheer: b.oudBeheer || "", ...body }) });
-      const t = await r.text();
-      let d; try { d = JSON.parse(t); } catch { throw new Error(`oude site gaf geen JSON terug (${r.status}): ${t.slice(0, 120)}`); }
-      if (!r.ok) throw new Error(d.fout || `fout ${r.status}`);
-      return d;
-    };
-    try {
-      const { nets = [] } = await ask({ actie: "lijst" });
-      const out = [];
-      for (const n of nets) {
-        const id = netId(n.id);
-        if (!id) continue;
-        if (!b.overschrijf && (await c.st.get(`net/${id}`))) { out.push({ id, naam: n.naam, status: "bestond al" }); continue; }
-        const { net } = await ask({ actie: "laad", id });
-        if (!net) { out.push({ id, naam: n.naam, status: "niet gevonden" }); continue; }
-        await c.st.setJSON(`net/${id}`, net);
-        out.push({ id, naam: net.naam || n.naam, status: "overgenomen" });
-      }
-      return json({ ok: true, nets: out });
-    } catch (e) { return json({ fout: "Overnemen mislukt: " + (e?.message || e) }, 502); }
   }
   const email = String(b.email || "").trim().toLowerCase();
   const u = await getUser(c.authSt, email);

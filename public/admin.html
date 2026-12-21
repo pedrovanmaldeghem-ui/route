@@ -22,20 +22,10 @@
     <a href="/eigennet"><button class="go">Open de net-bouwer →</button></a> <a href="/">Naar de omlopen</a>
   </div>
   <div class="blok">
-    <h2>Netten overnemen uit Lijnkijker (eenmalig)</h2>
-    <p class="muted">Haalt alle netten op van de oude site en bewaart ze hier ongewijzigd. Netten die hier al bestaan worden overgeslagen, tenzij je "overschrijven" aanvinkt.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <input id="bron" placeholder="https://lijnkijker.….workers.dev" style="flex:1;min-width:240px">
-      <input id="tk" placeholder="Testsleutel (optioneel)" style="width:200px">
-    </div>
-    <label class="muted" style="display:block;margin-top:6px"><input type="checkbox" id="overschrijf" style="width:auto"> Bestaande netten overschrijven</label>
-    <button class="go" id="importeer" style="margin-top:8px">Netten overnemen</button>
-    <div id="impinfo" class="muted"></div>
-  </div>
-  <div class="blok">
     <h2>Netten inladen uit back-upbestanden</h2>
-    <p class="muted">Kies de <code>.raw.json</code>-bestanden van de export (één per net). Ze worden ongewijzigd bewaard. Het vinkje "overschrijven" hierboven geldt ook hier.</p>
+    <p class="muted">Kies de <code>.raw.json</code>-bestanden van de export (één per net). Ze worden ongewijzigd bewaard.</p>
     <input type="file" id="bestanden" accept=".json,application/json" multiple>
+    <label class="muted" style="display:block;margin-top:6px"><input type="checkbox" id="overschrijf" style="width:auto"> Bestaande netten overschrijven</label>
     <button class="go" id="laadin" style="margin-top:8px">Inladen</button>
     <div id="laadinfo" class="muted"></div>
   </div>
@@ -86,14 +76,6 @@ $("laadin").onclick = async () => {
     const r = await api({ actie: "importeer-json", nets, overschrijf: $("overschrijf").checked });
     $("laadinfo").innerHTML = (r.nets || []).map((x) => `${esc(x.naam || x.id)}: ${esc(x.status)}`).join("<br>");
   } catch (e) { $("laadinfo").textContent = e.message; }
-};
-$("importeer").onclick = async () => {
-  $("impinfo").textContent = "Bezig…";
-  try {
-    const r = await api({ actie: "importeer", bron: $("bron").value.trim(), tk: $("tk").value.trim(), overschrijf: $("overschrijf").checked });
-    const n = r.nets || [];
-    $("impinfo").innerHTML = n.length ? n.map((x) => `${esc(x.naam || x.id)}: ${esc(x.status)}`).join("<br>") : "Geen netten gevonden op de oude site.";
-  } catch (e) { $("impinfo").textContent = e.message; }
 };
 </script>
 </body>
